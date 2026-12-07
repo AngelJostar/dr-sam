@@ -79,6 +79,8 @@ Route::prefix('mobile/v1')
                 ->name('doctor.')
                 ->group(function (): void {
                     Route::get('dashboard', [DoctorController::class, 'dashboard'])->name('dashboard');
+                    Route::get('office/drafts', [\App\Http\Controllers\Doctor\OfficeController::class, 'apiDrafts'])->name('office.drafts');
+                    Route::post('office/drafts/{draft}/transition', [\App\Http\Controllers\Doctor\OfficeDraftController::class, 'transition'])->name('office.drafts.transition');
                     Route::get('appointments', [DoctorController::class, 'appointments'])->name('appointments.index');
                     Route::get('appointments/{appointment}', [DoctorController::class, 'appointment'])->whereNumber('appointment')->name('appointments.show');
                     Route::patch('appointments/{appointment}', [DoctorController::class, 'updateAppointment'])->whereNumber('appointment')->name('appointments.update');

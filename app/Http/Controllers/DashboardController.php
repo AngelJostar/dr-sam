@@ -23,6 +23,10 @@ class DashboardController extends Controller
             return redirect()->route('superadmin.dashboard');
         }
 
+        if ($request->user()->role === 'doctor_collaborator') {
+            return redirect()->route('doctor.dashboard');
+        }
+
         if ($request->user()->isMedicineDistributor()) {
             return redirect()->route('provider.pharmacy.products');
         }

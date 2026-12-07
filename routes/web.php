@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\KliniRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Provider\ImportExpedientController;
 use App\Http\Controllers\Doctor\DoctorPortalController;
+use App\Http\Controllers\Doctor\{OfficeController, OfficeTeamController, OfficeDraftController};
 use App\Http\Controllers\ExternalPharmacy\ExternalPharmacyController;
 use App\Http\Controllers\Insurance\AdminController as InsuranceAdminController;
 use App\Http\Controllers\Insurance\AuthorizationController as InsuranceAuthorizationController;
@@ -43,13 +44,27 @@ Route::post('/registro', [KliniRegistrationController::class, 'store'])
     ->middleware(['guest', 'throttle:6,1'])->name('klini.register');
 Route::post('/demo-login', [DemoAccessController::class, 'store'])->name('demo-login.store');
 Route::post('/logout', [DemoAccessController::class, 'destroy'])->name('logout');
+Route::get('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'invitation'])->middleware('throttle:20,1')->name('doctor.invitation');
+Route::post('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'accept'])->middleware('throttle:6,1')->name('doctor.invitation.accept');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/wallet/tokens', [\App\Http\Controllers\Wallet\TokenWalletController::class, 'show'])->name('wallet.tokens');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::get('/doctor', [DoctorPortalController::class, 'index'])
-        ->middleware('role:superadmin,admin,doctor')
+    Route::get('/doctor', [OfficeController::class, 'index'])
         ->name('doctor.dashboard');
+    Route::prefix('doctor/office')->name('doctor.office.')->group(function (): void {
+        Route::post('team', [OfficeTeamController::class, 'save'])->name('team.store');
+        Route::patch('team/{member}', [OfficeTeamController::class, 'save'])->name('team.update');
+        Route::post('drafts', [OfficeDraftController::class, 'save'])->name('drafts.store');
+        Route::patch('drafts/{draft}', [OfficeDraftController::class, 'save'])->name('drafts.update');
+        Route::post('drafts/{draft}/transition', [OfficeDraftController::class, 'transition'])->name('drafts.transition');
+        Route::get('drafts/{draft}/attachment', [OfficeDraftController::class, 'attachment'])->name('drafts.attachment');
+        Route::post('appointments', [OfficeController::class, 'appointment'])->name('appointments.store');
+        Route::patch('appointments/{appointment}', [OfficeController::class, 'appointmentStatus'])->name('appointments.update');
+        Route::post('patients', [OfficeController::class, 'patient'])->name('patients.store');
+        Route::patch('patients/{patient}', [OfficeController::class, 'patient'])->name('patients.update');
+        Route::get('exports/{module}', [OfficeController::class, 'export'])->name('export');
+    });
     Route::post('/doctor/clinics', [DoctorPortalController::class, 'storeClinic'])->middleware('role:superadmin,admin,doctor')->name('doctor.clinics.store');
     Route::patch('/doctor/consultation-tariff', [DoctorPortalController::class, 'updateConsultationTariff'])
         ->middleware(['role:doctor', 'throttle:20,1'])->name('doctor.consultation_tariff.update');

@@ -6,10 +6,22 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\ProcedureArea;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AppointmentSchedulingService
 {
+    /** Serialize booking and its availability check on the same doctor row. */
+    public function create(Doctor $doctor, array $attributes, ?ProcedureArea $room = null): Appointment
+    {
+        return DB::transaction(function () use ($doctor, $attributes, $room): Appointment {
+            Doctor::query()->whereKey($doctor->id)->lockForUpdate()->firstOrFail();
+            if ($room) { ProcedureArea::query()->whereKey($room->id)->lockForUpdate()->firstOrFail(); }
+            $this->assertAvailable($doctor, Carbon::parse($attributes['starts_at']), Carbon::parse($attributes['ends_at']), $room);
+            return Appointment::query()->create($attributes);
+        });
+    }
+
     public function availableSlots(
         Doctor $doctor,
         Carbon $from,
@@ -131,6 +143,9 @@ class AppointmentSchedulingService
 
     private function assertDoctorSchedule(Doctor $doctor, Carbon $startsAt, Carbon $endsAt): void
     {
+        if ($doctor->availabilityExceptions()->whereDate('date_start', '<=', $endsAt->toDateString())->whereDate('date_end', '>=', $startsAt->toDateString())->exists()) {
+            throw ValidationException::withMessages(['starts_at' => 'El médico tiene una ausencia o bloqueo registrado para esta fecha.']);
+        }
         $published = $doctor->availabilityRules()->where('status', 'published');
         if (! $published->exists()) {
             return;
@@ -165,7 +180,7 @@ class AppointmentSchedulingService
             ->whereNotIn('status', ['cancelled'])
             ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
             ->where('starts_at', '<', $endsAt)
-            ->where('ends_at', '>', $startsAt)
+            ->where(fn ($q) => $q->where('ends_at', '>', $startsAt)->orWhere(fn ($legacy) => $legacy->whereNull('ends_at')->where('starts_at', '>', $startsAt->copy()->subHour())))
             ->exists();
 
         if ($exists) {

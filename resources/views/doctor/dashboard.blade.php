@@ -1,6 +1,6 @@
-@extends('layouts.app', ['title' => 'Asistente Clinico'])
+@extends(isset($office) ? 'doctor.office.layout' : 'layouts.app', ['title' => 'Mi consultorio'])
 
-@section('body_class', 'doctor-assistant-native-body')
+@section('body_class', isset($office) ? 'doctor-office-body' : 'doctor-assistant-native-body')
 
 @php
   $statusLabels = [
@@ -49,7 +49,7 @@
   }
 @endphp
 
-@section('content')
+@section(isset($office) ? 'office_content' : 'content')
   <div class="doctor-assistant-native-screen doctor-section-{{ $activeSection }} {{ $isNptHistory ? 'doctor-npt-history-page' : '' }} {{ $isServiceRequest ? 'doctor-service-request-page' : '' }}">
     @if($serviceRequestAlert)
       <div class="doctor-sweet-alert" data-doctor-sweet-alert role="alertdialog" aria-modal="true" aria-labelledby="doctor-sweet-alert-title">

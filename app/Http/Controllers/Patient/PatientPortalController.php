@@ -236,7 +236,7 @@ class PatientPortalController extends Controller
             ?? data_get($doctor->medicalUnit?->metadata, 'address')
             ?? $location;
         $appointment = DB::transaction(function () use ($patient, $doctor, $validated, $startsAt, $endsAt, $location, $locationAddress, $request): Appointment {
-            $appointment = Appointment::query()->create([
+            $appointment = app(AppointmentSchedulingService::class)->create($doctor, [
                 'patient_id' => $patient->id,
                 'doctor_id' => $doctor->id,
                 'medical_unit_id' => $doctor->medical_unit_id,
