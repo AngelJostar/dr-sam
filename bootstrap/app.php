@@ -92,7 +92,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return redirect()
-                ->route('login', ['session_expired' => 1]);
+                ->route('home', ['session_expired' => 1]);
         });
     })
     ->create();

@@ -22,7 +22,7 @@ class MobileAppController extends Controller
         $sections = [
             'overview' => 'Resumen', 'navigation' => 'Navegación', 'texts' => 'Botones y textos',
             'forms' => 'Formatos', 'users' => 'Usuarios', 'catalogs' => 'Catálogos',
-            'communities' => 'Comunidades', 'subscriptions' => 'Billetera y planes',
+            'subscriptions' => 'Billetera y planes',
             'advertising' => 'Publicidad', 'notifications' => 'Notificaciones',
             'health' => 'Salud y archivo', 'native' => 'Pantallas nativas',
         ];

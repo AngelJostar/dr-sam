@@ -4,38 +4,14 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Platform\DashboardRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
 
 class DemoAccessController extends Controller
 {
-    public function index(DashboardRegistry $registry): View|RedirectResponse
-    {
-        if (Auth::check()) {
-            return redirect()->route('dashboard');
-        }
-
-        $users = User::query()
-            ->where('passwordless_review', true)
-            ->select(['name', 'username', 'role', 'module'])
-            ->orderBy('role')
-            ->orderBy('name')
-            ->get();
-
-        if ($users->isEmpty()) {
-            $users = $registry->allDemoUsers();
-        }
-
-        return view('auth.demo-login', [
-            'users' => $users,
-            'passwordless' => config('drsam.review_passwordless'),
-        ]);
-    }
 
     public function store(Request $request): RedirectResponse
     {

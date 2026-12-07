@@ -30,7 +30,7 @@ class SuperAdminMobileAppTest extends TestCase
             ->assertSee('Parámetros corporales y Apple Salud')->assertSee('Local')->assertSee('Parcial')
             ->assertDontSee('<iframe', false)->assertDontSee('Vista amplia');
 
-        foreach (['navigation', 'texts', 'forms', 'users', 'catalogs', 'communities', 'subscriptions', 'advertising', 'notifications', 'health', 'native'] as $section) {
+        foreach (['navigation', 'texts', 'forms', 'users', 'catalogs', 'subscriptions', 'advertising', 'notifications', 'health', 'native'] as $section) {
             $this->get(route('superadmin.mobile-app', ['section' => $section]))->assertOk()->assertDontSee('<iframe', false);
         }
         $this->get(route('superadmin.mobile-app', ['section' => 'unknown']))->assertNotFound();
@@ -83,7 +83,7 @@ class SuperAdminMobileAppTest extends TestCase
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($dom);
         $buttons = $xpath->query('//nav[contains(@class,"patient-portal-bottom-nav")]/button');
-        $this->assertCount(4, $buttons);
+        $this->assertCount(3, $buttons);
         $this->assertSame('calendar', $buttons->item(0)->getAttribute('data-open-view'));
         $this->assertSame('Mi agenda', $buttons->item(0)->getAttribute('aria-label'));
         $this->assertSame(0, $xpath->query('//aside[@id="patient-support-menu"]//button[@data-open-view="devices"]')->length);

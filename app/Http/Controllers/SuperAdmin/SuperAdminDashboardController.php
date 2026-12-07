@@ -36,11 +36,11 @@ class SuperAdminDashboardController extends Controller
     {
         $this->syncConfiguredModules();
 
-        $activeModules = PlatformModule::query()->where('enabled', true)->count();
-        $totalModules = PlatformModule::query()->count();
+        $activeModules = PlatformModule::query()->where('key', '!=', 'community_admin')->where('enabled', true)->count();
+        $totalModules = PlatformModule::query()->where('key', '!=', 'community_admin')->count();
 
         return view('superadmin.dashboard', [
-            'modules' => PlatformModule::query()->orderBy('label')->paginate(9)->withQueryString(),
+            'modules' => PlatformModule::query()->where('key', '!=', 'community_admin')->orderBy('label')->paginate(9)->withQueryString(),
             'users' => User::query()->latest()->limit(20)->get(),
             'auditLogs' => AuditLog::query()->with('user')->latest()->limit(12)->get(),
             'roleLabels' => collect(UserRole::cases())->mapWithKeys(fn (UserRole $role) => [$role->value => $role->label()]),
@@ -82,7 +82,7 @@ class SuperAdminDashboardController extends Controller
         if ($section === 'modules') {
             $selectedKey = $request->string('selected_module')->toString();
             $selectedModule = $selectedKey !== ''
-                ? PlatformModule::query()->where('key', $selectedKey)->first()
+                ? PlatformModule::query()->where('key', '!=', 'community_admin')->where('key', $selectedKey)->first()
                 : $records->first();
         }
 
@@ -169,6 +169,7 @@ class SuperAdminDashboardController extends Controller
 
     public function updateModule(Request $request, PlatformModule $module): RedirectResponse
     {
+        abort_if($module->key === 'community_admin', 404);
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
         ]);
@@ -198,6 +199,7 @@ class SuperAdminDashboardController extends Controller
 
     public function updateModuleDetails(Request $request, PlatformModule $module): RedirectResponse
     {
+        abort_if($module->key === 'community_admin', 404);
         $data = $request->validate([
             'label' => ['required', 'string', 'max:160'],
             'target' => ['required', 'string', 'max:160'],
@@ -954,8 +956,8 @@ class SuperAdminDashboardController extends Controller
 
     private function catalogDefinition(string $section): ?array
     {
-        $activeModuleCount = PlatformModule::query()->where('enabled', true)->count();
-        $totalModuleCount = PlatformModule::query()->count();
+        $activeModuleCount = PlatformModule::query()->where('key', '!=', 'community_admin')->where('enabled', true)->count();
+        $totalModuleCount = PlatformModule::query()->where('key', '!=', 'community_admin')->count();
         $moduleActivityDescription = $activeModuleCount.' de '.$totalModuleCount.' modulos activos';
 
         return [
@@ -1183,7 +1185,7 @@ class SuperAdminDashboardController extends Controller
                 'description' => 'Modulos de plataforma, destino, roles y disponibilidad.',
                 'search_placeholder' => 'Buscar modulo, responsable o alcance',
                 'columns' => ['Modulo', 'Responsable', 'Estatus', 'Usuarios / Perfiles', 'Alcance', 'Acciones'],
-                'query' => fn () => PlatformModule::query()->orderBy('label'),
+                'query' => fn () => PlatformModule::query()->where('key', '!=', 'community_admin')->orderBy('label'),
                 'search' => ['label', 'key', 'target'],
                 'status_filter' => true,
                 'map' => fn (PlatformModule $record) => [$record->label, data_get($record->settings, 'owner', 'Direccion Administrativa'), $record->enabled ? 'Activo' : 'Inactivo', count($record->roles ?? []), $record->target, 'Editar / Abrir'],

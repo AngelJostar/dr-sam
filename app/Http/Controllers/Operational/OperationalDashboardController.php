@@ -28,6 +28,15 @@ use Illuminate\View\View;
 
 class OperationalDashboardController extends Controller
 {
+    public function entry(Request $request): View|RedirectResponse
+    {
+        if ($request->query('section') === 'patients') {
+            return redirect()->route('operational.patients.index', $request->except('section'));
+        }
+
+        return $this->index($request);
+    }
+
     public function patientCatalog(Request $request): View
     {
         $request->merge(['section' => 'patients']);

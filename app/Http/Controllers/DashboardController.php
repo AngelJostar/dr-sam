@@ -19,6 +19,10 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request, DashboardRegistry $registry): View|RedirectResponse
     {
+        if ($request->user()->role === 'superadmin') {
+            return redirect()->route('superadmin.dashboard');
+        }
+
         if ($request->user()->isMedicineDistributor()) {
             return redirect()->route('provider.pharmacy.products');
         }

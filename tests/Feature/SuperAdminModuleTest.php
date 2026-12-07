@@ -217,8 +217,8 @@ class SuperAdminModuleTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('dashboard'))
-            ->assertOk()
-            ->assertDontSee('Modulo medico');
+            ->assertRedirect(route('superadmin.dashboard'));
+        $this->assertFalse(app(\App\Services\Platform\DashboardRegistry::class)->modulesFor($user)->contains('key', 'doctor'));
 
         $this->assertDatabaseHas('audit_logs', [
             'event' => 'platform.module.updated',

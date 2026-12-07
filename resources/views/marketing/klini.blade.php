@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="{{ asset('css/klini-landing.css') }}?v={{ filemtime(public_path('css/klini-landing.css')) }}">
   <script src="{{ asset('js/klini-landing.js') }}?v={{ filemtime(public_path('js/klini-landing.js')) }}" defer></script>
 </head>
-<body data-access-url="{{ route('login') }}">
+<body data-access-url="{{ route('home', ['login' => 1]) }}">
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></symbol>
@@ -141,7 +141,7 @@
 
     <section class="klini-editorial section-shell" aria-labelledby="editorial-title">
       <img src="{{ asset('brand/klini/brand-still-life.webp') }}" alt="Libreta, botella turquesa y bolígrafo sobre una superficie menta." width="1920" height="1088" loading="lazy">
-      <div><p class="eyebrow">TU SALUD, EN UN SOLO LUGAR.</p><h2 id="editorial-title">Tu historia merece<br>su propio espacio.</h2><p>Conoce Klini y entra a los módulos disponibles para organizar tu información de salud.</p><a class="button button-dark" href="{{ route('login') }}">Entrar a Klini</a></div>
+      <div><p class="eyebrow">TU SALUD, EN UN SOLO LUGAR.</p><h2 id="editorial-title">Tu historia merece<br>su propio espacio.</h2><p>Conoce Klini y entra a los módulos disponibles para organizar tu información de salud.</p><a class="button button-dark" href="{{ route('home', ['login' => 1]) }}">Entrar a Klini</a></div>
     </section>
     <section class="closing section-shell" aria-labelledby="closing-title"><div class="closing-inner"><p class="eyebrow">KLINI</p><h2 id="closing-title">Algo bueno<br>está por <span>venir.</span></h2><div class="closing-bottom"><p>Una nueva comunidad está por comenzar.<br>Y queremos que seas parte.</p><button class="button button-dark" type="button" data-signup><svg class="icon"><use href="#i-users"/></svg> Únete, crea tu cuenta</button></div></div></section>
   </main>
@@ -155,7 +155,8 @@
     <p id="login-intro">Ingresa a tu espacio de bienestar.</p>
     <form method="POST" action="{{ route('demo-login.store') }}">
       @csrf
-      @if($errors->any())<p class="login-feedback" role="alert">{{ $errors->first() }}</p>@endif
+      @if($errors->any())<p class="login-feedback" role="alert">{{ $errors->first() }}</p>
+      @elseif(request()->boolean('session_expired'))<p class="login-feedback" role="alert">Tu sesión venció. Inicia sesión nuevamente.</p>@endif
       <label for="klini-username">Usuario o correo electrónico</label>
       <input id="klini-username" name="username" autocomplete="username" placeholder="Tu usuario" value="{{ old('username') }}" required>
       <label for="klini-password">Contraseña</label>

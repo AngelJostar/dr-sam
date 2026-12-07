@@ -13,7 +13,7 @@ class KliniBrandingTest extends TestCase
             ->assertSee('Muévete.')
             ->assertSee('Conecta.')
             ->assertSee('Sé parte.')
-            ->assertSee('data-access-url="'.route('login').'"', false)
+            ->assertSee('data-access-url="'.route('home', ['login' => 1]).'"', false)
             ->assertSee('klini-landing.js')
             ->assertDontSee('demo-login-form')
             ->assertDontSee('Dr. Sam');

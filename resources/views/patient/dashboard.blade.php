@@ -191,9 +191,6 @@
         </div>
       </section>
 
-      <section class="patient-portal-view patient-portal-communities-view" data-patient-view="communities">
-        <div id="patient-communities-root" data-communities-root></div>
-      </section>
 
       <section class="patient-portal-view" data-patient-view="insurance">
         @php
@@ -687,9 +684,6 @@
         @endphp
         <div class="patient-calendar-shell">
           <nav class="patient-calendar-section-switch" role="tablist" aria-label="Secciones del calendario">
-            <button type="button" id="patient-calendar-activities-tab" role="tab" aria-selected="false" aria-controls="patient-calendar-activities-panel" tabindex="-1" data-calendar-section="activities">
-              <span>Comunidades</span>
-            </button>
             <button type="button" id="patient-calendar-medical-tab" role="tab" aria-selected="true" aria-controls="patient-calendar-medical-panel" data-calendar-section="medical">
               <span>Salud</span>
             </button>
@@ -772,7 +766,6 @@
           <p class="patient-calendar-timezone">ⓘ Las citas y estudios se muestran en la zona horaria de tu ubicación actual.</p>
           </section>
           </section>
-          <section class="patient-portal-communities-view patient-calendar-activities" id="patient-calendar-activities-panel" role="tabpanel" aria-labelledby="patient-calendar-activities-tab" data-calendar-section-panel="activities" hidden></section>
         </div>
         <section class="patient-calendar-history" hidden>
           <header><h2>Historial de consultas</h2><p>Consultas anteriores del paciente</p></header>
@@ -1828,7 +1821,6 @@
 <script src="{{ asset('js/klini-profiles.js') }}?v={{ filemtime(public_path('js/klini-profiles.js')) }}"></script>
 <script src="{{ asset('js/patient-profile-panel.js') }}?v={{ filemtime(public_path('js/patient-profile-panel.js')) }}"></script>
 <script src="{{ asset('js/patient-social.js') }}?v={{ filemtime(public_path('js/patient-social.js')) }}"></script>
-<script src="{{ asset('js/community-activities.js') }}?v={{ filemtime(public_path('js/community-activities.js')) }}"></script>
 <script src="{{ asset('js/communities.js') }}?v={{ filemtime(public_path('js/communities.js')) }}"></script>
 <script src="{{ asset('js/patient-stories.js') }}?v={{ filemtime(public_path('js/patient-stories.js')) }}"></script>
 <script src="{{ asset('js/insurance-enrollment.js') }}?v={{ filemtime(public_path('js/insurance-enrollment.js')) }}"></script>
@@ -2031,6 +2023,7 @@
   });
   const insuranceDrawer = window.KliniInsuranceDrawer?.mount(portal);
   const openView = (name) => {
+    if (name === 'communities') name = 'home';
     if (name === 'insurance' && insuranceDrawer) {
       mountHomePosts();
       insuranceDrawer.open();
@@ -4635,18 +4628,9 @@
     portal.querySelector('[data-support-toggle]')?.setAttribute('aria-expanded', 'false');
     portal.querySelector('[data-support-menu]')?.setAttribute('aria-hidden', 'true');
   });
-  const initialHashView = window.location.hash === '#communities' || window.location.hash?.startsWith('#community-admin-') ? 'communities' : null;
-  window.addEventListener('hashchange', () => {
-    if (window.location.hash === '#communities') {
-      openView('communities');
-      communitiesApp?.showFeed();
-    } else if (window.location.hash?.startsWith('#community-admin-')) {
-      openView('communities');
-    }
-  });
   const serverRequestedView = @json(session('patient_open_view'));
   const validationErrorView = @json($errors->any() ? (old('doctor_id') ? 'doctors' : (old('policy_number') ? 'insurance' : 'profile')) : null);
-  const initial = initialHashView || serverRequestedView || validationErrorView || sessionStorage.getItem('patientPortalView') || 'home';
+  const initial = serverRequestedView || validationErrorView || sessionStorage.getItem('patientPortalView') || 'home';
   openView(portal.querySelector(`[data-patient-view="${initial}"]`) ? initial : 'home');
 
   portal.querySelectorAll('[data-table-search]').forEach(input => input.addEventListener('input', () => {

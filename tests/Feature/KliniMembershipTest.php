@@ -105,9 +105,8 @@ class KliniMembershipTest extends TestCase
                 ->assertSessionHasErrors('password')->assertSessionMissing('_old_input.password');
             $this->assertGuest();
         }
-        $this->get('/acceso')->assertDontSee('ana.klini')
-            ->assertSee(route('home', ['login' => 1]))
-            ->assertSee(route('home', ['register' => 'doctor']));
+        $this->get('/acceso')->assertRedirect('/');
+        $this->get('/')->assertDontSee('ana.klini');
     }
 
     public function test_registration_is_atomic_when_profile_audit_fails(): void

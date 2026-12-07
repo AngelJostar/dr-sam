@@ -76,7 +76,12 @@ class MedicineDistributorNavigationTest extends TestCase
                 'role' => $role, 'module' => $role === 'provider' ? 'provider_npt' : 'superadmin',
                 'status' => 'active',
             ]);
-            $this->actingAs($user)->get(route('dashboard'))->assertOk();
+            $response = $this->actingAs($user)->get(route('dashboard'));
+            if ($role === 'superadmin') {
+                $response->assertRedirect(route('superadmin.dashboard'));
+            } else {
+                $response->assertOk();
+            }
             $this->get(route('provider.npt.dashboard'))->assertOk()->assertViewIs('provider.dashboard');
             $this->assertContains('provider_npt', app(DashboardRegistry::class)->modulesFor($user)->pluck('key')->all());
         }

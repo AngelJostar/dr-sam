@@ -78,14 +78,12 @@ class PatientPortalTest extends TestCase
             ->assertDontSee('js/patient-portal-table-filters.js', false);
     }
 
-    public function test_patient_can_reach_community_panel_from_menu_or_direct_link(): void
+    public function test_patient_no_longer_has_community_panel(): void
     {
         [$user] = $this->makePatient();
-        $response = $this->actingAs($user)->get(route('patient.dashboard'))->assertOk()
-            ->assertSee('class="patient-bottom-communities"', false)
-            ->assertSee('data-patient-view="communities"', false)
-            ->assertSee("window.location.hash === '#communities'", false);
-        $this->assertSame(2, substr_count($response->getContent(), 'data-open-view="communities"'));
+        $this->actingAs($user)->get(route('patient.dashboard'))->assertOk()
+            ->assertDontSee('id="patient-communities-root"', false)
+            ->assertDontSee('data-open-view="communities"', false);
     }
 
     public function test_my_health_includes_the_clinical_history_switch_and_shared_history(): void
@@ -355,7 +353,7 @@ class PatientPortalTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('patient.dashboard', ['view' => 'calendar']))->assertOk();
         $response->assertSee('data-calendar-item', false)
-            ->assertSee('data-open-view="communities"', false)
+            ->assertDontSee('data-open-view="communities"', false)
             ->assertSee('Control autorizado')
             ->assertSee('07:15')
             ->assertSee('Programada')

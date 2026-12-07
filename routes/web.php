@@ -4,7 +4,6 @@ use App\Http\Controllers\Auth\DemoAccessController;
 use App\Http\Controllers\Auth\KliniRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Provider\ImportExpedientController;
-use App\Http\Controllers\Community\CommunityDashboardController;
 use App\Http\Controllers\Doctor\DoctorPortalController;
 use App\Http\Controllers\ExternalPharmacy\ExternalPharmacyController;
 use App\Http\Controllers\Insurance\AdminController as InsuranceAdminController;
@@ -39,27 +38,14 @@ use App\Http\Controllers\Unit\RequestInteractionController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'marketing.klini')->name('home');
+Route::get('/acceso', fn (\Illuminate\Http\Request $request) => redirect()->route('home', $request->only('session_expired')))->name('login');
 Route::post('/registro', [KliniRegistrationController::class, 'store'])
     ->middleware(['guest', 'throttle:6,1'])->name('klini.register');
-Route::get('/acceso', [DemoAccessController::class, 'index'])->name('login');
 Route::post('/demo-login', [DemoAccessController::class, 'store'])->name('demo-login.store');
 Route::post('/logout', [DemoAccessController::class, 'destroy'])->name('logout');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/wallet/tokens', [\App\Http\Controllers\Wallet\TokenWalletController::class, 'show'])->name('wallet.tokens');
-    Route::middleware('role:superadmin,admin,patient')->prefix('communities/activities')->group(function (): void {
-        Route::get('/', [\App\Http\Controllers\Community\CommunityActivityController::class, 'index']);
-        Route::get('/{activity}/image', [\App\Http\Controllers\Community\CommunityActivityController::class, 'image'])->name('community.activities.image');
-        Route::get('/{activity}/attendees', [\App\Http\Controllers\Community\CommunityActivityController::class, 'attendees'])->middleware('role:superadmin,admin');
-        Route::post('/', [\App\Http\Controllers\Community\CommunityActivityController::class, 'store'])->middleware('role:superadmin,admin');
-        Route::patch('/{activity}', [\App\Http\Controllers\Community\CommunityActivityController::class, 'publish'])->middleware('role:superadmin,admin');
-        Route::post('/{activity}/reservation', [\App\Http\Controllers\Community\CommunityActivityController::class, 'reserve']);
-        Route::delete('/{activity}/reservation', [\App\Http\Controllers\Community\CommunityActivityController::class, 'cancel']);
-    });
-    Route::get('/communities/admin', [CommunityDashboardController::class, 'admin'])
-        ->middleware('role:superadmin,admin')->name('community.dashboard');
-    Route::get('/communities', [CommunityDashboardController::class, 'explore'])
-        ->middleware('role:superadmin,admin,patient')->name('community.explore');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/doctor', [DoctorPortalController::class, 'index'])
         ->middleware('role:superadmin,admin,doctor')
@@ -148,7 +134,7 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('/messenger/routes/{route}/status', [MessengerController::class, 'updateRouteStatus'])
         ->middleware(['role:superadmin,admin,messenger', 'permission:messenger.routes.update'])
         ->name('messenger.routes.status');
-    Route::get('/operational', [OperationalDashboardController::class, 'index'])
+    Route::get('/operational', [OperationalDashboardController::class, 'entry'])
         ->middleware('role:superadmin,admin,institution,unit,operational')
         ->name('operational.dashboard');
     Route::get('/operational/areas/{type}', [\App\Http\Controllers\Operational\OperationalAreaController::class, 'show'])

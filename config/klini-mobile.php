@@ -3,7 +3,6 @@
 return [
     'navigation' => [
         'home' => ['label' => 'Inicio', 'group' => 'bottom', 'view' => 'home', 'image' => '01_Inicio.png', 'class' => 'is-active', 'order' => 1, 'visible' => true],
-        'communities' => ['label' => 'Comunidades', 'group' => 'bottom', 'view' => 'communities', 'image' => '02_Comunidades.png', 'class' => 'patient-bottom-communities', 'order' => 2, 'visible' => true],
         'register' => ['label' => 'Registro', 'group' => 'bottom', 'view' => 'register', 'image' => '03_Registro.png', 'class' => 'patient-bottom-register', 'order' => 3, 'visible' => true],
         'wellness' => ['label' => 'Mi Salud', 'group' => 'bottom', 'view' => 'wellness', 'image' => '04_Salud.png', 'class' => '', 'order' => 4, 'visible' => true],
         'calendar' => ['label' => 'Calendario', 'group' => 'bottom', 'view' => 'calendar', 'image' => '05_Calendario.png', 'class' => '', 'order' => 5, 'visible' => true],
@@ -12,7 +11,6 @@ return [
         'prescriptions' => ['label' => 'Recetas', 'group' => 'support', 'view' => 'prescriptions', 'icon' => 'file', 'order' => 3, 'visible' => true],
         'doctors' => ['label' => 'Médicos y terapeutas', 'group' => 'support', 'view' => 'doctors', 'icon' => 'people', 'order' => 4, 'visible' => true],
         'devices' => ['label' => 'Dispositivos médicos', 'group' => 'support', 'view' => 'devices', 'icon' => 'device', 'order' => 5, 'visible' => true],
-        'support_communities' => ['label' => 'Comunidad', 'group' => 'support', 'view' => 'communities', 'icon' => 'people', 'order' => 6, 'visible' => true],
     ],
     'texts' => [
         'wallet_title' => ['label' => 'Menú de billetera', 'default' => 'Billetera y Suscripción'],

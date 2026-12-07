@@ -198,7 +198,7 @@ class OperationalModuleTest extends TestCase
             ->assertSee('Seguimiento');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['section' => 'patients']))
+            ->get(route('operational.patients.index', []))
             ->assertOk()
             ->assertSee('Catalogo de pacientes')
             ->assertSee('Nuevo paciente')
@@ -208,7 +208,7 @@ class OperationalModuleTest extends TestCase
             ->assertSee('USR-HGCH-001');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['section' => 'patients', 'modal' => 'patient']))
+            ->get(route('operational.patients.index', ['modal' => 'patient']))
             ->assertOk()
             ->assertSee('operational-modal is-open')
             ->assertSee('Guardar paciente');
@@ -235,14 +235,14 @@ class OperationalModuleTest extends TestCase
             ->assertSee('QT-001');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['area' => 'oncology', 'section' => 'patients']))
+            ->get(route('operational.patients.index', ['area' => 'oncology']))
             ->assertOk()
             ->assertSee('Catalogo de pacientes')
             ->assertSee('Ana Sofia')
             ->assertSee('USR-ONC-001');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['area' => 'oncology', 'section' => 'patients', 'modal' => 'patient']))
+            ->get(route('operational.patients.index', ['area' => 'oncology', 'modal' => 'patient']))
             ->assertOk()
             ->assertSee('operational-modal is-open')
             ->assertSee('Guardar paciente');
@@ -310,7 +310,7 @@ class OperationalModuleTest extends TestCase
             ->assertSee('Historial de solicitudes enviadas por hospitales');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['area' => 'inpatient-pharmacy', 'section' => 'patients']))
+            ->get(route('operational.patients.index', ['area' => 'inpatient-pharmacy']))
             ->assertOk()
             ->assertSee('Catalogo de pacientes')
             ->assertSee('Nuevo paciente')
@@ -318,7 +318,7 @@ class OperationalModuleTest extends TestCase
             ->assertSee('Ana Sofia');
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', ['area' => 'inpatient-pharmacy', 'section' => 'patients', 'modal' => 'patient']))
+            ->get(route('operational.patients.index', ['area' => 'inpatient-pharmacy', 'modal' => 'patient']))
             ->assertOk()
             ->assertSee('operational-modal is-open')
             ->assertSee('Guardar paciente');
@@ -960,9 +960,8 @@ class OperationalModuleTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('operational.dashboard', [
+            ->get(route('operational.patients.index', [
                 'area' => 'oncology',
-                'section' => 'patients',
                 'unit' => $unit->id,
                 'edit_patient' => $patient->id,
             ]))

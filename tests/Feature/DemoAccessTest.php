@@ -142,19 +142,7 @@ class DemoAccessTest extends TestCase
         $this->assertNull($modules->firstWhere('key', 'provider_chemo'));
         $this->assertNull($modules->firstWhere('key', 'provider_clinical_labs')['priority']);
 
-        $this->actingAs($superadmin)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertSee('Modulo operativo')
-            ->assertSee('Acceder')
-            ->assertSee('Prioridad alta')
-            ->assertSee('Prioridad media')
-            ->assertSee('Cerrar sesión')
-            ->assertSee('action="'.route('logout').'"', false)
-            ->assertSee('module-card-priority-high', false)
-            ->assertSee('module-card-priority-medium', false)
-            ->assertDontSee('Proveedor quimioterapias')
-            ->assertSee(route('operational.dashboard'));
+        $this->actingAs($superadmin)->get('/dashboard')->assertRedirect('/superadmin');
     }
 
     public function test_general_admin_can_review_every_module(): void
@@ -227,11 +215,20 @@ class DemoAccessTest extends TestCase
 
     public function test_login_page_is_never_cached_by_the_browser(): void
     {
-        $response = $this->get('/acceso');
+        $this->get('/acceso?session_expired=1')->assertRedirect('/?session_expired=1');
+        $response = $this->get('/?session_expired=1');
+        $response->assertSee('Tu sesión venció.');
 
         $response->assertOk();
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-cache', (string) $response->headers->get('Cache-Control'));
         $response->assertHeader('Pragma', 'no-cache');
+    }
+
+    public function test_old_operational_patient_url_redirects_with_filters(): void
+    {
+        $user = new User(['role' => 'superadmin', 'status' => 'active']);
+        $this->actingAs($user)->get('/operational?section=patients&unit=7&patient_status=active')
+            ->assertRedirect('/operational/patients?unit=7&patient_status=active');
     }
 }
