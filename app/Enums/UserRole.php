@@ -11,6 +11,7 @@ enum UserRole: string
     case Operational = 'operational';
     case Provider = 'provider';
     case Doctor = 'doctor';
+    case DoctorCollaborator = 'doctor_collaborator';
     case Patient = 'patient';
     case InsuranceAdvisor = 'insurance_advisor';
     case InsuranceAdmin = 'insurance_admin';
@@ -32,6 +33,7 @@ enum UserRole: string
             self::Operational => 'Area operativa',
             self::Provider => 'Proveedor',
             self::Doctor => 'Medico',
+            self::DoctorCollaborator => 'Equipo del consultorio',
             self::Patient => 'Paciente',
             self::InsuranceAdvisor => 'Asesor de seguros',
             self::InsuranceAdmin => 'Administrador aseguradora',

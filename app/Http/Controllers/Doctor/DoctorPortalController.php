@@ -527,7 +527,7 @@ class DoctorPortalController extends Controller
         $endsAt = $startsAt->copy()->addMinutes((int) $data['duration']);
         $scheduling->assertAvailable($doctor, $startsAt, $endsAt);
 
-        $appointment = Appointment::query()->create([
+        $appointment = $scheduling->create($doctor, [
             'patient_id' => $data['patient_id'],
             'doctor_id' => $doctor->id,
             'medical_unit_id' => $clinic->medical_unit_id ?? $doctor->medical_unit_id,
@@ -877,6 +877,7 @@ class DoctorPortalController extends Controller
             return $prescription;
         });
 
+        $request->attributes->set('office_published_record', $prescription);
         $pharmacy->sync($prescription->load('items'));
         $audit->record($request, 'doctor.prescription.created', $prescription, 'doctor');
 
@@ -1234,7 +1235,9 @@ class DoctorPortalController extends Controller
         }
 
         $prefix = ['clinical_labs' => 'LAB', 'npt' => 'NPT', 'chemo' => 'ONC'][$data['request_type']];
-        $provider = Provider::query()->where('provider_type', $data['request_type'])->where('status', 'active')->first()
+        $provider = $request->attributes->get('office_provider_id')
+            ? Provider::query()->where('provider_type', $data['request_type'])->where('status', 'active')->findOrFail($request->attributes->get('office_provider_id'))
+            : Provider::query()->where('provider_type', $data['request_type'])->where('status', 'active')->first()
             ?? Provider::query()->where('status', 'active')->first();
         $attachment = $request->file('authorization_file');
         $attachmentPath = $attachment?->store('doctor-requests', 'local');
@@ -1326,6 +1329,7 @@ class DoctorPortalController extends Controller
 
         $audit->record($request, 'doctor.service_request.created', $providerRequest, 'doctor');
 
+        $request->attributes->set('office_published_record', $providerRequest);
         return redirect()->route('doctor.dashboard', ['section' => 'requests'])
             ->with('sweet_alert', [
                 'icon' => 'success',
@@ -1440,6 +1444,9 @@ class DoctorPortalController extends Controller
 
     private function resolveDoctor(Request $request): Doctor
     {
+        if (($context = $request->attributes->get('office_context')) instanceof \App\Services\DoctorOffice\OfficeContext) {
+            return $context->doctor;
+        }
         $user = $request->user();
 
         if ($user?->doctor) {
@@ -1448,6 +1455,9 @@ class DoctorPortalController extends Controller
 
         abort_unless(in_array($user?->role, ['superadmin', 'admin'], true), 403);
 
+        if ($request->hasSession() && $request->session()->has('office.doctor_id')) {
+            return Doctor::findOrFail($request->session()->get('office.doctor_id'));
+        }
         return Doctor::query()
             ->with('user')
             ->latest()

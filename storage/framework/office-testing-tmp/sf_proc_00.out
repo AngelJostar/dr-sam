@@ -1,0 +1,49 @@
+
+   FAIL  Tests\Feature\DoctorOfficeTest
+  ✓ summary and existing tools render in the same shell                                                          9.42s  
+  ✓ members must select context and cannot read other clinics or doctors                                         0.10s  
+  ✓ all four profiles enforce backend permissions and revocation                                                 0.18s  
+  ⨯ drafts require doctor approval edits invalidate and sending is idempotent                                    0.11s  
+  ✓ returned document cannot be sent and conflicting edits are rejected                                          0.07s  
+  ✓ appointments prevent duplicates overlaps and foreign patients                                                0.06s  
+  ✓ expired invitation cannot be accepted and member cannot escalate                                             0.07s  
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DoctorOfficeTest > drafts require doctor approval edits invalidate and sending is idempoten…   
+  Expected response status code [200] but received 422.
+Failed asserting that 422 is identical to 200.
+
+The following errors occurred during the last request:
+
+{
+    "message": "validation.required (and 3 more errors)",
+    "errors": {
+        "patient_id": [
+            "validation.required"
+        ],
+        "issued_at": [
+            "validation.required"
+        ],
+        "diagnosis": [
+            "validation.required"
+        ],
+        "items": [
+            "validation.required"
+        ]
+    }
+}
+
+  at tests\Feature\DoctorOfficeTest.php:90
+     86▕         $this->actingAs($owner)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'approve','version'=>1])->assertOk();
+     87▕         $this->actingAs($user)->patchJson('/doctor/office/drafts/'.$draft->id,[...$data,'version'=>2])->assertOk();
+     88▕         $this->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>3])->assertConflict();
+     89▕         $this->actingAs($owner)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'approve','version'=>3])->assertOk();
+  ➜  90▕         $this->actingAs($user)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>4])->assertOk();
+     91▕         $this->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>4])->assertOk();
+     92▕         $this->assertDatabaseCount('prescriptions',1);
+     93▕         $rx=Prescription::firstOrFail();
+     94▕         $this->assertSame($owner->id,data_get($rx->metadata,'approved_by'));
+
+
+  Tests:    1 failed, 6 passed (78 assertions)
+  Duration: 10.21s
+

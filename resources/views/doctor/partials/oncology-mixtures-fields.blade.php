@@ -44,8 +44,9 @@
 
 <script>
 (() => {
-  const root = document.querySelector('[data-oncology-mixture-builder]');
+  const root = document.querySelector('[data-oncology-mixture-builder]:not([data-mixture-initialized])');
   if (!root) return;
+  root.dataset.mixtureInitialized = '1';
   const catalog = @json($catalogItems);
   const infusors = @json($infusors);
   const saved = @json($savedMixtures);

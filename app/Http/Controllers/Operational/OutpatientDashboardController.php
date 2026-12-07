@@ -128,13 +128,13 @@ class OutpatientDashboardController extends Controller
         abort_unless(! $unit || $doctor->medical_unit_id === $unit->id, 404);
         $scheduling->assertAvailable($doctor, $startsAt, $endsAt, $room);
 
-        $appointment = Appointment::query()->create([
+        $appointment = $scheduling->create($doctor, [
             ...$data,
             'medical_unit_id' => $unit?->id,
             'status' => 'scheduled',
             'ends_at' => $endsAt,
             'metadata' => ['source' => 'outpatient_operational_module'],
-        ]);
+        ], $room);
 
         $audit->record($request, 'outpatient.appointment.created', $appointment, 'operational');
 
