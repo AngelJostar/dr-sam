@@ -48,6 +48,10 @@ Route::get('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'inv
 Route::post('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'accept'])->middleware('throttle:6,1')->name('doctor.invitation.accept');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/centro-oncologico', [\App\Http\Controllers\Oncology\OncologyController::class, 'index'])->name('oncology.dashboard');
+    Route::post('/centro-oncologico/records', [\App\Http\Controllers\Oncology\OncologyController::class, 'save'])->middleware('throttle:60,1')->name('oncology.records.store');
+    Route::get('/superadmin/centro-oncologico/accesos', [\App\Http\Controllers\Oncology\OncologyController::class, 'access'])->name('superadmin.oncology.access');
+    Route::post('/superadmin/centro-oncologico/accesos', [\App\Http\Controllers\Oncology\OncologyController::class, 'grant'])->name('superadmin.oncology.access.store');
     Route::get('/wallet/tokens', [\App\Http\Controllers\Wallet\TokenWalletController::class, 'show'])->name('wallet.tokens');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/doctor', [OfficeController::class, 'index'])
@@ -550,12 +554,16 @@ Route::middleware(['auth', 'role:provider,superadmin'])->group(function () {
     Route::get('/providers/medicines/products/{product}/image', [\App\Http\Controllers\Pharmacy\PharmacyStoreAdminController::class, 'productImage'])->whereNumber('product')->name('provider.pharmacy.products.image');
 });
 Route::middleware(['auth', 'role:superadmin'])->group(function () {
+    Route::post('/superadmin/medications/cnis-search', \App\Http\Controllers\SuperAdmin\CnisSearchController::class)->middleware('throttle:10,1')->name('superadmin.medications.cnis-search');
+    Route::get('/superadmin/agent-center', \App\Http\Controllers\SuperAdmin\AgentCenterController::class)->name('superadmin.agent-center');
     Route::get('/superadmin/digital-pharmacy', [\App\Http\Controllers\Pharmacy\PharmacyStoreAdminController::class, 'index'])->name('superadmin.digital-pharmacy');
     Route::patch('/superadmin/medications/{medication}/status', [\App\Http\Controllers\SuperAdmin\MedicationCatalogController::class, 'updateStatus'])->whereNumber('medication')->name('superadmin.medications.status');
     Route::patch('/superadmin/medications/{medication}/publication', [\App\Http\Controllers\SuperAdmin\MedicationCatalogController::class, 'publication'])->whereNumber('medication')->name('superadmin.medications.publication');
     Route::patch('/superadmin/medications/{medication}/identifiers', [\App\Http\Controllers\SuperAdmin\MedicationIdentifierController::class, 'update'])->whereNumber('medication')->name('superadmin.medications.identifiers');
     Route::post('/superadmin/medications', [\App\Http\Controllers\SuperAdmin\MedicationCatalogController::class, 'store'])->name('superadmin.medications.store');
     Route::get('/superadmin/medications/{medication}/barcode.svg', [\App\Http\Controllers\SuperAdmin\MedicationIdentifierController::class, 'barcode'])->whereNumber('medication')->name('superadmin.medications.barcode');
+    Route::get('/superadmin/medications/barcode-preview.svg', [\App\Http\Controllers\SuperAdmin\MedicationIdentifierController::class, 'barcodePreview'])->name('superadmin.medications.barcode-preview');
+    Route::get('/superadmin/medications/{medication}/code-images/{kind}', [\App\Http\Controllers\SuperAdmin\MedicationIdentifierController::class, 'codeImage'])->whereNumber('medication')->whereIn('kind', ['qr', 'barcode'])->name('superadmin.medications.code-image');
     Route::get('/superadmin/digital-pharmacy/orders/{order}/prescription', [\App\Http\Controllers\Pharmacy\PharmacyStoreAdminController::class, 'downloadPrescriptionUpload'])->name('superadmin.digital-pharmacy.orders.prescription');
     Route::put('/superadmin/digital-pharmacy/settings', [\App\Http\Controllers\Pharmacy\PharmacyStoreAdminController::class, 'settings'])->name('superadmin.digital-pharmacy.settings');
     Route::patch('/superadmin/digital-pharmacy/klini-offers/{product}', [\App\Http\Controllers\Pharmacy\PharmacyStoreAdminController::class, 'kliniOfferPrice'])->whereNumber('product')->name('superadmin.digital-pharmacy.klini-offers.price');

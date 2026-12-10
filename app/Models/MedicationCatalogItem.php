@@ -14,6 +14,11 @@ class MedicationCatalogItem extends BaseModel
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
+    public function productTypeLabel(): string
+    {
+        return data_get($this->metadata, 'product_type') === 'supply' ? 'Insumo' : 'Medicamento';
+    }
+
     public function pharmacyCategory(): string
     {
         $group = $this->therapeutic_group ?: data_get($this->metadata, 'group');

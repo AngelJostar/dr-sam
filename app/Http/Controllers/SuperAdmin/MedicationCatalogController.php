@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\MedicationCatalogItem;
 use App\Services\MedicationSkuSequence;
+use App\Services\MedicationCodeImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -30,10 +31,11 @@ class MedicationCatalogController extends Controller
         return back()->with('status', $message);
     }
 
-    public function store(Request $request, MedicationSkuSequence $sequence)
+    public function store(Request $request, MedicationSkuSequence $sequence, MedicationCodeImages $codeImages)
     {
         abort_unless($request->user()?->role === 'superadmin' && $request->user()->status === 'active', 403);
         $data = $request->validateWithBag('newMedication', [
+            'product_type' => ['sometimes', 'required', Rule::in(['medicine', 'supply'])],
             'name' => 'required|string|max:255',
             'generic_name' => 'nullable|string|max:255',
             'cnis' => ['nullable', 'string', 'regex:/\A[0-9]{3}\.[0-9]{3}\.[0-9]{4}\.[0-9]{2}\z/'],
@@ -49,36 +51,45 @@ class MedicationCatalogController extends Controller
             'barcode' => ['nullable', 'string', 'regex:/\A[0-9]{8,32}\z/'],
             'barcode_type' => ['nullable', 'required_with:barcode', Rule::in(['internal', 'commercial'])],
             'catalog_context' => ['required', Rule::in(['medications', 'pharmacy'])],
-        ], [
-            'name.required' => 'Escribe el nombre del medicamento.',
+        ] + MedicationCodeImages::rules(), [
+            'name.required' => 'Escribe el nombre del producto.',
             'description.required' => 'Escribe la descripción del producto.',
             'presentation.required' => 'Indica la presentación del producto.',
             'cnis.regex' => 'Usa el formato de clave CNIS 010.000.0000.00.',
             'barcode.regex' => 'El código de barras debe contener entre 8 y 32 dígitos.',
-        ]);
+        ], MedicationCodeImages::attributes());
 
-        $medication = DB::transaction(function () use ($data, $request, $sequence) {
-            return MedicationCatalogItem::create([
-                'sku' => $sequence->next(),
-                'cnis' => $data['cnis'] ?? null,
-                'name' => $data['name'], 'generic_name' => $data['generic_name'] ?? null,
-                'description' => $data['description'], 'presentation' => $data['presentation'],
-                'therapeutic_group' => $data['therapeutic_group'] ?? null, 'status' => $data['status'],
-                'barcode' => $data['barcode'] ?? null,
-                'barcode_type' => filled($data['barcode'] ?? null) ? $data['barcode_type'] : null,
-                'metadata' => [
-                    'distinctive_name' => $data['distinctive_name'] ?? null,
-                    'catalog' => $data['catalog'] ?? 'Captura manual',
-                    'mobile_units' => $data['mobile_units'], 'basic_units' => $data['basic_units'], 'cessa' => $data['cessa'],
-                    'created_from' => 'superadmin_catalog', 'created_by' => $request->user()->id,
-                ],
-            ]);
-        }, 3);
+        $images = $codeImages->storeUploads($request);
+        try {
+            $medication = DB::transaction(function () use ($data, $request, $sequence, $images) {
+                return MedicationCatalogItem::create([
+                    'sku' => $sequence->next(),
+                    'cnis' => $data['cnis'] ?? null,
+                    'name' => $data['name'], 'generic_name' => $data['generic_name'] ?? null,
+                    'description' => $data['description'], 'presentation' => $data['presentation'],
+                    'therapeutic_group' => $data['therapeutic_group'] ?? null, 'status' => $data['status'],
+                    'barcode' => $data['barcode'] ?? null,
+                    'barcode_type' => filled($data['barcode'] ?? null) ? $data['barcode_type'] : null,
+                    'metadata' => [
+                        'product_type' => $data['product_type'] ?? 'medicine',
+                        'qr_code' => $data['qr_code'] ?? null,
+                        'code_images' => $images,
+                        'distinctive_name' => $data['distinctive_name'] ?? null,
+                        'catalog' => $data['catalog'] ?? 'Captura manual',
+                        'mobile_units' => $data['mobile_units'], 'basic_units' => $data['basic_units'], 'cessa' => $data['cessa'],
+                        'created_from' => 'superadmin_catalog', 'created_by' => $request->user()->id,
+                    ],
+                ]);
+            }, 3);
+        } catch (\Throwable $exception) {
+            $codeImages->discard($images);
+            throw $exception;
+        }
 
         $route = $data['catalog_context'] === 'pharmacy' ? 'superadmin.digital-pharmacy' : 'superadmin.catalog';
         $parameters = $data['catalog_context'] === 'pharmacy' ? ['section' => 'catalog'] : ['section' => 'medications'];
 
         return redirect()->route($route, $parameters + ['q' => $medication->sku])
-            ->with('status', 'Producto agregado al catálogo con SKU '.$medication->sku.'.');
+            ->with('medication_created', 'Producto agregado al catálogo con SKU '.$medication->sku.'.');
     }
 }

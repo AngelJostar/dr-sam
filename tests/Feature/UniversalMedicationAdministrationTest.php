@@ -18,6 +18,43 @@ class UniversalMedicationAdministrationTest extends TestCase
         return User::create(['name' => 'Administrador de prueba', 'email' => 'catalog-test@example.test', 'username' => 'catalog-test', 'role' => 'superadmin', 'module' => 'superadmin', 'status' => 'active']);
     }
 
+    public function test_pharmacy_publication_filter_combines_with_search_and_status_and_matches_csv(): void
+    {
+        $on = MedicationCatalogItem::create(['name' => 'Producto encendido', 'status' => 'active', 'digital_pharmacy_enabled' => true]);
+        $off = MedicationCatalogItem::create(['name' => 'Producto apagado', 'status' => 'active', 'digital_pharmacy_enabled' => false]);
+        $inactive = MedicationCatalogItem::create(['name' => 'Producto encendido inactivo', 'status' => 'inactive', 'digital_pharmacy_enabled' => true]);
+        $this->actingAs($this->admin());
+
+        foreach (['superadmin.catalog', 'superadmin.digital-pharmacy'] as $route) {
+            $parameters = ['section' => $route === 'superadmin.catalog' ? 'medications' : 'catalog'];
+            foreach (['all' => [$on->id, $off->id, $inactive->id], 'on' => [$on->id, $inactive->id], 'off' => [$off->id]] as $filter => $ids) {
+                $this->get(route($route, $parameters + ['pharmacy_publication' => $filter]))
+                    ->assertOk()->assertSee('Filtrar Mostrar en farmacia digital')->assertSee('Activados (ON)')->assertSee('Desactivados (OFF)')
+                    ->assertViewHas('records', fn ($records) => $records->total() === count($ids) && $records->pluck('id')->all() === $ids);
+            }
+            $this->get(route($route, $parameters + ['pharmacy_publication' => 'on', 'status' => 'active', 'q' => 'encendido']))
+                ->assertOk()->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$on->id]);
+            $this->get(route($route, $parameters + ['pharmacy_publication' => 'off', 'q' => 'encendido']))
+                ->assertOk()->assertSee('No hay medicamentos que coincidan');
+            $this->getJson(route($route, $parameters + ['pharmacy_publication' => 'invalid']))->assertUnprocessable();
+        }
+        $csv = $this->get(route('superadmin.catalog.csv', ['section' => 'medications', 'pharmacy_publication' => 'off']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Producto apagado', $csv);
+        $this->assertStringNotContainsString('Producto encendido', $csv);
+    }
+
+    public function test_pharmacy_publication_filter_applies_before_pagination_and_is_retained_in_links(): void
+    {
+        MedicationCatalogItem::insert(array_map(fn ($i) => [
+            'name' => 'Producto página '.$i, 'status' => 'active', 'digital_pharmacy_enabled' => $i > 250,
+        ], range(1, 501)));
+        $response = $this->actingAs($this->admin())->get(route('superadmin.catalog', ['section' => 'medications', 'pharmacy_publication' => 'on']));
+        $response->assertOk()->assertViewHas('records', fn ($records) => $records->total() === 251 && $records->count() === 250 && $records->every(fn ($item) => $item->digital_pharmacy_enabled));
+        $next = $response->viewData('records')->nextPageUrl();
+        $this->assertStringContainsString('pharmacy_publication=on', $next);
+        $this->get($next)->assertOk()->assertViewHas('records', fn ($records) => $records->total() === 251 && $records->count() === 1 && $records->first()->digital_pharmacy_enabled);
+    }
+
     public function test_demo_import_adds_203_official_presentations_without_overwriting_existing_data_or_publishing_products(): void
     {
         $existing = MedicationCatalogItem::create(['cnis' => '010.000.0104.00', 'name' => 'Nombre capturado', 'description' => 'Descripción capturada', 'sku' => '100050001', 'barcode' => '0001234567890', 'barcode_type' => 'commercial', 'status' => 'inactive', 'metadata' => ['custom' => 'Conservar']]);

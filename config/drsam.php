@@ -22,6 +22,12 @@ return [
         'messenger' => 'high',
     ],
     'modules' => [
+        'oncology' => [
+            'label' => 'Centro oncológico',
+            'target' => 'oncology.dashboard',
+            'route' => 'oncology.dashboard',
+            'roles' => ['superadmin'],
+        ],
         'superadmin' => [
             'label' => 'Modulo superadministrador',
             'target' => 'superadmin.dashboard',

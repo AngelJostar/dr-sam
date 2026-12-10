@@ -1,49 +1,381 @@
 
-   FAIL  Tests\Feature\DoctorOfficeTest
-  ✓ summary and existing tools render in the same shell                                                          9.42s  
-  ✓ members must select context and cannot read other clinics or doctors                                         0.10s  
-  ✓ all four profiles enforce backend permissions and revocation                                                 0.18s  
-  ⨯ drafts require doctor approval edits invalidate and sending is idempotent                                    0.11s  
-  ✓ returned document cannot be sent and conflicting edits are rejected                                          0.07s  
-  ✓ appointments prevent duplicates overlaps and foreign patients                                                0.06s  
-  ✓ expired invitation cannot be accepted and member cannot escalate                                             0.07s  
+  .........................................................................................................⨯..........
+  .......................⨯...⨯⨯.......................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ............
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DemoAccessTest > general admin can review every module                                         
+  Failed asserting that actual size 17 matches expected size 18.
+
+  at tests\Feature\DemoAccessTest.php:161
+    157▕         ]);
+    158▕ 
+    159▕         $modules = app(DashboardRegistry::class)->modulesFor($admin);
+    160▕ 
+  ➜ 161▕         $this->assertCount(count(config('drsam.modules')), $modules);
+    162▕     }
+    163▕ 
+    164▕     public function test_insurance_admin_only_sees_the_insurance_flow(): void
+    165▕     {
+
+  1   tests\Feature\DemoAccessTest.php:161
+
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
    FAILED  Tests\Feature\DoctorOfficeTest > drafts require doctor approval edits invalidate and sending is idempoten…   
-  Expected response status code [200] but received 422.
-Failed asserting that 422 is identical to 200.
+  Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
 
-The following errors occurred during the last request:
-
-{
-    "message": "validation.required (and 3 more errors)",
-    "errors": {
-        "patient_id": [
-            "validation.required"
-        ],
-        "issued_at": [
-            "validation.required"
-        ],
-        "diagnosis": [
-            "validation.required"
-        ],
-        "items": [
-            "validation.required"
-        ]
-    }
-}
-
-  at tests\Feature\DoctorOfficeTest.php:90
-     86▕         $this->actingAs($owner)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'approve','version'=>1])->assertOk();
-     87▕         $this->actingAs($user)->patchJson('/doctor/office/drafts/'.$draft->id,[...$data,'version'=>2])->assertOk();
-     88▕         $this->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>3])->assertConflict();
-     89▕         $this->actingAs($owner)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'approve','version'=>3])->assertOk();
-  ➜  90▕         $this->actingAs($user)->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>4])->assertOk();
-     91▕         $this->postJson('/doctor/office/drafts/'.$draft->id.'/transition',['action'=>'send','version'=>4])->assertOk();
-     92▕         $this->assertDatabaseCount('prescriptions',1);
+  at tests\Feature\DoctorOfficeTest.php:97
      93▕         $rx=Prescription::firstOrFail();
      94▕         $this->assertSame($owner->id,data_get($rx->metadata,'approved_by'));
+     95▕         $this->assertSame($user->id,data_get($rx->metadata,'sent_by'));
+     96▕         Sanctum::actingAs($owner,['mobile']);
+  ➜  97▕         $this->getJson('/api/mobile/v1/doctor/prescriptions')->assertOk()->assertJsonPath('data.items.0.id',$rx->id);
+     98▕     }
+     99▕ 
+    100▕     public function test_returned_document_cannot_be_sent_and_conflicting_edits_are_rejected(): void
+    101▕     {
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DoctorPortalTest > doctor user can open native blade portal                                    
+  Expected: <!doctype html>\r\n
+<html lang="es">\r\n
+  <head>\r\n
+    <meta charset="utf-8">\r\n
+    <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+    <script>try { if (window.frameElement?.hasAttribute('data-unit-operation-frame')) document.documentElement.classList.add('unit-operation-embedded'); if (window.frameElement?.hasAttribute('data-operational-detail-frame')) document.documentElement.classList.add('operational-detail-embedded'); } catch (_) {}</script>\r\n
+    <title>Mi consultorio | Klini</title>\r\n
+    <meta name="theme-color" content="#082441">\r\n
+    <link rel="icon" type="image/svg+xml" href="http://localhost:8000/brand/klini/favicon.svg">\r\n
+          <link rel="preload" href="http://localhost:8000/brand/klini/dejavu.woff" as="font" type="font/woff" crossorigin>\r\n
+        <link rel="stylesheet" href="http://localhost:8000/css/drsam.css?v=1791388824">\r\n
+    <link rel="stylesheet" href="http://localhost:8000/css/doctor-office.css?v=1796737179">\r\n
+        <link rel="stylesheet" href="http://localhost:8000/css/klini-brand.css?v=1791388824">\r\n
+    <link rel="stylesheet" href="http://localhost:8000/css/klini-workspace.css?v=1791388824">\r\n
+    <link rel="stylesheet" href="http://localhost:8000/css/klini-system.css?v=1791388824">\r\n
+    <link rel="stylesheet" href="http://localhost:8000/css/klini-carousels.css?v=1791388824">\r\n
+        <link rel="stylesheet" href="http://localhost:8000/css/platform-density.css?v=1792597167">\r\n
+    <link rel="stylesheet" href="http://localhost:8000/css/unit-operation-embed.css?v=1792718009">\r\n
+      </head>\r\n
+  <body class="native-shell doctor-office-body">\r\n
+    <main class="shell">\r\n
+      <aside class="office-sidebar">\r\n
+  <a class="office-brand" href="http://localhost:8000/doctor"><span class="klini-brand">\r\n
+  <img src="http://localhost:8000/brand/klini/klini.svg" alt="Klini" width="120" height="56">\r\n
+  </span>\r\n
+<span>Portal del médico</span></a>\r\n
+  <nav aria-label="Consultorio">\r\n
+    <small>CONSULTORIO</small>\r\n
+                      <a href="http://localhost:8000/doctor?section=home" class="is-active"  aria-current="page" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Resumen</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=agenda" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Agenda</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=patients" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/></svg>\r\n
+<span>Pacientes</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=encounters" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6"/></svg>\r\n
+<span>Consultas y expedientes</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=prescriptions" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6"/></svg>\r\n
+<span>Recetas</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=services" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Servicios integrales</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=video" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Videoconsulta</span></a>\r\n
+                <small class="office-nav-divider">ADMINISTRACIÓN</small>            <a href="http://localhost:8000/doctor?section=clinics" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18 M5 21V7h14v14 M8 3h8v4 M9 11h1 M14 11h1 M9 15h1 M14 15h1 M10 21v-3h4v3"/></svg>\r\n
+<span>Mis consultorios</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=team" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11 M8 12l3 3 5-6"/></svg>\r\n
+<span>Equipo y permisos</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=accounting" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17 M8 16v-4 M13 16V8 M18 16V5"/></svg>\r\n
+<span>Contabilidad</span></a>\r\n
+                            <a href="http://localhost:8000/doctor?section=settings" class="" ><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Configuración</span></a>\r\n
+            </nav>\r\n
+  <footer><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21v-2a6 6 0 0 0-12 0v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>\r\n
+<div><strong>Vista del médico</strong><small>Mi consultorio</small></div></footer>\r\n
+</aside>\r\n
+<div class="office-workspace">\r\n
+  <header class="office-topbar">\r\n
+    <form method="get" action="http://localhost:8000/doctor" class="office-context-form">\r\n
+      <input type="hidden" name="section" value="home"><input type="hidden" name="doctor_id" value="87">\r\n
+      <svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18 M5 21V7h14v14 M8 3h8v4 M9 11h1 M14 11h1 M9 15h1 M14 15h1 M10 21v-3h4v3"/></svg>\r\n
+      <select name="clinic_id" aria-label="Consultorio seleccionado" onchange="this.form.submit()">\r\n
+        <option value="0">Todos mis consultorios</option>              </select>\r\n
+    </form>\r\n
+    <div class="office-session"><span class="office-shared"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M10 5h4 M11 19h2"/></svg>\r\n
+ Datos compartidos con Klini móvil</span><span class="office-avatar">D</span><strong>Dr. Demo</strong>\r\n
+      <details><summary aria-label="Opciones de cuenta">⌄</summary><div><p>Dr. Demo</p><form method="post" action="http://localhost:8000/logout"><input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"><button type="submit">Cerrar sesión</button></form></div></details>\r\n
+    </div>\r\n
+  </header>\r\n
+  <div class="office-carousel" aria-label="Accesos rápidos">\r\n
+    <button type="button" data-office-carousel="-1" aria-label="Accesos anteriores">‹</button>\r\n
+    <div class="office-carousel-track">\r\n
+                  <a class="is-active" href="http://localhost:8000/doctor?section=home"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Mi día</span></a>\r\n
+                        <a class="" href="http://localhost:8000/doctor?section=agenda"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Agenda</span></a>\r\n
+                        <a class="" href="http://localhost:8000/doctor?section=services"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span>Solicitudes</span></a>\r\n
+                        <a class="" href="http://localhost:8000/doctor?section=approvals"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11 M8 12l3 3 5-6"/></svg>\r\n
+<span>Por autorizar</span></a>\r\n
+                        <a class="" href="http://localhost:8000/doctor?section=team"><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/></svg>\r\n
+<span>Mi equipo</span></a>\r\n
+                </div>\r\n
+    <button type="button" data-office-carousel="1" aria-label="Accesos siguientes">›</button>\r\n
+  </div>\r\n
+  <main class="office-main">\r\n
+            <div class="office-heading"><div><h1>Mi consultorio</h1><p>Tu agenda, tus pacientes y tu equipo, en un solo lugar.</p></div>\r\n
+  <div class="office-actions">\r\n
+    <button type="button" class="office-button" data-office-open="appointment-dialog">＋ Nueva cita</button>    <button type="button" class="office-button primary" data-office-open="draft-services">＋ Solicitar servicio</button>                      </div>\r\n
+</div>\r\n
+  <div class="office-metrics">\r\n
+        <div><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span><strong>0</strong><small>Citas de hoy</small></span></div>    <div><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11 M8 12l3 3 5-6"/></svg>\r\n
+<span><strong>0</strong><small>Por autorizar</small></span></div>    <div><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>\r\n
+<span><strong>0</strong><small>Solicitudes en curso</small></span></div>    <div><svg class="klini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/></svg>\r\n
+<span><strong>0</strong><small>Colaboradores activos</small></span></div>  </div>\r\n
+  <div class="office-columns"><section class="office-card"><div class="office-card-heading"><h2>Agenda de hoy</h2><a href="http://localhost:8000/doctor?section=agenda">Ver agenda →</a></div>\r\n
+    <div class="office-table-wrap"><table><thead><tr><th>Hora / fecha</th><th>Paciente</th><th>Atención</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>\r\n
+<tr><td colspan="5" class="office-empty">No hay citas para mostrar.</td></tr></tbody></table></div>\r\n
+  </section><section class="office-card mint"><div class="office-card-heading"><h2>Pendientes de tu autorización</h2></div>\r\n
+    <p class="office-empty">No hay documentos pendientes.</p>  </section></div>\r\n
+  <section class="office-card"><div class="office-card-heading"><h2>Mi equipo</h2><button type="button" class="office-button" data-office-open="team-new">＋ Invitar colaborador</button></div>\r\n
+    <div class="office-table-wrap"><table><thead><tr><th>Colaborador</th><th>Perfil</th><th>Acceso autorizado</th><th>Estado</th><th data-filter="false">Administrar</th></tr></thead><tbody>\r\n
+    <tr><td colspan="5" class="office-empty">Invita a tu primer colaborador y define su acceso.</td></tr>    </tbody></table></div><p class="office-card-foot">Tú decides qué puede ver y hacer cada colaborador. La autorización clínica permanece a cargo del médico.</p>\r\n
+  </section>\r\n
+  <dialog id="team-new" class="office-dialog wide"><form method="post" action="http://localhost:8000/doctor/office/team" data-office-team>\r\n
+<input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"> <header><div><small>EQUIPO DEL CONSULTORIO</small><h2>Invitar colaborador</h2></div><button type="button" data-office-close aria-label="Cerrar">×</button></header>\r\n
+<div class="office-dialog-body">\r\n
+<div class="office-form-grid"><label>Nombre<input name="name" required value=""></label><label>Correo de su cuenta<input type="email" name="email" required value="" ></label><label>Perfil<select name="profile" data-office-profile><option value="administrative" selected>Asistente administrativo</option><option value="accounting" >Contabilidad</option><option value="intern" >Pasante médico</option><option value="medical_assistant" >Asistente médico</option></select></label><label>Acceso hasta<input type="datetime-local" name="expires_at" value=""><small>Sin fecha: acceso hasta suspenderlo o revocarlo.</small></label>\r\n
+</div>\r\n
+<fieldset><legend>Consultorios autorizados</legend><div class="office-check-grid"><p>Registra un consultorio antes de invitar al equipo.</p></div></fieldset>\r\n
+<fieldset><legend>Módulos y acciones</legend><p>El perfil propone accesos. Revisa y confirma cada permiso.</p><div class="office-permissions"><div><strong>Agenda</strong><div><label><input type="checkbox" name="permissions[]" value="agenda.view" checked>Consultar</label><label><input type="checkbox" name="permissions[]" value="agenda.create" checked>Crear</label><label><input type="checkbox" name="permissions[]" value="agenda.edit" checked>Editar</label><label><input type="checkbox" name="permissions[]" value="agenda.cancel" checked>Cancelar</label><label><input type="checkbox" name="permissions[]" value="agenda.export" >Exportar</label></div></div><div><strong>Datos administrativos de pacientes</strong><div><label><input type="checkbox" name="permissions[]" value="patients.view" checked>Consultar</label><label><input type="checkbox" name="permissions[]" value="patients.create" checked>Crear</label><label><input type="checkbox" name="permissions[]" value="patients.edit" checked>Editar</label><label><input type="checkbox" name="permissions[]" value="patients.export" >Exportar</label></div></div><div><strong>Consultas y expedientes</strong><div><label><input type="checkbox" name="permissions[]" value="clinical.view" >Consultar</label><label><input type="checkbox" name="permissions[]" value="clinical.prepare" >Preparar borrador</label><label><input type="checkbox" name="permissions[]" value="clinical.download" >Descargar</label><label><input type="checkbox" name="permissions[]" value="clinical.export" >Exportar</label></div></div><div><strong>Recetas</strong><div><label><input type="checkbox" name="permissions[]" value="prescriptions.view" >Consultar</label><label><input type="checkbox" name="permissions[]" value="prescriptions.prepare" >Preparar borrador</label><label><input type="checkbox" name="permissions[]" value="prescriptions.send" >Enviar aprobado</label><label><input type="checkbox" name="permissions[]" value="prescriptions.download" >Descargar</label><label><input type="checkbox" name="permissions[]" value="prescriptions.export" >Exportar</label></div></div><div><strong>Servicios integrales</strong><div><label><input type="checkbox" name="permissions[]" value="services.view" checked>Consultar</label><label><input type="checkbox" name="permissions[]" value="services.prepare" >Preparar borrador</label><label><input type="checkbox" name="permissions[]" value="services.send" >Enviar aprobado</label><label><input type="checkbox" name="permissions[]" value="services.download" >Descargar</label><label><input type="checkbox" name="permissions[]" value="services.export" >Exportar</label></div></div><div><strong>Contabilidad</strong><div><label><input type="checkbox" name="permissions[]" value="accounting.view" >Consultar</label><label><input type="checkbox" name="permissions[]" value="accounting.export" >Exportar</label></div></div><div><strong>Disponibilidad y bloqueos</strong><div><label><input type="checkbox" name="permissions[]" value="availability.view" >Consultar</label><label><input type="checkbox" name="permissions[]" value="availability.create" >Crear</label><label><input type="checkbox" name="permissions[]" value="availability.cancel" >Cancelar</label></div></div></div></fieldset>\r\n
+<fieldset><legend>Servicios integrales autorizados</legend><div class="office-check-grid"><p>No hay servicios habilitados para este contexto.</p></div></fieldset>\r\n
+<p class="office-hint">Preparar no autoriza a enviar. Recetas, notas y solicitudes clínicas requieren revisión del médico responsable. Los colaboradores no pueden administrar permisos ni firmar como el médico.</p>\r\n
+<label class="office-confirm"><input type="checkbox" name="confirmed" value="1" required> Revisé los consultorios, servicios, vigencia y permisos de este colaborador.</label>\r\n
+</div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button primary">Crear invitación</button></footer></form></dialog>\r\n
+<script type="application/json" id="office-profile-templates">{"administrative":{"label":"Asistente administrativo","permissions":["agenda.view","agenda.create","agenda.edit","agenda.cancel","patients.view","patients.create","patients.edit","services.view"]},"accounting":{"label":"Contabilidad","permissions":["accounting.view","accounting.export"]},"intern":{"label":"Pasante m\u00e9dico","permissions":["agenda.view","patients.view","clinical.view","clinical.prepare","prescriptions.view","prescriptions.prepare","services.view","services.prepare"]},"medical_assistant":{"label":"Asistente m\u00e9dico","permissions":["agenda.view","patients.view","clinical.view","clinical.prepare","services.view","services.prepare"]}}</script>  <dialog id="patient-new" class="office-dialog"><form method="post" action="http://localhost:8000/doctor/office/patients"><input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"> <header><h2>Nuevo paciente</h2><button type="button" data-office-close aria-label="Cerrar">×</button></header><div class="office-dialog-body office-form-grid"><label class="full">Consultorio<select name="clinic_id" required></select></label><label class="full">Nombre completo<input name="full_name" value="" required maxlength="180"></label><label>Teléfono<input name="phone" value="" maxlength="40"></label><label>Correo<input type="email" name="email" value=""></label></div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button primary">Guardar</button></footer></form></dialog>\r\n
+<dialog id="appointment-dialog" class="office-dialog"><form method="post" action="http://localhost:8000/doctor/office/appointments"><input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"><input type="hidden" name="submission_key" value="53638d6f-d01a-4525-92f1-43759d42742f">\r\n
+<header><h2>Nueva cita</h2><button type="button" data-office-close aria-label="Cerrar">×</button></header><div class="office-dialog-body office-form-grid">\r\n
+<label>Consultorio<select name="clinic_id" required></select></label>\r\n
+<label>Paciente<select name="patient_id" required><option value="">Seleccionar paciente</option><option value="128">Paciente Medico</option></select></label>\r\n
+<label>Fecha y hora<input type="datetime-local" name="starts_at" required></label><label>Duración<select name="duration"><option value="20">20 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></label><label class="full">Motivo administrativo<input name="reason" maxlength="500"></label></div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button primary">Guardar cita</button></footer></form></dialog>\r\n
+<dialog id="draft-clinical" class="office-dialog wide"><form method="post" enctype="multipart/form-data" action="http://localhost:8000/doctor/office/drafts" data-office-draft>\r\n
+<input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"> <input type="hidden" name="kind" value="clinical">\r\n
+<header><div><small>BORRADOR PRIVADO DEL EQUIPO</small><h2>Preparar nota clínica</h2></div><button type="button" data-office-close aria-label="Cerrar">×</button></header>\r\n
+<div class="office-dialog-body"><div class="office-form-grid"><label>Consultorio<select name="clinic_id" required></select></label><label>Paciente<select name="patient_id" required><option value="">Seleccionar</option><option value="128" >Paciente Medico</option></select></label><label class="full">Título<input name="title" required maxlength="180" value=""></label>\r\n
+<label class="full">Nota clínica / signos vitales<textarea name="content[summary]" maxlength="5000" rows="4" required></textarea></label>\r\n
+</div>\r\n
+<label>Documento adjunto<input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"><small>PDF, JPG o PNG; máximo 5 MB. </small></label>\r\n
+<p class="office-hint">Guardar cambios invalida cualquier autorización anterior. El paciente no verá este borrador.</p>\r\n
+<script type="application/json" data-office-saved-content>[]</script>\r\n
+</div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button" name="submit" value="0">Guardar borrador</button><button class="office-button primary" name="submit" value="1">Solicitar autorización</button></footer>\r\n
+</form></dialog>\r\n
+<dialog id="draft-prescriptions" class="office-dialog wide"><form method="post" enctype="multipart/form-data" action="http://localhost:8000/doctor/office/drafts" data-office-draft>\r\n
+<input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"> <input type="hidden" name="kind" value="prescriptions">\r\n
+<header><div><small>BORRADOR PRIVADO DEL EQUIPO</small><h2>Preparar receta</h2></div><button type="button" data-office-close aria-label="Cerrar">×</button></header>\r\n
+<div class="office-dialog-body"><div class="office-form-grid"><label>Consultorio<select name="clinic_id" required></select></label><label>Paciente<select name="patient_id" required><option value="">Seleccionar</option><option value="128" >Paciente Medico</option></select></label><label class="full">Título<input name="title" required maxlength="180" value=""></label>\r\n
+<label>Fecha de emisión<input type="date" name="content[issued_at]" value="2026-12-10" required></label><label class="full">Diagnóstico<textarea name="content[diagnosis]" maxlength="2000" required></textarea></label><label class="full">Indicaciones y observaciones<textarea name="content[notes]" maxlength="5000" rows="4" ></textarea></label>\r\n
+</div>\r\n
+<fieldset><legend>Medicamentos</legend><div data-office-rx-items><div class="office-rx-item office-form-grid" data-office-rx-item><label>Medicamento<input name="content[items][0][medication_name]" value="" required ></label><label>Dosis<input name="content[items][0][dose]" value=""  ></label><label>Vía<input name="content[items][0][route]" value=""  ></label><label>Frecuencia<input name="content[items][0][frequency]" value=""  ></label><label>Duración<input name="content[items][0][duration]" value=""  ></label><label>Cantidad<input name="content[items][0][quantity]" value="1" required type="number" min="1" max="999"></label><label>Indicaciones<input name="content[items][0][instructions]" value=""  ></label><button type="button" class="office-link" data-office-remove-rx>Quitar medicamento</button></div></div><button type="button" class="office-button" data-office-add-rx>＋ Agregar medicamento</button></fieldset><label>Documento adjunto<input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"><small>PDF, JPG o PNG; máximo 5 MB. </small></label>\r\n
+<p class="office-hint">Guardar cambios invalida cualquier autorización anterior. El paciente no verá este borrador.</p>\r\n
+<script type="application/json" data-office-saved-content>[]</script>\r\n
+</div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button" name="submit" value="0">Guardar borrador</button><button class="office-button primary" name="submit" value="1">Solicitar autorización</button></footer>\r\n
+</form></dialog>\r\n
+<dialog id="draft-services" class="office-dialog wide"><form method="post" enctype="multipart/form-data" action="http://localhost:8000/doctor/office/drafts" data-office-draft>\r\n
+<input type="hidden" name="_token" value="L2NHRsausVTUsrzDEc9nK3idVRAVU6of1aBRqcCN" autocomplete="off"> <input type="hidden" name="kind" value="services">\r\n
+<header><div><small>BORRADOR PRIVADO DEL EQUIPO</small><h2>Solicitar servicio</h2></div><button type="button" data-office-close aria-label="Cerrar">×</button></header>\r\n
+<div class="office-dialog-body"><div class="office-form-grid"><label>Consultorio<select name="clinic_id" required></select></label><label>Paciente<select name="patient_id" required><option value="">Seleccionar</option><option value="128" >Paciente Medico</option></select></label><label class="full">Título<input name="title" required maxlength="180" value=""></label>\r\n
+<label>Servicio integral<select name="service_id" required data-office-service><option value="">Seleccionar</option></select></label><label>Formato<select name="service_format_id" required data-office-format><option value="">Seleccionar</option></select></label>\r\n
+<label>Proveedor<select name="content[provider_id]"><option value="">Asignación operativa habitual</option></select></label><label>Fecha requerida<input type="datetime-local" name="content[required_at]" value=""></label>\r\n
+<label class="full">Diagnóstico<textarea name="content[diagnosis]" maxlength="2000" required></textarea></label><label class="full">Indicaciones y observaciones<textarea name="content[notes]" maxlength="5000" rows="4" ></textarea></label>\r\n
+</div>\r\n
+<fieldset data-office-specialized="npt" disabled hidden>\r\n
+<fieldset class="doctor-specialized-section doctor-npt-form-section wide"><legend>Datos del paciente y servicio</legend><div class="doctor-specialized-grid">\r\n
+    <label class="doctor-npt-patient-field">Paciente*<select name="patient_id" required><option value="">Seleccionar paciente</option><option value="128" >Paciente Medico - PAC-MED-001</option></select></label>\r\n
+    <label>Servicio*<input name="service" value="Nutrición parenteral" maxlength="100" required></label><label>Cama<input name="npt[bed]" value="" maxlength="50"></label><label>Piso<input name="npt[floor]" value="" maxlength="50"></label>\r\n
+    <label>Registro<input name="npt[registration]" value="" maxlength="50"></label><label class="doctor-npt-diagnosis-field">Diagnóstico<textarea name="diagnosis" rows="2" maxlength="255"></textarea></label>\r\n
+    <label>Peso (kg)*<input type="number" min="0" step="0.001" name="npt[weight]" value="" required></label>\r\n
+    <label>Sexo<select name="npt[sex]"><option value="">Seleccionar sexo</option><option >Femenino</option><option >Masculino</option></select></label><label>Fecha de nacimiento*<input type="date" name="npt[birth_date]" value="" max="2026-12-10" required></label>\r\n
+  </div></fieldset>\r\n
+  <fieldset class="doctor-specialized-section doctor-npt-form-section wide"><legend>Administración de la mezcla</legend><div class="doctor-specialized-grid">\r\n
+    <label>Vía de administración*<select name="npt[route]" required><option value="Central" selected>Central</option><option value="Periferica" >Periférica</option></select></label><label>Tiempo de infusión (h)<input type="number" min="0" step="0.01" name="npt[infusion_hours]" value="24" data-npt-infusion-time></label>\r\n
+    <label>Velocidad de infusión (ml/h)<input type="number" min="0" step="0.001" name="npt[infusion_rate]" value="" data-npt-infusion-rate></label><label>Sobrellenado (ml)<input type="number" min="0" step="0.0001" name="npt[overfill]" value=""></label>\r\n
+    <label>Volumen total (ml)<input type="number" min="0" step="0.0001" name="npt[total_volume]" value=""></label><label>NPT*<select name="npt[npt_type]" required><option value="Individualizada" selected>ADULTO</option><option value="Pediatrica" >PEDIÁTRICO</option></select></label>\r\n
+  </div></fieldset>\r\n
+  <fieldset class="doctor-specialized-section doctor-npt-catalog-section wide"><legend>Componentes de la nutrición parenteral</legend>\r\n
+          <div class="doctor-products-grid"><label>Aminoácidos estándar al 10% g/kg<input type="number" min="0" step="0.01" name="npt[products][amino_acids_standard_10]"></label><label>Aminoácidos pediátricos al 10% g/kg<input type="number" min="0" step="0.01" name="npt[products][amino_acids_pediatric_10]"></label><label>Aminoácidos al 8% de cadena ramificada g/kg<input type="number" min="0" step="0.01" name="npt[products][amino_acids_branched_8]"></label><label>Aminoácidos para nefropatías 5.4% g/kg<input type="number" min="0" step="0.01" name="npt[products][amino_acids_nephropathy_5_4]"></label><label>Solución glucosada al 50% g/kg<input type="number" min="0" step="0.01" name="npt[products][glucose_50]"></label><label>Lípidos de cadena media y larga al 20% g/kg<input type="number" min="0" step="0.01" name="npt[products][lipids_20]"></label><label>Lípidos con Omega 3 al 20% g/kg<input type="number" min="0" step="0.01" name="npt[products][omega3_lipids_20]"></label><label>Cloruro de sodio 17.7% mEq/kg<input type="number" min="0" step="0.01" name="npt[products][sodium_chloride_17_7]"></label><label>Acetato de potasio 2 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][potassium_acetate_2]"></label><label>Acetato de sodio 4 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][sodium_acetate_4]"></label><label>Fosfato de potasio 2 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][potassium_phosphate_2]"></label><label>Sulfato de magnesio 0.81 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][magnesium_sulfate_0_81]"></label><label>Gluconato de calcio 0.465 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][calcium_gluconate_0_465]"></label><label>Cloruro de potasio 4 mEq/ml<input type="number" min="0" step="0.01" name="npt[products][potassium_chloride_4]"></label></div>\r\n
+      </fieldset>\r\n
+  <fieldset class="doctor-specialized-section doctor-npt-form-section wide"><legend>Entrega y responsable médico</legend><div class="doctor-specialized-grid">\r\n
+    <input type="hidden" name="npt[destination_hospital]" value="">\r\n
+    <label>Fecha y hora de entrega*<input type="datetime-local" name="npt[delivery_at]" value="" min="2026-12-10T13:21" required></label>\r\n
+    <label>Nombre del médico*<input name="npt[doctor_name]" value="Dr. Demo" maxlength="255" required></label><label>Cédula profesional*<input name="npt[professional_license]" value="CED-TEST" maxlength="50" required></label>\r\n
+  </div></fieldset>\r\n
+</fieldset>\r\n
+<fieldset data-office-specialized="chemo" disabled hidden><legend>Solicitud de mezcla oncológica</legend><div class="office-form-grid">\r\n
+<label>Piso<input name="oncology[floor]" value=""  required></label><label>Cama<input name="oncology[bed]" value=""  required></label><label>Registro del paciente<input name="oncology[patient_identifier]" value=""  required></label><label>Peso (kg)<input name="oncology[weight]" value=""  required></label><label>Talla (cm)<input name="oncology[height]" value=""  required></label><label>Fecha de nacimiento<input name="oncology[birth_date]" value="" type="date" required></label><label>Alergias<input name="oncology[allergies]" value=""  ></label><label>Sexo<select name="oncology[sex]"><option>Femenino</option><option >Masculino</option></select></label>\r\n
+<input type="hidden" name="oncology[doctor_name]" value="Dr. Demo"><input type="hidden" name="oncology[professional_license]" value="CED-TEST"><input type="hidden" name="integration_catalog_version" value="">\r\n
+</div><div class="doctor-oncology-mixture-builder" data-oncology-mixture-builder>\r\n
+  <div class="doctor-oncology-mixture-count">\r\n
+    <label>N&uacute;mero de mezclas solicitadas*</label>\r\n
+    <div>\r\n
+      <button type="button" data-mixture-count-down aria-label="Quitar una mezcla">&minus;</button>\r\n
+      <input type="number" name="oncology[mixture_count]" min="1" max="99" value="1" required data-mixture-count>\r\n
+      <button type="button" data-mixture-count-up aria-label="Agregar una mezcla">+</button>\r\n
+    </div>\r\n
+    <small>Cada fecha de entrega generar&aacute; un ID de mezcla y una remisi&oacute;n independiente.</small>\r\n
+  </div>\r\n
+\r\n
+  <div data-mixtures-container></div>\r\n
+  <button type="button" class="doctor-oncology-add-mixture" data-add-mixture>+ Agregar mezcla</button>\r\n
+</div>\r\n
+\r\n
+<style>\r\n
+  .doctor-oncology-mixture-count{margin:0 0 14px}.doctor-oncology-mixture-count>label{display:block;font-weight:700;margin-bottom:5px}.doctor-oncology-mixture-count>div{display:flex;width:142px}.doctor-oncology-mixture-count button,.doctor-oncology-mixture-count input{height:38px;border:1px solid #cbd5e1;background:#fff;text-align:center}.doctor-oncology-mixture-count button{width:42px;font-size:18px}.doctor-oncology-mixture-count input{width:58px;border-left:0;border-right:0}.doctor-oncology-mixture-count small{display:block;margin-top:5px;color:#64748b}.doctor-oncology-mixture{border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin:14px 0}.doctor-oncology-mixture-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.doctor-oncology-mixture-head h3{margin:0;font-size:16px}.doctor-oncology-mixture-head button,.doctor-oncology-remove-row,.doctor-oncology-remove-date{border:0;border-radius:5px;background:#ef4444;color:#fff;padding:7px 10px}.doctor-oncology-mixture table{width:100%;border-collapse:collapse}.doctor-oncology-mixture th,.doctor-oncology-mixture td{border:1px solid #dbe3ee;padding:6px}.doctor-oncology-mixture th{background:#f5f7fa;font-size:11px}.doctor-oncology-mixture input,.doctor-oncology-mixture select{width:100%;min-height:36px;border:1px solid #cbd5e1;border-radius:5px;padding:5px}.doctor-oncology-mixture-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.doctor-oncology-mixture-actions>button,.doctor-oncology-add-mixture,.doctor-oncology-add-date{border:1px solid #059669;border-radius:5px;background:#fff;color:#047857;font-weight:700;padding:8px 12px}.doctor-oncology-mixture-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.doctor-oncology-dates{margin-top:12px;padding:12px;border:1px solid #a7f3d0;background:#ecfdf5;border-radius:6px}.doctor-oncology-date-row{display:flex;gap:8px;margin-top:7px}.doctor-oncology-date-row input{max-width:760px}.doctor-oncology-mixture-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}@media(max-width:900px){.doctor-oncology-mixture{overflow:auto}.doctor-oncology-mixture table{min-width:920px}.doctor-oncology-mixture-details,.doctor-oncology-mixture-options{grid-template-columns:1fr}}\r\n
+  .doctor-oncology-mixture-actions>button,\r\n
+  .doctor-oncology-add-mixture,\r\n
+  .doctor-oncology-add-date {\r\n
+    border-color: #047857;\r\n
+    background: #059669;\r\n
+    color: #fff;\r\n
+  }\r\n
+  .doctor-oncology-mixture-actions>button:hover,\r\n
+  .doctor-oncology-add-mixture:hover,\r\n
+  .doctor-oncology-add-date:hover {\r\n
+    background: #047857;\r\n
+    color: #fff;\r\n
+  }\r\n
+  .doctor-oncology-mixture-actions>button:focus-visible,\r\n
+  .doctor-oncology-add-mixture:focus-visible,\r\n
+  .doctor-oncology-add-date:focus-visible {\r\n
+    outline: 3px solid rgba(5, 150, 105, .3);\r\n
+    outline-offset: 2px;\r\n
+  }\r\n
+</style>\r\n
+\r\n
+<script>\r\n
+(() => {\r\n
+  const root = document.querySelector('[data-oncology-mixture-builder]:not([data-mixture-initialized])');\r\n
+  if (!root) return;\r\n
+  root.dataset.mixtureInitialized = '1';\r\n
+  const catalog = [];\r\n
+  const infusors = [];\r\n
+  const saved = [];\r\n
+  const container = root.querySelector('[data-mixtures-container]');\r\n
+  const countInput = root.querySelector('[data-mixture-count]');\r\n
+  const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[char]));\r\n
+  const medicineOptions = selected => '<option value="">Seleccione el medicamento</option>' + catalog.map(item => {\r\n
+    const value = `${item.product_code}|${item.presentation_code}`;\r\n
+    return `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(item.generic_name)} — ${escapeHtml(item.presentation)}</option>`;\r\n
+  }).join('');\r\n
+  const infusorOptions = selected => '<option value="">Selecciona infusor</option>' + infusors.map(item => `<option value="${item.id}" ${String(item.id) === String(selected || '') ? 'selected' : ''}>${escapeHtml(item.generic_name || item.commercial_name)}</option>`).join('');\r\n
+  const selectedItem = value => catalog.find(item => `${item.product_code}|${item.presentation_code}` === value);\r\n
+\r\n
+  function medicationRow(mixtureIndex, rowIndex, data = {}) {\r\n
+    return `<tr data-mixture-medication>\r\n
+      <td><select name="oncology[mixtures][${mixtureIndex}][medications][${rowIndex}][catalog_item]" required data-mixture-medicine>${medicineOptions(data.catalog_item)}</select><input type="hidden" name="oncology[mixtures][${mixtureIndex}][medications][${rowIndex}][medication]" value="${escapeHtml(data.medication)}" data-mixture-medicine-name></td>\r\n
+      <td><input type="number" min="0.01" step="0.01" name="oncology[mixtures][${mixtureIndex}][medications][${rowIndex}][dose]" value="${escapeHtml(data.dose)}" required></td>\r\n
+      <td>MG</td>\r\n
+      <td><select name="oncology[mixtures][${mixtureIndex}][medications][${rowIndex}][diluent_id]" required data-mixture-diluent data-selected="${escapeHtml(data.diluent_id)}"><option value="">Diluyentes</option></select></td>\r\n
+      <td><select name="oncology[mixtures][${mixtureIndex}][medications][${rowIndex}][route_id]" required data-mixture-route data-selected="${escapeHtml(data.route_id)}"><option value="">V&iacute;a de admin</option></select></td>\r\n
+      <td><button type="button" class="doctor-oncology-remove-row" data-remove-medication aria-label="Eliminar medicamento">Eliminar</button></td>\r\n
+    </tr>`;\r\n
+  }\r\n
+  function dateRow(mixtureIndex, dateIndex, value = '') {\r\n
+    return `<div class="doctor-oncology-date-row" data-delivery-date><input type="datetime-local" name="oncology[mixtures][${mixtureIndex}][delivery_dates][${dateIndex}]" value="${escapeHtml(String(value).slice(0,16))}" required><button type="button" class="doctor-oncology-remove-date" data-remove-date>&times;</button></div>`;\r\n
+  }\r\n
+  function mixtureCard(index, data = {}) {\r\n
+    const medications = data.medications?.length ? data.medications : [{}];\r\n
+    const dates = data.delivery_dates?.length ? data.delivery_dates : [''];\r\n
+    return `<section class="doctor-oncology-mixture" data-mixture>\r\n
+      <div class="doctor-oncology-mixture-head"><h3>Mezcla #${index + 1}</h3><button type="button" data-remove-mixture>Eliminar mezcla</button></div>\r\n
+      <table><thead><tr><th>MEDICAMENTO</th><th>DOSIS</th><th>UNIDAD</th><th>DILUYENTE</th><th>V&Iacute;A DE ADMINISTRACI&Oacute;N</th><th>ACCI&Oacute;N</th></tr></thead><tbody data-medications>${medications.map((med,row) => medicationRow(index,row,med)).join('')}</tbody></table>\r\n
+      <div class="doctor-oncology-mixture-actions"><button type="button" data-add-medication>+ Agregar medicamento</button></div>\r\n
+      <div class="doctor-oncology-mixture-details"><label>Volumen total de diluci&oacute;n (ml)*<input type="number" min="0.01" step="0.01" name="oncology[mixtures][${index}][dilution_volume]" value="${escapeHtml(data.dilution_volume)}" required></label><label>Tiempo de infusi&oacute;n (min)*<input type="number" min="1" name="oncology[mixtures][${index}][infusion_minutes]" value="${escapeHtml(data.infusion_minutes)}" required></label></div>\r\n
+      <div class="doctor-oncology-dates"><strong>Fecha de entrega*</strong><small> Agrega una fecha por cada entrega programada de esta mezcla.</small><div data-dates>${dates.map((date,i) => dateRow(index,i,date)).join('')}</div><button type="button" class="doctor-oncology-add-date" data-add-date>+ Agregar fecha</button></div>\r\n
+      <div class="doctor-oncology-mixture-options"><label><input type="hidden" name="oncology[mixtures][${index}][set_infusion]" value="0"><input type="checkbox" name="oncology[mixtures][${index}][set_infusion]" value="1" ${data.set_infusion ? 'checked' : ''} data-mixture-set> Set de infusi&oacute;n</label><label>Infusor<select name="oncology[mixtures][${index}][infusor_id]" data-mixture-infusor>${infusorOptions(data.infusor_id)}</select><small>Solo aparece para medicamentos configurados para infusor.</small></label></div>\r\n
+    </section>`;\r\n
+  }\r\n
+  function renumber() {\r\n
+    [...container.querySelectorAll('[data-mixture]')].forEach((card, mixIndex) => {\r\n
+      card.querySelector('h3').textContent = `Mezcla #${mixIndex + 1}`;\r\n
+      card.querySelectorAll('[name]').forEach(field => field.name = field.name.replace(/oncology\[mixtures\]\[\d+\]/, `oncology[mixtures][${mixIndex}]`));\r\n
+      card.querySelectorAll('[data-mixture-medication]').forEach((row,rowIndex) => row.querySelectorAll('[name]').forEach(field => field.name = field.name.replace(/\[medications\]\[\d+\]/, `[medications][${rowIndex}]`)));\r\n
+      card.querySelectorAll('[data-delivery-date]').forEach((row,dateIndex) => row.querySelector('input').name = `oncology[mixtures][${mixIndex}][delivery_dates][${dateIndex}]`);\r\n
+    });\r\n
+    countInput.value = Math.max(1, container.querySelectorAll('[data-mixture]').length);\r\n
+  }\r\n
+  function refreshRow(row) {\r\n
+    const select = row.querySelector('[data-mixture-medicine]'); const item = selectedItem(select.value);\r\n
+    const fill = (target, options) => { const selected = target.dataset.selected || target.value; target.innerHTML = '<option value="">Seleccionar</option>' + (options || []).map(option => `<option value="${option.id}" ${String(option.id) === String(selected) ? 'selected' : ''}>${escapeHtml(option.name)}</option>`).join(''); target.dataset.selected = ''; };\r\n
+    fill(row.querySelector('[data-mixture-diluent]'), item?.diluents); fill(row.querySelector('[data-mixture-route]'), item?.administration_routes);\r\n
+    row.querySelector('[data-mixture-medicine-name]').value = item?.generic_name || '';\r\n
+  }\r\n
+  function bind() {\r\n
+    container.querySelectorAll('[data-mixture-medication]').forEach(row => { const select = row.querySelector('[data-mixture-medicine]'); if (!select.dataset.bound) { select.dataset.bound='1'; select.addEventListener('change', () => refreshRow(row)); } refreshRow(row); });\r\n
+  }\r\n
+  function addMixture(data = {}) { container.insertAdjacentHTML('beforeend', mixtureCard(container.querySelectorAll('[data-mixture]').length, data)); renumber(); bind(); }\r\n
+  root.addEventListener('click', event => {\r\n
+    const card = event.target.closest('[data-mixture]');\r\n
+    if (event.target.closest('[data-add-mixture]')) addMixture();\r\n
+    if (event.target.closest('[data-remove-mixture]') && container.querySelectorAll('[data-mixture]').length > 1) { card.remove(); renumber(); }\r\n
+    if (event.target.closest('[data-add-medication]')) { const body=card.querySelector('[data-medications]'); const mix=[...container.children].indexOf(card); body.insertAdjacentHTML('beforeend', medicationRow(mix,body.children.length)); renumber(); bind(); }\r\n
+    if (event.target.closest('[data-remove-medication]') && card.querySelectorAll('[data-mixture-medication]').length > 1) { event.target.closest('[data-mixture-medication]').remove(); renumber(); }\r\n
+    if (event.target.closest('[data-add-date]')) { const dates=card.querySelector('[data-dates]'); const mix=[...container.children].indexOf(card); dates.insertAdjacentHTML('beforeend',dateRow(mix,dates.children.length)); renumber(); }\r\n
+    if (event.target.closest('[data-remove-date]') && card.querySelectorAll('[data-delivery-date]').length > 1) { event.target.closest('[data-delivery-date]').remove(); renumber(); }\r\n
+  });\r\n
+  root.querySelector('[data-mixture-count-up]').addEventListener('click', () => addMixture());\r\n
+  root.querySelector('[data-mixture-count-down]').addEventListener('click', () => { const cards=container.querySelectorAll('[data-mixture]'); if(cards.length>1){cards[cards.length-1].remove();renumber();} });\r\n
+  countInput.addEventListener('change', () => { const wanted=Math.min(99,Math.max(1,Number(countInput.value)||1)); while(container.children.length<wanted)addMixture(); while(container.children.length>wanted)container.lastElementChild.remove();renumber(); });\r\n
+  root.addEventListener('change', event => { const card=event.target.closest('[data-mixture]'); if(!card)return; const set=card.querySelector('[data-mixture-set]'); const inf=card.querySelector('[data-mixture-infusor]'); if(event.target===set&&set.checked)inf.value=''; if(event.target===inf&&inf.value)set.checked=false; });\r\n
+  (saved.length ? saved : [{}]).forEach(addMixture);\r\n
+})();\r\n
+</script>\r\n
+</fieldset>\r\n
+<label>Documento adjunto<input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png"><small>PDF, JPG o PNG; máximo 5 MB. </small></label>\r\n
+<p class="office-hint">Guardar cambios invalida cualquier autorización anterior. El paciente no verá este borrador.</p>\r\n
+<script type="application/json" data-office-saved-content>[]</script>\r\n
+</div><footer><button type="button" class="office-button" data-office-close>Cancelar</button><button class="office-button" name="submit" value="0">Guardar borrador</button><button class="office-button primary" name="submit" value="1">Solicitar autorización</button></footer>\r\n
+</form></dialog>\r\n
+  </main>\r\n
+</div>\r\n
+    </main>\r\n
+    <script src="http://localhost:8000/js/doctor-office.js?v=1796737179" defer></script>    <script src="http://localhost:8000/js/unit-operation-embed.js?v=1792718009" defer></script>\r\n
+    <script src="http://localhost:8000/js/drsam-table-filters.js?v=1792597167" defer></script>\r\n
+            <script src="http://localhost:8000/js/klini-carousels.js?v=1792597167" defer></script>\r\n
+      </body>\r\n
+</html>\r\n
 
 
-  Tests:    1 failed, 6 passed (78 assertions)
-  Duration: 10.21s
+  To contain: Asistente Clinico
+
+  at tests\Feature\DoctorPortalTest.php:66
+     62▕ 
+     63▕         $this->actingAs($user)
+     64▕             ->get(route('doctor.dashboard'))
+     65▕             ->assertOk()
+  ➜  66▕             ->assertSee('Asistente Clinico')
+     67▕             ->assertSee('doctor-assistant-native-screen')
+     68▕             ->assertSee('doctor-assistant-native-menu')
+     69▕             ->assertSee('puedo ayudarte hoy?')
+     70▕             ->assertSee('Dr. Demo')
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────  
+   FAILED  Tests\Feature\DoctorPortalTest > unit doctors can claim a pending consultation only once                     
+  Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.
+
+  at tests\Feature\DoctorPortalTest.php:118
+    114▕             ->assertDontSee('Paciente Pediatria')
+    115▕             ->assertSee(route('doctor.appointments.claim', $appointment));
+    116▕         $this->actingAs($user)->post(route('doctor.appointments.claim', $otherSpecialty))->assertNotFound();
+    117▕         $this->actingAs($secondUser)->get(route('doctor.dashboard', ['section' => 'agenda']))
+  ➜ 118▕             ->assertOk()->assertSee('Paciente Hospital Demo');
+    119▕ 
+    120▕         $this->actingAs($user)->post(route('doctor.appointments.claim', $appointment))
+    121▕             ->assertRedirect(route('doctor.dashboard', ['section' => 'agenda']));
+    122▕         $this->assertSame($doctor->id, $appointment->fresh()->doctor_id);
+
+
+  Tests:    4 failed, 472 passed (7579 assertions)
+  Duration: 85.99s
 

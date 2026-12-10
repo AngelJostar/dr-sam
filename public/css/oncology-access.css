@@ -1,0 +1,10 @@
+.oncology-access { color:#10244c; }
+.oncology-access h1 { font-size:22px; margin:0 0 8px; }
+.oncology-access h2 { font-size:18px; margin:0 0 12px; }
+.oncology-access-card { background:white; border:1px solid #d9e3ed; border-radius:12px; margin:20px; padding:22px; }
+.oncology-access-card p,.oncology-access-card small { color:#58718a; line-height:1.6; }
+.oncology-access-form { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.oncology-access-form label { display:grid; gap:7px; font-size:13px; }
+.oncology-access-form :is(input,select,button) { padding:10px 12px; border:1px solid #cbdce3; border-radius:6px; min-height:40px; background:white; color:#10244c; max-width:100%; }
+.oncology-access-form button { background:#078e95; color:white; cursor:pointer; }
+.oncology-access-error { margin:20px; padding:12px 20px; background:#fff0f0; color:#963333; }

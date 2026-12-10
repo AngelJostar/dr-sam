@@ -3,11 +3,13 @@
 @endpush
 @push('scripts')
 <script src="{{ asset('js/universal-medication-catalog.js') }}?v={{ filemtime(public_path('js/universal-medication-catalog.js')) }}" defer></script>
+<script src="{{ asset('js/medication-barcode-scanner.js') }}?v={{ filemtime(public_path('js/medication-barcode-scanner.js')) }}" defer></script>
 @endpush
 @php
     $pharmacyCatalog = $pharmacyCatalog ?? false;
     $catalogRoute = $pharmacyCatalog ? route('superadmin.digital-pharmacy') : route('superadmin.catalog', 'medications');
-    $identifierErrors = $errors->hasAny(['sku', 'barcode', 'barcode_type']);
+    $identifierErrors = $errors->hasAny(['sku', 'barcode', 'barcode_type', 'qr_code', 'qr_image', 'barcode_image']);
+    $publicationFilter = request('pharmacy_publication', 'all') ?: 'all';
 @endphp
 <section class="superadmin-native-catalog-card universal-medication-catalog">
     <header class="superadmin-native-section-heading">
@@ -17,16 +19,18 @@
         </div>
         <div class="superadmin-native-heading-actions">
             @if($pharmacyCatalog)<a href="{{ route('superadmin.catalog', 'medications') }}">Catálogo universal</a>@endif
-            <a href="{{ route('superadmin.catalog.csv', ['section' => 'medications', 'q' => request('q'), 'status' => request('status')]) }}" aria-label="Exportar CSV">CSV</a>
+            <a href="{{ route('superadmin.catalog.csv', ['section' => 'medications', 'q' => request('q'), 'status' => request('status'), 'pharmacy_publication' => $publicationFilter]) }}" aria-label="Exportar CSV">CSV</a>
             <a href="{{ request()->fullUrl() }}">Actualizar</a>
         </div>
     </header>
     <form method="GET" action="{{ $catalogRoute }}" class="medication-catalog-search">
         @if($pharmacyCatalog)<input type="hidden" name="section" value="catalog">@endif
+        <input type="hidden" name="pharmacy_publication" value="{{ $publicationFilter }}">
         <label class="medication-search-label"><span>Buscar en todo el catálogo</span><input type="search" name="q" value="{{ request('q') }}" maxlength="160" placeholder="SKU, código de barras, CNIS, medicamento o descripción"></label>
         <label><span>Estatus</span><select name="status"><option value="all">Todos</option>@foreach(\App\Models\MedicationCatalogItem::STATUS_LABELS as $key => $label)<option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>@endforeach</select></label>
         <button type="submit">Buscar</button>
-        @if(request()->filled('q') || array_key_exists(request('status', ''), \App\Models\MedicationCatalogItem::STATUS_LABELS))<a href="{{ $catalogRoute }}">Limpiar</a>@endif
+        @if($publicationFilter !== 'all')<span class="medication-publication-filter-summary">Farmacia digital: {{ $publicationFilter === 'on' ? 'Activados (ON)' : 'Desactivados (OFF)' }}</span>@endif
+        @if(request()->filled('q') || $publicationFilter !== 'all' || array_key_exists(request('status', ''), \App\Models\MedicationCatalogItem::STATUS_LABELS))<a href="{{ $pharmacyCatalog ? route('superadmin.digital-pharmacy', ['section' => 'catalog']) : $catalogRoute }}">Limpiar</a>@endif
         <button type="button" class="medication-add-product" data-new-medication aria-haspopup="dialog" aria-controls="new-medication-dialog">+ Agregar producto</button>
     </form>
     <details class="medication-catalog-sources">
@@ -42,7 +46,9 @@
             <thead><tr>
                 <th>SKU interno</th><th>Clave CNIS</th><th>Medicamento</th><th>Descripción</th>
                 <th>Código de barras numérico</th><th data-drsam-table-filter-skip-column>Código de barras imagen</th>
-                <th>Grupo</th><th>Denominación distintiva</th><th>Unidades móviles</th><th>Núcleos básicos</th><th>CESSA</th><th>Catálogo institucional de</th><th>Estatus</th><th data-drsam-table-filter-skip-column>Mostrar en farmacia digital</th><th data-drsam-table-filter-skip-column>Administrar</th>
+                <th>Grupo</th><th>Denominación distintiva</th><th>Unidades móviles</th><th>Núcleos básicos</th><th>CESSA</th><th>Catálogo institucional de</th><th>Estatus</th>
+                <th data-drsam-table-filter-skip-column><div class="drsam-table-filter-head"><span class="drsam-table-filter-label">Mostrar en farmacia digital</span><button type="button" class="drsam-table-filter-button medication-publication-filter-button {{ $publicationFilter !== 'all' ? 'is-active' : '' }}" popovertarget="medication-publication-filter" aria-label="Filtrar Mostrar en farmacia digital" aria-haspopup="dialog" aria-pressed="{{ $publicationFilter !== 'all' ? 'true' : 'false' }}"></button></div></th>
+                <th data-drsam-table-filter-skip-column>Administrar</th>
             </tr></thead>
             <tbody>
                 @forelse($records as $record)
@@ -50,10 +56,10 @@
                 <tr>
                     <td><code>{{ $values[9] }}</code></td>
                     <td><span class="medication-cnis">{{ $values[0] }}</span></td>
-                    <td><strong class="superadmin-medication-name">{{ $record->name }}</strong><small class="superadmin-medication-code">{{ $record->presentation }}</small></td>
+                    <td><strong class="superadmin-medication-name">{{ $record->name }}</strong><small class="superadmin-medication-code">{{ $record->productTypeLabel() }} · {{ $record->presentation }}</small></td>
                     <td>{{ $values[3] }}</td>
                     <td><code>{{ $values[10] }}</code>@if($record->barcode)<small class="medication-code-origin">{{ $record->barcode_type === 'internal' ? 'Interno · demo' : ($record->barcode_type === 'commercial' ? 'Comercial · capturado' : 'Origen por registrar') }}</small>@endif</td>
-                    <td>@if($record->barcode)<a href="{{ $values[11] }}" target="_blank" rel="noopener" title="Abrir código de barras de {{ $record->name }}"><img class="medication-barcode" src="{{ $values[11] }}" alt="Código de barras {{ $record->barcode }}" loading="lazy" width="286" height="120"></a>@else<span class="superadmin-medication-missing">Por registrar</span>@endif</td>
+                    <td>@if($values[11])<a href="{{ $values[11] }}" target="_blank" rel="noopener" title="Abrir código de barras de {{ $record->name }}"><img class="medication-barcode" src="{{ $values[11] }}" alt="Código de barras {{ $record->barcode }}" loading="lazy" width="286" height="120"></a>@else<span class="superadmin-medication-missing">Por registrar</span>@endif</td>
                     <td>{{ $values[1] }}</td><td>{{ $values[4] }}</td><td>{{ $values[5] }}</td><td>{{ $values[6] }}</td><td>{{ $values[7] }}</td><td>{{ $values[8] }}</td>
                     <td><button type="button" class="medication-status is-{{ $record->status }}" aria-label="Cambiar estatus de {{ $record->name }}" aria-haspopup="dialog" aria-controls="medication-status-dialog" data-status-medication="{{ json_encode(['id' => $record->id, 'name' => $record->name, 'sku' => $record->sku, 'status' => $record->status, 'action' => route('superadmin.medications.status', $record)]) }}">{{ $record->statusLabel() }} ▾</button></td>
                     <td><form method="POST" action="{{ route('superadmin.medications.publication', $record) }}" class="medication-publication-form" data-medication-publication>@csrf @method('PATCH')
@@ -62,7 +68,7 @@
                         <small>{{ $record->pharmacyCategory() }}</small>
                         @if($record->status !== 'active')<small>Visible cuando esté activo</small>@endif
                     </form></td>
-                    <td><button type="button" class="medication-edit" aria-haspopup="dialog" aria-controls="medication-identifiers-dialog" data-medication-id="{{ $record->id }}" data-medication="{{ json_encode(['id' => $record->id, 'name' => $record->name, 'cnis' => $record->cnis, 'sku' => $record->sku, 'barcode' => $record->barcode, 'barcode_type' => $record->barcode_type, 'action' => route('superadmin.medications.identifiers', $record)]) }}">Editar identificadores</button></td>
+                    <td><button type="button" class="medication-edit" aria-haspopup="dialog" aria-controls="medication-identifiers-dialog" data-medication-id="{{ $record->id }}" data-medication="{{ json_encode(['id' => $record->id, 'name' => $record->name, 'cnis' => $record->cnis, 'sku' => $record->sku, 'barcode' => $record->barcode, 'barcode_type' => $record->barcode_type, 'qr_code' => data_get($record->metadata, 'qr_code'), 'qr_image_url' => data_get($record->metadata, 'code_images.qr') ? route('superadmin.medications.code-image', [$record, 'qr']) : null, 'barcode_image_url' => data_get($record->metadata, 'code_images.barcode') ? route('superadmin.medications.code-image', [$record, 'barcode']) : null, 'action' => route('superadmin.medications.identifiers', $record)]) }}">Editar identificadores</button></td>
                 </tr>
                 @empty<tr><td colspan="15" class="medication-empty">No hay medicamentos que coincidan con la búsqueda.</td></tr>@endforelse
             </tbody>
@@ -76,17 +82,35 @@
         </nav>
     </footer>
 </section>
-<dialog id="medication-identifiers-dialog" class="medication-identifiers-dialog" aria-labelledby="medication-identifiers-title" data-reopen-id="{{ $identifierErrors ? old('identifier_id') : '' }}" data-old-identifiers="{{ json_encode(['sku' => old('sku'), 'barcode' => old('barcode'), 'barcode_type' => old('barcode_type')]) }}">
+<div id="medication-publication-filter" class="drsam-table-filter-menu medication-publication-filter-menu" popover="auto" role="dialog" aria-labelledby="medication-publication-filter-title">
+    <form method="GET" action="{{ $catalogRoute }}">
+        @if($pharmacyCatalog)<input type="hidden" name="section" value="catalog">@endif
+        <input type="hidden" name="q" value="{{ request('q') }}">
+        <input type="hidden" name="status" value="{{ request('status', 'all') }}">
+        <strong id="medication-publication-filter-title">Mostrar en farmacia digital</strong>
+        <div class="drsam-table-filter-options">
+            @foreach(['all' => 'Todos', 'on' => 'Activados (ON)', 'off' => 'Desactivados (OFF)'] as $value => $label)
+                <label class="drsam-table-filter-option"><input type="radio" name="pharmacy_publication" value="{{ $value }}" @checked($publicationFilter === $value)><span>{{ $label }}</span></label>
+            @endforeach
+        </div>
+        <div class="drsam-table-filter-footer"><button type="submit">Aceptar</button><button type="button" popovertarget="medication-publication-filter" popovertargetaction="hide">Cancelar</button></div>
+    </form>
+</div>
+<dialog id="medication-identifiers-dialog" class="medication-identifiers-dialog" aria-labelledby="medication-identifiers-title" data-reopen-id="{{ $identifierErrors ? old('identifier_id') : '' }}" data-old-identifiers="{{ json_encode(['sku' => old('sku'), 'barcode' => old('barcode'), 'barcode_type' => old('barcode_type'), 'qr_code' => old('qr_code')]) }}">
     <header><div><h2 id="medication-identifiers-title">Editar identificadores</h2><p data-medication-caption></p></div><button type="button" data-close-medication aria-label="Cerrar">×</button></header>
-    <form method="POST" data-medication-form>
+    <form method="POST" enctype="multipart/form-data" data-medication-form>
         @csrf @method('PATCH')<input type="hidden" name="identifier_id">
         @if($identifierErrors)<div role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
         <label>SKU interno<input name="sku" inputmode="numeric" maxlength="9" minlength="9" pattern="1[0-9]{8}" autocomplete="off" required><small>Nueve dígitos; comienza con 1. Ejemplo: 100000001.</small></label>
-        <label>Código de barras numérico<input name="barcode" inputmode="numeric" pattern="[0-9]{8,32}" minlength="8" maxlength="32" autocomplete="off"><small>Conserva los ceros iniciales. Entre 8 y 32 dígitos.</small></label>
+        @include('superadmin.medications.barcode-field', ['barcodeFieldId' => 'edit-medication-barcode', 'barcodeValue' => ''])
         <label>Origen del código<select name="barcode_type"><option value="internal">Interno de Klini · demo</option><option value="commercial">Comercial del fabricante</option></select></label>
-        <p class="medication-editor-hint">La imagen se genera al guardar. Para un código comercial, captura el número del envase del fabricante.</p>
+        <p class="medication-editor-hint">Si no adjuntas una imagen del código de barras, se genera a partir del número. Para un código comercial, captura el número del envase del fabricante.</p>
+        <label>Código QR (contenido o enlace)<input name="qr_code" maxlength="2048" placeholder="Pega el texto o enlace que contiene el QR"></label>
+        @include('superadmin.medications.code-image-fields', ['editing' => true])
         <footer><button type="button" data-close-medication>Cancelar</button><button type="submit">Guardar identificadores</button></footer>
     </form>
 </dialog>
 @include('superadmin.medications.create-dialog')
 @include('superadmin.medications.status-dialog')
+@include('superadmin.medications.barcode-scanner-dialog')
+@include('superadmin.medications.created-dialog')

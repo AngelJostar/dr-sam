@@ -28,7 +28,8 @@ class DashboardRegistry
                 'url' => isset($module['route']) && Route::has($module['route'])
                     ? route($module['route'])
                     : '#',
-            ]);
+            ])
+            ->filter(fn (array $module) => $module['key'] !== 'oncology' || app(\App\Services\Oncology\OncologyAccessService::class)->canAccess($user));
 
         // Passwordless review only changes how demo users authenticate. It must
         // never broaden the modules that an authenticated role can access.
@@ -37,14 +38,14 @@ class DashboardRegistry
         }
 
         if ($user->isMedicineDistributor()) {
-            $modules = $modules->where('key', 'provider_medicines')
+            $modules = $modules->whereIn('key', ['provider_medicines', 'oncology'])
                 ->map(fn (array $module) => array_replace($module, [
-                    'url' => route('provider.pharmacy.products'),
+                    'url' => $module['key'] === 'oncology' ? $module['url'] : route('provider.pharmacy.products'),
                 ]));
         }
 
         return $modules
-            ->filter(fn (array $module) => in_array($user->role, $module['roles'], true))
+            ->filter(fn (array $module) => $module['key'] === 'oncology' || in_array($user->role, $module['roles'], true))
             ->values();
     }
 

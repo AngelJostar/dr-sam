@@ -33,9 +33,13 @@ class PharmacyStoreAdminController extends Controller
     public function index(Request $request)
     {
         $this->admin($request);
+        if ($request->query('section') === 'inventory') {
+            return view('pharmacy-store.admin', ['section' => 'pharmacy'] + app(\App\Services\PharmacyStockOverview::class)->data($request));
+        }
         $filters = $request->validate(['q' => 'nullable|string|max:160', 'status' => ['nullable', Rule::in(array_merge(['all'], array_keys(\App\Models\MedicationCatalogItem::STATUS_LABELS)))]]);
         $catalog = app(\App\Services\UniversalMedicationCatalog::class)->definition();
         $query = $catalog['query']();
+        app(\App\Services\UniversalMedicationCatalog::class)->applyPublicationFilter($query, $request);
         if (filled($filters['q'] ?? null)) {
             $query->where(function ($query) use ($catalog, $filters) {
                 foreach ($catalog['search'] as $column) {

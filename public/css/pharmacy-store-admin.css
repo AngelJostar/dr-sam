@@ -1,6 +1,18 @@
 .pharmacy-store-admin .superadmin-native-catalog-card{padding:24px;margin-bottom:20px}.pharmacy-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1000px}.pharmacy-form label{display:flex;flex-direction:column;gap:7px;font-weight:600}.pharmacy-form input,.pharmacy-form textarea,.pharmacy-form select,.pharmacy-store-admin select{padding:11px;border:1px solid #ccd9db;border-radius:9px;background:#fff;color:#183b3d;min-width:0}.pharmacy-form textarea{min-height:90px}.pharmacy-form small,.pharmacy-store-admin small{font-weight:400;color:#58716e}.pharmacy-store-admin button,.pharmacy-store-admin .superadmin-native-section-heading a{border:0;border-radius:10px;background:#176b65;color:white;padding:11px 16px;cursor:pointer}.pharmacy-form button{align-self:end}.pharmacy-notice{padding:15px 18px;border-radius:12px;background:#eaf5f2;color:#285951;margin:18px 0}.pharmacy-product{padding:18px 0;border-bottom:1px solid #e2eae8}.pharmacy-product summary{cursor:pointer;padding-bottom:12px}.pharmacy-store-admin td form{display:flex;flex-wrap:wrap;gap:8px}.pharmacy-store-admin h2{margin-bottom:15px}@media(max-width:700px){.pharmacy-form{grid-template-columns:1fr}.pharmacy-store-admin .superadmin-native-catalog-card{padding:16px}}
 
 /* Keep off-screen accessibility labels anchored inside scrollable order rows. */
+.pharmacy-stock-filters{display:flex;flex-wrap:wrap;align-items:end;gap:14px;padding:18px}
+.pharmacy-stock-filters label{display:flex;flex-direction:column;gap:7px;min-width:200px;flex:1;font-size:12px;font-weight:600}
+.pharmacy-stock-filters input{box-sizing:border-box;min-width:0;padding:11px;border:1px solid var(--admin-border,#d9e3ed);border-radius:9px;color:var(--admin-ink,#10244c);background:#fff}
+.pharmacy-stock-filters select{width:100%}.pharmacy-stock-filters select:disabled{opacity:.55}
+.pharmacy-stock-filters a{padding:10px;color:var(--admin-accent,#009c9b)}
+.pharmacy-stock-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 18px 14px;padding:18px;background:var(--admin-mint,#e5f5f2);border:1px solid var(--admin-border,#d9e3ed);border-radius:12px;gap:16px}
+.pharmacy-stock-summary div{display:flex;align-items:center;gap:12px}.pharmacy-stock-summary strong{font-size:25px}.pharmacy-stock-summary span{font-size:12px;color:var(--admin-muted,#58716e)}
+.pharmacy-stock-scope{padding:0 18px;font-size:12px;color:var(--admin-muted,#58716e)}
+.pharmacy-stock td small{display:block;margin-top:5px}.pharmacy-stock-number{text-align:right;font-variant-numeric:tabular-nums}.pharmacy-stock-empty{color:#9a5700}
+.pharmacy-stock-empty-state{text-align:center;padding:48px!important;color:var(--admin-muted,#58716e)}
+.pharmacy-stock-footer{display:flex;justify-content:space-between;gap:15px;padding:18px;border-top:1px solid var(--admin-border,#d9e3ed);font-size:12px}.pharmacy-stock-footer nav{display:flex;gap:18px}
+@media(max-width:800px){.pharmacy-stock-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pharmacy-stock-filters label{min-width:160px}}
 .pharmacy-store-admin td form{position:relative}
 .pharmacy-store-admin .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 

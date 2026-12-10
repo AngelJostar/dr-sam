@@ -29,6 +29,12 @@ body.native-shell.superadmin-native-body.superadmin-catalog-body .superadmin-nat
 body.native-shell.superadmin-native-body.superadmin-catalog-body .superadmin-native-workspace .universal-medication-catalog button.medication-status.is-shortage { background:#fff1d6; color:#925500; }
 body.native-shell.superadmin-native-body.superadmin-catalog-body .superadmin-native-workspace .universal-medication-catalog button.medication-status.is-discontinued { background:#fbe8e8; color:#9c3333; }
 .medication-publication-form { display:grid; gap:6px; margin:0; }
+.native-shell .universal-medication-catalog button.medication-publication-filter-button { width:22px; min-width:22px; height:22px; min-height:22px; padding:0; border-radius:5px; }
+.native-shell .medication-publication-filter-menu { inset:auto; margin:0; width:250px; max-width:calc(100vw - 24px); }
+.native-shell .medication-publication-filter-menu:not(:popover-open) { display:none; }
+.medication-publication-filter-menu form { display:grid; gap:8px; margin:0; }
+.medication-publication-filter-menu strong { padding:5px 3px; font-size:12px; }
+.medication-publication-filter-summary { color:#08776f; background:#e6f6f1; border-radius:6px; padding:8px 10px; font-size:12px; }
 .medication-publication-form small { color:#58718a; font-size:10px; }
 body.native-shell .universal-medication-catalog button.medication-publication-switch { display:inline-flex; align-items:center; gap:6px; width:78px; min-height:30px; border:0; padding:4px 7px; background:#e4e9ee; border-radius:20px; color:#52617a; }
 .medication-publication-switch span { width:22px; height:22px; border-radius:50%; background:white; box-shadow:0 1px 3px #10244c33; }
@@ -47,6 +53,7 @@ body.native-shell.superadmin-native-body.superadmin-catalog-body .superadmin-nat
 .medication-identifiers-dialog header { display:flex; align-items:flex-start; justify-content:space-between; padding:22px; border-bottom:1px solid #d9e3ed; gap:16px; }
 .medication-identifiers-dialog h2 { margin:0; font-size:20px; }
 .medication-identifiers-dialog header p { margin:6px 0 0; font-size:12px; color:#58718a; }
+.medication-confirmation-content { margin:0; padding:22px; font-size:14px; line-height:1.6; }
 .medication-identifiers-dialog form { display:grid; gap:18px; padding:22px; }
 .medication-identifiers-dialog label { display:grid; gap:7px; font-size:13px; font-weight:600; }
 .medication-identifiers-dialog :is(input,select) { box-sizing:border-box; width:100%; min-height:40px; padding:10px; border:1px solid #d9e3ed; border-radius:6px; background:white; color:#10244c; }
@@ -63,7 +70,50 @@ body.native-shell .universal-medication-catalog .medication-add-product { margin
 .medication-create-dialog form { grid-template-columns:repeat(2,minmax(0,1fr)); overflow:auto; min-height:0; }
 .medication-create-dialog textarea { box-sizing:border-box; width:100%; padding:10px; border:1px solid #d9e3ed; border-radius:6px; color:#10244c; background:white; font:inherit; resize:vertical; }
 .medication-field-wide { grid-column:1/-1; }
+.medication-code-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:18px; margin:0; padding:16px; min-width:0; border:1px solid #d9e3ed; border-radius:8px; }
+.medication-code-fields legend { padding:0 6px; font-size:14px; font-weight:700; color:#176b65; }
+.medication-code-preview { display:block; max-width:100%; width:auto; height:120px; object-fit:contain; object-position:left; background:white; }
+.medication-code-preview[hidden] { display:none; }
+.medication-barcode-field { display:grid; gap:7px; align-content:start; min-width:0; }
+.medication-barcode-input-row { display:flex; align-items:center; gap:8px; }
+.medication-barcode-input-row input { min-width:0; }
+body.native-shell .medication-identifiers-dialog .medication-scan-button { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; color:#087e85; border-color:#8fc6c8; }
+.medication-scan-button svg { width:20px; height:20px; }
+.medication-scanner-content { display:grid; gap:12px; padding:22px; }
+.medication-scanner-content p { margin:0; font-size:13px; line-height:1.5; }
+.medication-scanner-content input { font:600 20px monospace; letter-spacing:1px; }
+.medication-scanner-status { padding:10px 12px; border-radius:6px; background:#edf8f6; color:#176b65; }
+.medication-scanner-status.is-error { background:#fff1f1; color:#9d3030; }
+.medication-barcode-scanner footer { padding:16px 22px; border-top:1px solid #d9e3ed; }
+body.native-shell .medication-barcode-scanner [data-use-scanned-barcode] { background:#078e95; border-color:#078e95; color:white; }
+.medication-barcode-scanner button:disabled { opacity:.45; cursor:not-allowed; }
+.medication-generated-barcode { display:grid; gap:8px; min-width:0; margin:4px 0 0; padding:12px; border:1px solid #d9e3ed; border-radius:8px; background:white; text-align:center; }
+.medication-generated-barcode figcaption { font-size:12px; font-weight:600; color:#58718a; }
+.medication-generated-barcode img { display:block; width:100%; height:120px; object-fit:contain; }
+.medication-generated-barcode p { margin:0; color:#58718a; font-size:12px; }
+.medication-generated-barcode[hidden],.medication-generated-barcode [hidden] { display:none; }
+.medication-identifiers-dialog input[type=file] { min-width:0; font-size:12px; }
+@media(max-width:600px) { .medication-code-fields { grid-template-columns:1fr; } }
 .medication-auto-sku { display:grid; gap:6px; padding:12px; background:#edf8f6; border-radius:8px; color:#176b65; font-size:12px; }
 @media(max-width:600px) { .medication-create-dialog form { grid-template-columns:1fr; } }
 .universal-medication-catalog :is(button,a,input,select):focus-visible,.medication-identifiers-dialog :focus-visible { outline:2px solid #009c9b; outline-offset:3px; }
 @media(max-width:700px) { .medication-catalog-search { flex-wrap:wrap; padding:12px; } .medication-catalog-search .medication-search-label { flex-basis:100%; } .medication-catalog-pagination { flex-wrap:wrap; } }
+.medication-create-dialog .medication-product-type{border:0;padding:0;margin:0;min-width:0}
+.medication-product-type legend{font-size:12px;font-weight:600;margin-bottom:8px}
+.medication-create-dialog .medication-type-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--admin-border,#d9e3ed);border-radius:24px;background:#f0f5f6}
+.medication-create-dialog .medication-type-switch label{position:relative;display:block;cursor:pointer}
+.medication-create-dialog .medication-type-switch input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;margin:0;padding:0}
+.medication-type-switch span{display:block;min-width:115px;padding:9px 18px;border-radius:20px;text-align:center;font-size:13px;color:var(--admin-ink,#10244c);transition:background .15s,color .15s}
+.medication-type-switch input:checked+span{background:var(--admin-accent,#009c9b);color:white;font-weight:700}
+.medication-type-switch input:focus-visible+span{outline:2px solid var(--admin-ink,#10244c);outline-offset:2px}
+.medication-cnis-search{width:min(800px,calc(100vw - 32px))}
+.medication-cnis-content{padding:20px;font-size:13px;line-height:1.5}
+.medication-cnis-content>p{margin:0 0 14px}
+.medication-cnis-content [data-cnis-status]{padding:12px;border-radius:8px;background:#edf8f6;color:#176b65}
+.medication-cnis-content article{padding:16px;border:1px solid #d9e3ed;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
+.medication-cnis-content article p{margin:8px 0;color:#58718a}
+.medication-cnis-content article div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.medication-cnis-content a{color:#087e85;text-decoration:underline}
+.medication-cnis-search footer{padding:16px 20px;border-top:1px solid #d9e3ed}
+body.native-shell .medication-cnis-content article button{background:#078e95;color:white;border-color:#078e95;flex-shrink:0}
+.medication-cnis-search [hidden]{display:none!important}

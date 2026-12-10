@@ -1369,6 +1369,10 @@ class SuperAdminDashboardController extends Controller
             return;
         }
 
+        if (! empty($catalog['pharmacy_publication_filter'])) {
+            app(\App\Services\UniversalMedicationCatalog::class)->applyPublicationFilter($query, $request);
+        }
+
         $search = trim($request->string('q')->toString());
         if ($search !== '' && ! empty($catalog['search'])) {
             $query->where(function ($subQuery) use ($catalog, $search): void {

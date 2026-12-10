@@ -16,6 +16,7 @@
     ['key' => 'users', 'icon' => 'U', 'label' => 'Usuarios de la plataforma', 'href' => route('superadmin.catalog', 'users')],
     ['key' => 'institutions', 'icon' => 'I', 'label' => 'Instituciones', 'href' => route('superadmin.catalog', 'institutions')],
     ['key' => 'services', 'icon' => 'S', 'label' => 'Servicios integrales', 'href' => route('superadmin.catalog', 'services')],
+    ['key' => 'oncology', 'icon' => 'On', 'label' => 'Centro oncológico', 'href' => route('oncology.dashboard')],
     ['key' => 'doctors', 'icon' => 'M', 'label' => 'Médicos', 'href' => route('superadmin.catalog', 'doctors')],
     ['key' => 'providers', 'icon' => 'V', 'label' => 'Vendedores', 'href' => route('superadmin.catalog', 'providers')],
     ['key' => 'insurance-carriers', 'icon' => 'A', 'label' => 'Aseguradoras', 'href' => route('superadmin.catalog', 'insurance-carriers')],
@@ -29,6 +30,7 @@
     ['key' => 'advertising', 'icon' => 'Ad', 'label' => 'Publicidad', 'href' => route('superadmin.catalog', 'advertising')],
     ['key' => 'modules', 'icon' => 'Mo', 'label' => 'Modulos', 'href' => route('superadmin.catalog', 'modules')],
     ['key' => 'access', 'icon' => 'K', 'label' => 'Acceso', 'href' => route('superadmin.catalog', 'access')],
+    ['key' => 'agent-center', 'icon' => 'IA', 'label' => 'Centro de agentes', 'href' => route('superadmin.agent-center')],
   ];
 @endphp
 

@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\MedicationCatalogItem;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UniversalMedicationCatalog
 {
@@ -17,9 +20,21 @@ class UniversalMedicationCatalog
             'query' => fn () => MedicationCatalogItem::query()->orderBy('cnis')->orderBy('id'),
             'search' => ['sku', 'barcode', 'cnis', 'name', 'generic_name', 'description', 'presentation', 'therapeutic_group'],
             'status_filter' => true,
+            'pharmacy_publication_filter' => true,
             'per_page' => 250,
             'map' => fn (MedicationCatalogItem $record) => $this->values($record),
         ];
+    }
+
+    public function applyPublicationFilter(Builder $query, Request $request): void
+    {
+        $filters = $request->validate([
+            'pharmacy_publication' => ['nullable', Rule::in(['all', 'on', 'off'])],
+        ]);
+        $publication = $filters['pharmacy_publication'] ?? 'all';
+        if ($publication !== 'all') {
+            $query->where('digital_pharmacy_enabled', $publication === 'on');
+        }
     }
 
     public function values(MedicationCatalogItem $record): array
@@ -36,7 +51,9 @@ class UniversalMedicationCatalog
             data_get($record->metadata, 'catalog', 'Por registrar'),
             $record->sku ?? 'Por registrar',
             $record->barcode ?? 'Por registrar',
-            $record->barcode ? route('superadmin.medications.barcode', $record) : '',
+            data_get($record->metadata, 'code_images.barcode')
+                ? route('superadmin.medications.code-image', [$record, 'barcode'])
+                : ($record->barcode ? route('superadmin.medications.barcode', $record) : ''),
             $record->status,
         ];
     }

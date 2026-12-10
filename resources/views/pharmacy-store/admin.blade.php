@@ -8,7 +8,7 @@
 @include('superadmin._sidebar', ['active' => $section === 'distributors' ? 'distributors' : 'digital-pharmacy'])
 <section class="superadmin-native-workspace pharmacy-store-admin">
 <h1 class="superadmin-native-page-title">{{ $section === 'distributors' ? 'Distribuidores' : 'Farmacia digital' }}</h1>
-@include('superadmin._filter-carousel', ['carouselOptions' => $section === 'distributors' ? ['list' => 'Distribuidores', 'create' => 'Nuevo distribuidor'] : ['catalog' => 'Catálogo', 'visual' => 'Presentación', 'klini' => 'Ofertas Klini', 'orders' => 'Solicitudes'], 'carouselSelected' => $section === 'distributors' ? 'list' : request('section', 'catalog'), 'carouselParameter' => 'section'])
+@include('superadmin._filter-carousel', ['carouselOptions' => $section === 'distributors' ? ['list' => 'Distribuidores', 'create' => 'Nuevo distribuidor'] : ['catalog' => 'Catálogo', 'visual' => 'Presentación', 'inventory' => 'Existencias', 'klini' => 'Ofertas Klini', 'orders' => 'Solicitudes'], 'carouselSelected' => $section === 'distributors' ? 'list' : request('section', 'catalog'), 'carouselParameter' => 'section'])
 @if($errors->any() && !$distributorErrors)<div role="alert" class="pharmacy-notice">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 @if(session('status'))<p role="status" class="pharmacy-notice">{{ session('status') }}</p>@endif
 @if($section === 'distributors')
@@ -24,6 +24,8 @@
 @php($next = ['submitted'=>['reviewing'=>'Revisar', 'cancelled'=>'Cancelar'], 'reviewing'=>['ready'=>'Marcar lista', 'cancelled'=>'Cancelar'], 'ready'=>['cancelled'=>'Cancelar']][$order->status] ?? [])
 @if($next)<form method="POST" action="{{ route('superadmin.digital-pharmacy.orders.status', $order) }}">@csrf @method('PATCH')<label class="sr-only" for="status-{{ $order->id }}">Nuevo estado</label><select id="status-{{ $order->id }}" name="status">@foreach($next as $value=>$label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select><button>Actualizar</button></form>@endif</td></tr>
 @empty<tr><td colspan="6">Aún no hay solicitudes.</td></tr>@endforelse</tbody></table></div>{{ $orders->links() }}</section>
+@elseif(request('section') === 'inventory')
+@include('pharmacy-store.stock')
 @elseif(request('section') === 'klini')
 @include('pharmacy-store.klini-offers')
 @elseif(request('section', 'catalog') === 'catalog')
