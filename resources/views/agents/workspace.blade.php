@@ -71,11 +71,11 @@
   </form>
 </dialog>
 <dialog class="unit-agent-dialog agent-success-dialog" data-agent-success aria-labelledby="agent-success-title"><header><h2 id="agent-success-title">Guardado correctamente</h2><button type="button" class="agent-close" data-agent-success-close aria-label="Cerrar mensaje" title="Cerrar">&times;</button></header><p>{{ $agentSavedMessage }}</p></dialog>
-<script>
-  window.agentCenterConfig = {{ Illuminate\Support\Js::from([
+<script type="application/json" data-agent-center-config>
+  {!! Illuminate\Support\Js::encode([
     'agents' => $agents->all(), 'storeUrl' => $agentStoreUrl, 'updateBase' => $agentUpdateBase,
     'context' => $agentContext, 'createLabel' => $agentCreateLabel, 'csrf' => csrf_token(),
-  ]) }};
+  ]) !!}
 </script>
 @push('scripts')
   <script src="{{ asset('js/unit-agents.js') }}?v={{ filemtime(public_path('js/unit-agents.js')) }}" defer></script>

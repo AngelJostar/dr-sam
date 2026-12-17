@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Institucion'])
+@extends('layouts.app', ['title' => 'Institución'])
 
 @section('body_class', 'institution-native-body')
 
@@ -34,7 +34,6 @@
     return data_get($unit->metadata, 'review_scope') ? 'Demo2026' : 'No registrada';
   };
   $institutionLabel = $institution->name;
-  $visibleUnits = $institution->medicalUnits->count();
   $institutionUnitServiceOrder = [
       'consulta-externa',
       'hemodinamia',
@@ -64,16 +63,14 @@
           return [$unit->id => $contracts];
       });
   $activeSection = in_array(request('section'), ['subunits', 'pharmacies', 'services', 'medications', 'doctors', 'specialties', 'create-unit', 'create-service', 'edit-unit', 'agents'], true) ? request('section') : 'units';
-  $activeSectionTitle = match ($activeSection) {
-    'pharmacies' => 'Catalogo de farmacias institucionales',
-    'subunits' => 'Catalogo de subunidades',
-    'services' => 'Catalogo de servicios',
-    'medications' => 'Catalogo de medicamentos',
-    'doctors' => 'Catalogo institucional de medicos',
-    'specialties' => 'Catalogo institucional de especialidades',
-    'create-unit' => 'Alta de unidad',
-    'create-service' => 'Alta de servicios',
-    default => 'Catalogo de unidades',
+  $openAgentCenter = $activeSection === 'agents';
+  if ($openAgentCenter) {
+    $activeSection = 'units';
+  }
+  $activeMenu = match ($activeSection) {
+    'create-unit', 'edit-unit', 'pharmacies' => 'units',
+    'create-service' => 'services',
+    default => $activeSection,
   };
   $institutionSpecialtyItems = $servicesCatalog
       ->map(fn ($service) => (object) [
@@ -101,42 +98,35 @@
   $institutionCatalogUiBySection = [
     'units' => [
       'key' => 'units',
-      'title' => 'Catalogo de unidades',
-      'description' => 'Unidades medicas adscritas a '.$institutionLabel,
+      'title' => 'Catálogo de unidades',
+      'description' => 'Administra las unidades médicas de tu institución.',
       'count' => $institution->medicalUnits->count(),
       'singular' => 'unidad registrada',
       'plural' => 'unidades registradas',
-      'carousel_mode' => 'groups',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'third-level' => ['Hospitales de Tercer Nivel', 'active'],
-        'second-level' => ['Hospitales de Segundo Nivel', 'active'],
-        'first-level' => ['Hospitales de Primer Nivel', 'active'],
-        'clinics' => ['Clínicas y centros médicos', 'active'],
-        'pharmacies' => ['Farmacias', 'active'],
+      'groups' => [
+        'all' => 'Catálogo',
+        'third-level' => 'Hospitales de tercer nivel',
+        'second-level' => 'Hospitales de segundo nivel',
+        'first-level' => 'Hospitales de primer nivel',
+        'clinics' => 'Clínicas y centros médicos',
+        'pharmacies' => 'Farmacias',
       ],
-      'filters' => ['all' => 'Todas', 'active' => 'Activas', 'maintenance' => 'Mantenimiento', 'inactive' => 'Inactivas'],
+      'filters' => ['all' => 'Todas las unidades', 'active' => 'Activas', 'maintenance' => 'En mantenimiento', 'inactive' => 'Inactivas'],
       'counts' => [
         'active' => $institution->medicalUnits->where('status', 'active')->count(),
         'maintenance' => $institution->medicalUnits->where('status', 'maintenance')->count(),
         'inactive' => $institution->medicalUnits->where('status', 'inactive')->count(),
       ],
-      'search' => 'Buscar unidad, CLUES o ubicacion',
+      'search' => 'Buscar unidad, CLUES o ubicación',
       'action' => 'create-unit',
     ],
     'subunits' => [
       'key' => 'subunits',
-      'title' => 'Catalogo de subunidades',
-      'description' => 'Consultorios, salas y areas asistenciales de las unidades adscritas',
+      'title' => 'Catálogo de subunidades',
+      'description' => 'Consultorios, salas y áreas asistenciales de las unidades adscritas',
       'count' => $institutionSubunitCount,
-      'singular' => 'subunidad en catalogo',
-      'plural' => 'subunidades en catalogo',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'active' => ['Activas', 'active'],
-        'maintenance' => ['Mantenimiento', 'maintenance'],
-        'inactive' => ['Inactivas', 'inactive'],
-      ],
+      'singular' => 'subunidad en catálogo',
+      'plural' => 'subunidades en catálogo',
       'filters' => ['all' => 'Todas', 'active' => 'Activas', 'maintenance' => 'Mantenimiento', 'inactive' => 'Inactivas'],
       'counts' => [],
       'search' => 'Buscar subunidad, clave o tipo',
@@ -144,17 +134,11 @@
     ],
     'pharmacies' => [
       'key' => 'pharmacies',
-      'title' => 'Farmacias institucionales',
-      'description' => 'Catalogo de farmacias institucionales vinculadas con las unidades de '.$institutionLabel,
+      'title' => 'Catálogo de farmacias institucionales',
+      'description' => 'Farmacias vinculadas con las unidades de '.$institutionLabel,
       'count' => $institution->medicalUnits->count(),
       'singular' => 'farmacia registrada',
       'plural' => 'farmacias registradas',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'active' => ['Activas', 'active'],
-        'maintenance' => ['Mantenimiento', 'maintenance'],
-        'inactive' => ['Inactivas', 'inactive'],
-      ],
       'filters' => ['all' => 'Todas', 'active' => 'Activas', 'maintenance' => 'Mantenimiento', 'inactive' => 'Inactivas'],
       'counts' => [
         'active' => $institution->medicalUnits->filter(fn ($unit) => data_get($unit->metadata, 'pharmacy_status', 'active') === 'active')->count(),
@@ -166,58 +150,42 @@
     ],
     'medications' => [
       'key' => 'medications',
-      'title' => 'Catalogo institucional de medicamentos',
+      'title' => 'Catálogo institucional de medicamentos',
       'description' => 'Medicamentos institucionales disponibles para las unidades adscritas. Fuente oficial: listado esencial de primer nivel 2026',
       'count' => $catalogItems->count(),
       'singular' => 'medicamento registrado',
       'plural' => 'medicamentos registrados',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'active' => ['Activos', 'active'],
-        'inactive' => ['Inactivos', 'inactive'],
-      ],
       'filters' => ['all' => 'Todos', 'active' => 'Activos', 'inactive' => 'Inactivos'],
       'counts' => [
         'active' => $catalogItems->where('status', 'active')->count(),
         'inactive' => $catalogItems->where('status', 'inactive')->count(),
       ],
-      'search' => 'Buscar clave, medicamento o categoria',
+      'search' => 'Buscar clave, medicamento o categoría',
       'action' => 'create-medication',
     ],
     'doctors' => [
       'key' => 'doctors',
-      'title' => 'Medicos',
-      'description' => 'Personal medico adscrito a las unidades de '.$institutionLabel,
+      'title' => 'Catálogo de médicos',
+      'description' => 'Personal médico adscrito a las unidades de '.$institutionLabel,
       'count' => $institutionDoctorRows->count(),
-      'singular' => 'medico adscrito',
-      'plural' => 'medicos adscritos',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'active' => ['Activos', 'active'],
-        'pending' => ['Pendientes', 'active'],
-        'inactive' => ['Inactivos', 'inactive'],
-      ],
+      'singular' => 'médico adscrito',
+      'plural' => 'médicos adscritos',
       'filters' => ['all' => 'Todos', 'active' => 'Activos', 'pending' => 'Pendientes', 'inactive' => 'Inactivos'],
       'counts' => [
         'active' => $institutionDoctorRows->filter(fn ($row) => $row['doctor']->status === 'active')->count(),
         'pending' => $institutionDoctorRows->filter(fn ($row) => $row['doctor']->status === 'pending')->count(),
         'inactive' => $institutionDoctorRows->filter(fn ($row) => $row['doctor']->status === 'inactive')->count(),
       ],
-      'search' => 'Buscar medico, cedula o unidad',
+      'search' => 'Buscar médico, cédula o unidad',
       'action' => null,
     ],
     'specialties' => [
       'key' => 'specialties',
-      'title' => 'Catalogo institucional de especialidades',
+      'title' => 'Catálogo institucional de especialidades',
       'description' => 'Especialidades institucionales disponibles para las unidades de '.$institutionLabel,
       'count' => $institutionSpecialtyItems->count(),
       'singular' => 'especialidad registrada',
       'plural' => 'especialidades registradas',
-      'carousel' => [
-        'all' => ['Catalogo', 'catalog'],
-        'active' => ['Activas', 'active'],
-        'inactive' => ['Inactivas', 'inactive'],
-      ],
       'filters' => ['all' => 'Todas', 'active' => 'Activas', 'inactive' => 'Inactivas'],
       'counts' => [
         'active' => $institutionSpecialtyItems->where('status', 'active')->count(),
@@ -231,63 +199,16 @@
 @endphp
 
 @section('content')
+  @if (in_array($activeSection, ['units', 'subunits', 'services'], true))
+    @push('styles')
+      <link rel="stylesheet" href="{{ asset('css/operational-table-scroll.css') }}?v={{ filemtime(public_path('css/operational-table-scroll.css')) }}">
+    @endpush
+    @push('scripts')
+      <script src="{{ asset('js/operational-table-scroll.js') }}?v={{ filemtime(public_path('js/operational-table-scroll.js')) }}" defer></script>
+    @endpush
+  @endif
   <div class="institution-native-screen">
-    <header class="institution-native-topbar" aria-label="Barra superior institucional">
-      <x-klini-brand label="Institución" />
-      <div class="institution-workspace-context">
-        <strong>{{ $institutionLabel }}</strong>
-        <small>{{ $institution->state ?? data_get($institution->metadata, 'state', 'Estado de Mexico') }}</small>
-      </div>
-      <div class="institution-workspace-session">
-        <x-klini-session-menu :show-profile="true" />
-      </div>
-    </header>
-
-    <aside class="institution-native-sidebar" aria-label="Navegacion institucional">
-      <nav class="institution-native-menu">
-        <a @class(['is-active' => in_array($activeSection, ['units', 'create-unit', 'edit-unit'], true)]) href="{{ route('institution.dashboard', ['institution' => $institution->id]) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M16 8h3v13"/><path d="M8 7h4M8 11h4M8 15h4M9 21v-3h3v3"/></svg></span>
-          Unidades
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['is-active' => $activeSection === 'subunits']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'subunits']) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V8h6v13M14 21V3h6v18"/><path d="M7 11h1M7 15h1M17 7h1M17 11h1M17 15h1"/></svg></span>
-          Subunidades
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['is-active' => $activeSection === 'services']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'services']) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M7 7v10M17 7v10"/></svg></span>
-          Servicios
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['is-active' => $activeSection === 'medications']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'medications']) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 16 9-9a3 3 0 0 1 4 4l-9 9a3 3 0 0 1-4-4Z"/><path d="m12 11 4 4"/></svg></span>
-          Medicamentos
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['is-active' => $activeSection === 'doctors']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'doctors']) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4v5a4 4 0 0 0 8 0V4"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="10" r="2"/><path d="M4 4h4M12 4h4"/></svg></span>
-          Medicos
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['is-active' => $activeSection === 'specialties']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'specialties']) }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 18.2l-5.6 3 1.1-6.2L3 10.6l6.2-.9Z"/></svg></span>
-          Especialidades
-          <i aria-hidden="true">›</i>
-        </a>
-        <span class="institution-native-menu-divider" aria-hidden="true"></span>
-        <a href="{{ route('dashboard') }}">
-          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 16 0"/><path d="M6 14v4a2 2 0 0 0 2 2h1v-8H8a2 2 0 0 0-2 2ZM18 14v4a2 2 0 0 1-2 2h-1v-8h1a2 2 0 0 1 2 2Z"/></svg></span>
-          Centro de ayuda
-          <i aria-hidden="true">›</i>
-        </a>
-        <a @class(['institution-agent-menu-link', 'is-active' => $activeSection === 'agents']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'agents']) }}">
-          <span aria-hidden="true">@include('unit.agents.icon')</span>
-          Centro de agentes
-          <i aria-hidden="true">›</i>
-        </a>
-      </nav>
-    </aside>
+    @include('institution._navigation')
 
     <section class="institution-native-workspace">
       @if (session('status'))
@@ -305,19 +226,16 @@
         </div>
       @endif
 
-      @if ($activeSection === 'agents')
-        @include('institution.agents')
+      @if ($activeSection === 'subunits')
+        @include('institution._subunits')
       @elseif ($institutionCatalogUi)
         @include('institution._catalog_workspace_header', ['institutionCatalogUi' => $institutionCatalogUi])
       @elseif ($activeSection !== 'services')
-        <header class="institution-native-header">
-          <div class="institution-native-title">
-            <span aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M16 8h3v13"/><path d="M8 7h4M8 11h4M8 15h4M9 21v-3h3v3"/></svg>
-            </span>
-            <div><h1>{{ $activeSectionTitle }}</h1></div>
-          </div>
-        </header>
+        @include('institution._heading', ['heading' => match ($activeSection) {
+          'create-service' => 'Alta de servicios',
+          'edit-unit' => 'Editar unidad',
+          default => 'Alta de unidad',
+        }])
 
         @if (in_array($activeSection, ['create-unit', 'edit-unit'], true))
           <nav class="institution-native-tabs" aria-label="Acciones de unidades">
@@ -333,6 +251,7 @@
         <section class="institution-unit-create-card institution-unit-edit-card">
           <header><div><h2>Editar unidad</h2><p>{{ $editingUnit->name }} · {{ $editingUnit->clues ?? $editingUnit->code }}</p></div><a href="{{ route('institution.dashboard', ['institution' => $institution->id]) }}">Cancelar</a></header>
           <form method="post" action="{{ route('institution.units.update', $editingUnit) }}" class="institution-unit-create-form">
+            <input type="hidden" name="institution" value="{{ $institution->id }}">
             @csrf @method('PATCH')
             <label class="is-half">Nombre de la unidad<input name="name" value="{{ $editingUnit->name }}" required></label><label class="is-half">CLUES<input name="clues" value="{{ $editingUnit->clues }}"></label>
             <label>Código interno<input name="code" value="{{ $editingUnit->code }}"></label><label>Estatus<select name="status">@foreach(['active'=>'Activo','inactive'=>'Inactivo','maintenance'=>'Mantenimiento','suspended'=>'Suspendido'] as $value=>$label)<option value="{{ $value }}" @selected($editingUnit->status === $value)>{{ $label }}</option>@endforeach</select></label>
@@ -345,24 +264,23 @@
         </section>
       @elseif ($activeSection === 'units')
       <section id="units" class="institution-native-table-card">
-        <div class="institution-native-table-scroll">
-          <table class="institution-native-table institution-units-table">
+        <div class="institution-native-table-scroll" data-operational-table-scroll>
+          <table class="institution-native-table institution-units-table" aria-label="Unidades registradas" data-drsam-table-filter-empty>
             <thead>
               <tr>
                 <th>Unidad</th>
                 <th>CLUES</th>
                 <th>Usuario</th>
                 <th>Contraseña</th>
-                <th>Ubicacion</th>
+                <th>Ubicación</th>
                 <th>Nivel / Tipo</th>
                 <th>Servicios activos</th>
                 <th>Estatus</th>
-                <th>Editar</th>
-                <th>Eliminar</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
-              @forelse ($institution->medicalUnits as $unit)
+              @foreach ($institution->medicalUnits as $unit)
                 @php
                   $unitActiveServiceContracts = $institutionUnitServiceContracts->get($unit->id, collect());
                   $unitActiveServiceCount = $unitActiveServiceContracts->count();
@@ -391,7 +309,7 @@
                   </td>
                   <td>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }}</td>
                   <td><strong>{{ $unit->unit_username ?? 'unidad-'.$unit->id }}</strong></td>
-                  <td>
+                  <td data-drsam-table-filter-value="{{ $unitPassword === 'No registrada' ? 'No registrada' : 'Registrada' }}">
                     <div class="institution-unit-password-cell">
                       <span>{{ $unitPassword }}</span>
                       <button type="button"
@@ -420,18 +338,15 @@
                     </button>
                   </td>
                   <td><span class="institution-native-status">{{ $statusText($unit->status) }}</span></td>
-                  <td>
+                  <td data-drsam-table-filter-value="{{ $unit->status === 'inactive' ? 'Editar y reactivar' : 'Editar y eliminar' }}">
                     <div class="institution-native-actions">
                       <a href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'edit-unit', 'unit' => $unit->id]) }}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20H4v-4Z"/></svg>
                         Editar
                       </a>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="institution-native-actions">
                       <form method="post" action="{{ route('institution.units.status', $unit) }}" onsubmit="return confirm('&iquest;{{ $unit->status === 'inactive' ? 'Reactivar' : 'Desactivar' }} esta unidad?')">
                         @csrf
+                        <input type="hidden" name="institution" value="{{ $institution->id }}">
                         @method('PATCH')
                         <input type="hidden" name="status" value="{{ $unit->status === 'inactive' ? 'active' : 'inactive' }}">
                         <button type="submit" @class(['danger' => $unit->status !== 'inactive'])>
@@ -442,13 +357,22 @@
                     </div>
                   </td>
                 </tr>
-              @empty
-                <tr>
-                  <td colspan="10">No hay unidades registradas.</td>
-                </tr>
-              @endforelse
+              @endforeach
             </tbody>
           </table>
+        </div>
+        <div class="institution-unit-empty" data-unit-empty @if ($institution->medicalUnits->isNotEmpty()) hidden @endif>
+          <svg viewBox="0 0 80 64" aria-hidden="true">
+            <path d="M3 60h74M23 60V8a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v52M23 18H11a4 4 0 0 0-4 4v38m50-42h12a4 4 0 0 1 4 4v38M32 60V47h16v13M37 10h6v5h5v6h-5v5h-6v-5h-5v-6h5z"/>
+            <path d="M15 29v2m0 7v2m50-11v2m0 7v2M31 34h1m8 0h1m8 0h1" stroke-width="5" opacity=".22"/>
+          </svg>
+          @if ($institution->medicalUnits->isEmpty())
+            <strong>Aún no hay unidades registradas</strong>
+            <p>Agrega la primera unidad a tu institución.</p>
+          @else
+            <strong>No hay unidades que coincidan con los filtros</strong>
+            <p>Prueba con otro nombre, tipo de unidad o estatus.</p>
+          @endif
         </div>
       </section>
 
@@ -573,8 +497,6 @@
           });
         })();
       </script>
-      @elseif ($activeSection === 'subunits')
-        @include('institution._subunits')
       @elseif ($activeSection === 'pharmacies')
         @php
           $pharmacyRows = $institution->medicalUnits;
@@ -769,6 +691,21 @@
         </script>
       @elseif ($activeSection === 'services')
         <div class="institution-service-catalog" data-service-catalog>
+          @include('institution._heading', [
+            'heading' => 'Servicios',
+            'headingAction' => 'create-service',
+            'description' => 'Administra los servicios y las unidades donde están habilitados.',
+          ])
+          <dialog class="institution-service-create-dialog" data-service-create-dialog @if ($errors->any() && old('form_context') === 'service') data-open-on-load="true" @endif>
+            <header>
+              <div>
+                <h2>Nuevo servicio</h2>
+                <p>Captura los datos y las unidades donde estará habilitado.</p>
+              </div>
+              <button type="button" data-service-create-close aria-label="Cerrar">&times;</button>
+            </header>
+            @include('institution._service_create_form')
+          </dialog>
           @if ($servicesCatalog->isNotEmpty())
             <section class="institution-service-carousel-card institution-catalog-carousel-card" data-carousel-style="compact">
               <button type="button" class="institution-service-carousel-arrow" data-service-carousel-prev aria-label="Servicio anterior">&lsaquo;</button>
@@ -842,23 +779,12 @@
               <button type="button" class="institution-service-carousel-arrow" data-service-carousel-next aria-label="Servicio siguiente">&rsaquo;</button>
             </section>
 
-            <dialog class="institution-service-create-dialog" data-service-create-dialog @if ($errors->any() && old('form_context') === 'service') data-open-on-load="true" @endif>
-              <header>
-                <div>
-                  <h2>Nuevo servicio</h2>
-                  <p>Captura los datos y las unidades donde estara habilitado.</p>
-                </div>
-                <button type="button" data-service-create-close aria-label="Cerrar">&times;</button>
-              </header>
-              @include('institution._service_create_form')
-            </dialog>
-
             <div class="institution-service-panels">
               <article class="institution-service-panel institution-catalog-section-panel" data-service-panel="all" hidden>
                 <header class="institution-service-panel-header">
                   <div class="institution-service-copy">
                     <h2>Todos los servicios</h2>
-                    <p>Catalogo institucional de {{ $institution->name }}</p>
+                    <p>Catálogo institucional de {{ $institution->name }}</p>
                     <div><span class="institution-native-status">{{ $servicesCatalog->count() }} {{ $servicesCatalog->count() === 1 ? 'servicio' : 'servicios' }}</span></div>
                   </div>
                 </header>
@@ -867,11 +793,11 @@
                   'totalCount' => $servicesCatalog->count(),
                   'activeCount' => $servicesCatalog->where('status', 'active')->count(),
                   'inactiveCount' => $servicesCatalog->where('status', 'inactive')->count(),
-                  'searchPlaceholder' => 'Buscar servicio o categoria',
+                  'searchPlaceholder' => 'Buscar servicio o categoría',
                 ])
-                <div class="institution-native-table-scroll">
-                  <table class="institution-native-table institution-service-all-table">
-                    <thead><tr><th>Servicio</th><th>Categoria</th><th>Hospitales habilitados</th><th>Estatus</th><th>Acciones</th></tr></thead>
+                <div class="institution-native-table-scroll" data-operational-table-scroll>
+                  <table class="institution-native-table institution-service-all-table" aria-label="Todos los servicios" data-drsam-table-filter-empty>
+                    <thead><tr><th>Servicio</th><th>Categoría</th><th>Hospitales habilitados</th><th>Estatus</th><th>Acciones</th></tr></thead>
                     <tbody>
                       @foreach ($servicesCatalog as $service)
                         @php $enabledUnits = $service->contractedServices->where('status', 'active')->count(); @endphp
@@ -885,6 +811,14 @@
                           <td><button type="button" data-service-select="{{ $service->id }}">Ver detalle</button></td>
                         </tr>
                       @endforeach
+                      <tr data-service-empty hidden>
+                        <td colspan="5">
+                          <div class="institution-service-empty">
+                            <strong>No hay servicios que coincidan con los filtros</strong>
+                            <p>Prueba con otro nombre, categoría o estatus.</p>
+                          </div>
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -910,9 +844,9 @@
                       </div>
                     </div>
                     <div class="institution-service-actions">
-                      <button type="button" data-service-units-toggle="{{ $service->id }}">+&nbsp; Habilitar Servicio a Unidades</button>
+                      <button type="button" data-service-units-toggle="{{ $service->id }}">+&nbsp; Habilitar servicio a unidades</button>
                       <button type="button" data-service-edit="{{ $service->id }}">Editar</button>
-                      <button type="button" class="is-info" data-service-contract="{{ $service->id }}">i&nbsp; Informacion del contrato</button>
+                      <button type="button" class="is-info" data-service-contract="{{ $service->id }}">Información del contrato</button>
                     </div>
                   </header>
 
@@ -921,23 +855,23 @@
                     'totalCount' => $contracts->count(),
                     'activeCount' => $activeContracts->count(),
                     'inactiveCount' => $contracts->where('status', 'inactive')->count(),
-                    'searchPlaceholder' => 'Buscar hospital, CLUES o ubicacion',
+                    'searchPlaceholder' => 'Buscar hospital, CLUES o ubicación',
                   ])
 
-                  <div class="institution-native-table-scroll">
-                    <table class="institution-native-table institution-service-hospitals-table">
+                  <div class="institution-native-table-scroll" data-operational-table-scroll>
+                    <table class="institution-native-table institution-service-hospitals-table" aria-label="Hospitales de {{ $service->name }}" data-drsam-table-filter-empty>
                       <thead>
                         <tr>
                           <th>Hospital</th>
                           <th>CLUES</th>
-                          <th>Ubicacion</th>
+                          <th>Ubicación</th>
                           <th>Vigencia</th>
                           <th>Contrato</th>
                           <th>Estatus</th>
                         </tr>
                       </thead>
                       <tbody>
-                        @forelse ($contracts as $contract)
+                        @foreach ($contracts as $contract)
                           @php
                             $unit = $contract->medicalUnit;
                             $unitLocation = collect([
@@ -958,9 +892,23 @@
                             <td>{{ $contract->contract_number ?? 'Sin contrato' }}</td>
                             <td><span class="institution-native-status">{{ $statusText($contract->status) }}</span></td>
                           </tr>
-                        @empty
-                          <tr><td colspan="6">No hay hospitales habilitados para este servicio.</td></tr>
-                        @endforelse
+                        @endforeach
+                        <tr data-service-empty @if ($contracts->isNotEmpty()) hidden @endif>
+                          <td colspan="6">
+                            <div class="institution-service-empty">
+                              <svg viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M3 43h42M13 43V7a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v36M13 17H5v26m30-26h8v26M20 43V32h8v11M24 11v10m-5-5h10"/>
+                              </svg>
+                              @if ($contracts->isEmpty())
+                                <strong>No hay hospitales habilitados para este servicio</strong>
+                                <p>Usa «Habilitar servicio a unidades» para asignar el primer hospital.</p>
+                              @else
+                                <strong>No hay hospitales que coincidan con los filtros</strong>
+                                <p>Prueba con otro hospital, CLUES o estatus.</p>
+                              @endif
+                            </div>
+                          </td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
@@ -973,7 +921,7 @@
                     @csrf
                     <input type="hidden" name="institution" value="{{ $institution->id }}">
                     <header>
-                      <h3>Habilitar Servicio a Unidades</h3>
+                      <h3>Habilitar servicio a unidades</h3>
                       <strong><span data-service-selected-count>0</span> seleccionadas de {{ $institution->medicalUnits->count() }} hospitales</strong>
                     </header>
                     <label class="institution-service-unit-search">
@@ -1049,6 +997,7 @@
             document.querySelectorAll('[data-service-filter-scope]').forEach((toolbar) => {
               const panel = toolbar.closest('[data-service-panel]');
               const rows = [...panel.querySelectorAll('[data-institution-service-row]')];
+              const empty = panel.querySelector('[data-service-empty]');
               const buttons = [...toolbar.querySelectorAll('[data-service-row-filter]')];
               const search = toolbar.querySelector('[data-service-row-search]');
               let status = 'all';
@@ -1060,7 +1009,9 @@
                   const searchMatches = !term || normalize(row.dataset.serviceRowSearch || row.textContent).includes(term);
                   row.hidden = ! statusMatches || ! searchMatches;
                 });
+                empty.hidden = rows.some(row => !row.hidden && !row.classList.contains('drsam-table-filter-hidden'));
               };
+              panel.addEventListener('drsam:filtered', apply);
               buttons.forEach((button) => button.addEventListener('click', () => {
                 status = button.dataset.serviceRowFilter;
                 buttons.forEach((candidate) => {
@@ -1830,5 +1781,18 @@
       @endif
 
     </section>
+
+    <footer class="institution-footer">
+      <button type="button" aria-haspopup="dialog" aria-controls="institution-help" data-center-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v6a3 3 0 0 1-3 3h-5M3 12h4v6H5a2 2 0 0 1-2-2zm18 0h-4v6h4"/></svg>
+        Centro de ayuda
+      </button>
+      <a class="institution-agent-menu-link" href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'agents']) }}"
+         aria-haspopup="dialog" aria-controls="institution-agents" data-center-open>
+        <span aria-hidden="true">@include('unit.agents.icon')</span>
+        Centro de agentes
+      </a>
+    </footer>
+    @include('institution._centers')
   </div>
 @endsection

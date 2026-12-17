@@ -40,6 +40,9 @@
     </div>
     @if ($appointments->filter(fn ($appointment) => $appointment->starts_at->month === $calendarMonth->month)->isEmpty())<p class="operational-area-empty">No hay cirugías programadas este mes.</p>@endif
   @elseif ($areaSection === 'nutrition')
+    @if ($type === 'pediatric-icu' && app(\App\Services\PediatricIcu\PediatricIcuAccessService::class)->units(auth()->user())->whereKey($unit->id)->exists())
+      <p><a class="operational-button" href="{{ route('pediatric-icu.dashboard', ['unit' => $unit->id]) }}">UCI Pediátrica · Solicitar y consultar nutriciones</a></p>
+    @endif
     <div class="operational-native-table-scroll"><table class="operational-native-table" data-drsam-table-filter-empty>
       <thead><tr><th>No. solicitud</th><th>Paciente</th><th>Fecha de solicitud</th><th>Entrega programada</th><th>Estado de proceso</th></tr></thead>
       <tbody>@forelse ($nutritionRequests as $record)<tr>

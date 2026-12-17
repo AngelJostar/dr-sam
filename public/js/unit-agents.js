@@ -1,8 +1,9 @@
-(() => {
+function initializeAgentCenter() {
   'use strict';
-  const config = window.agentCenterConfig;
   const root = document.querySelector('[data-agent-center]');
-  if (!config || !root) return;
+  if (!root || root.dataset.initialized) return;
+  const config = JSON.parse(document.querySelector('[data-agent-center-config]').textContent);
+  root.dataset.initialized = 'true';
   const agents = new Map(config.agents.map(agent => [agent.id, agent]));
   const dialog = document.querySelector('[data-agent-dialog]');
   const form = dialog.querySelector('form');
@@ -151,6 +152,12 @@
     }
   });
   success.querySelector('[data-agent-success-close]').addEventListener('click', () => success.close());
-  success.addEventListener('close', () => { if (reloadAfterSuccess) window.location.reload(); else trigger?.focus({preventScroll: true}); });
+  success.addEventListener('close', () => {
+    if (!reloadAfterSuccess) trigger?.focus({preventScroll: true});
+    else if (root.closest('#institution-agents')) root.dispatchEvent(new CustomEvent('agents:refresh', {bubbles: true}));
+    else window.location.reload();
+  });
   filter();
-})();
+}
+document.addEventListener('agents:loaded', initializeAgentCenter);
+initializeAgentCenter();

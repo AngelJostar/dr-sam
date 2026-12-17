@@ -48,6 +48,12 @@ Route::get('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'inv
 Route::post('/consultorio/invitacion/{token}', [OfficeTeamController::class, 'accept'])->middleware('throttle:6,1')->name('doctor.invitation.accept');
 
 Route::middleware('auth')->group(function (): void {
+    require __DIR__.'/pediatric-access.php';
+    require __DIR__.'/pediatric-icu.php';
+    require __DIR__.'/pediatric-quotes.php';
+    require __DIR__.'/pediatric-tools.php';
+    require __DIR__.'/pediatric-agents.php';
+
     Route::get('/centro-oncologico', [\App\Http\Controllers\Oncology\OncologyController::class, 'index'])->name('oncology.dashboard');
     Route::post('/centro-oncologico/records', [\App\Http\Controllers\Oncology\OncologyController::class, 'save'])->middleware('throttle:60,1')->name('oncology.records.store');
     Route::get('/superadmin/centro-oncologico/accesos', [\App\Http\Controllers\Oncology\OncologyController::class, 'access'])->name('superadmin.oncology.access');

@@ -173,7 +173,9 @@ class ProviderPortalController extends Controller
 
         $provider = $this->resolveProvider($request, $type);
         $typeConfig = self::TYPES[$type];
-        $requestTypes = $typeConfig['request_types'];
+        // An unlinked provider can open its panel, but has no assigned NPT requests.
+        $requestTypes = $type === 'npt' && $request->user()->role === 'provider' && ! $provider
+            ? [] : $typeConfig['request_types'];
 
         $requestsQuery = ProviderRequest::query()
             ->with([
@@ -296,6 +298,11 @@ class ProviderPortalController extends Controller
 
         $provider = $this->resolveProvider($request, $type);
 
+        if (data_get($providerRequest->payload, 'source') === 'pediatric_icu') {
+            abort_unless($type === 'npt' && $request->user()->role === 'superadmin', 403);
+            abort_unless(\App\Support\MixtureAuthorizationPolicy::allApproved($providerRequest->payload, 'npt'), 422);
+        }
+
         if ($provider) {
             abort_unless((int) $providerRequest->provider_id === (int) $provider->id, 403);
         }
@@ -350,6 +357,9 @@ class ProviderPortalController extends Controller
         $providerRequest = $deliveryRoute->providerRequest;
 
         abort_unless($providerRequest, 404);
+        if (data_get($providerRequest->payload, 'source') === 'pediatric_icu') {
+            abort_unless($request->user()->role === 'superadmin', 403);
+        }
         abort_unless(in_array($providerRequest->request_type, self::TYPES[$type]['request_types'], true), 403);
         if ($provider) {
             abort_unless((int) $providerRequest->provider_id === (int) $provider->id, 403);

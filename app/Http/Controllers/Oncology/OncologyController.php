@@ -40,6 +40,11 @@ class OncologyController extends Controller
             ]);
             $record = OncologyRecord::where('key', $data['key'])->lockForUpdate()->firstOrFail();
             abort_if($record->version !== (int) $data['version'], 409, 'Los datos cambiaron en otra sesión. Recarga la página antes de guardar.');
+            if (str_starts_with($data['key'], OncologyRecordValidator::PRICE_LIST_PREFIX)) {
+                // Existing demo lists have no recorded creation date. New dates are server-owned.
+                $value['createdAt'] = $record->version > 0 ? ($record->value['createdAt'] ?? null)
+                    : (in_array($value['id'], OncologyRecordValidator::DEFAULT_PRICE_LIST_IDS, true) ? null : now()->toDateString());
+            }
             $record->update(['value' => $value, 'version' => $record->version + 1, 'updated_by' => $request->user()->id]);
             AuditLog::create(['user_id' => $request->user()->id, 'event' => 'oncology.demo.updated', 'auditable_type' => OncologyRecord::class, 'auditable_id' => $record->id, 'ip_address' => $request->ip(), 'payload' => ['key' => $record->key, 'version' => $record->version]]);
 

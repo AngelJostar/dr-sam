@@ -179,22 +179,11 @@
   $subunitUnitOptions = $baseUnits->isNotEmpty() ? $baseUnits : collect([$demoUnit]);
 @endphp
 
-<section class="institution-native-table-card institution-native-table-card-wide institution-subunit-catalog-card">
-  <div class="institution-subunit-unit-filter">
-    <label>Unidad
-      <select data-subunit-unit-filter>
-        <option value="all">Todas las unidades</option>
-        @foreach ($subunitUnitOptions as $unit)
-          <option value="{{ $subunitUnitKey($unit) }}">
-            {{ $unit->name }}{{ $unit->clues ? ' - '.$unit->clues : '' }}
-          </option>
-        @endforeach
-      </select>
-    </label>
-  </div>
+@include('institution._catalog_workspace_header')
 
-  <div class="institution-native-table-scroll institution-subunit-catalog-scroll">
-    <table class="institution-native-table institution-subunit-catalog-table">
+<section class="institution-native-table-card institution-native-table-card-wide institution-subunit-catalog-card">
+  <div class="institution-native-table-scroll institution-subunit-catalog-scroll" data-operational-table-scroll>
+    <table class="institution-native-table institution-subunit-catalog-table" aria-label="Catálogo de subunidades" data-drsam-table-filter-empty>
       <thead>
         <tr>
           <th>N.º</th>

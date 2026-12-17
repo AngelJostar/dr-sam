@@ -15,11 +15,15 @@
     @endif
     <div class="span-2"><dt>Observaciones</dt><dd>{{ data_get($item->payload, 'notes') ?: 'Sin observaciones registradas' }}</dd></div>
   </dl>
-  @php $requestMedications = collect(data_get($item->payload, 'mixture_medications') ?: data_get($item->payload, 'prescription_items') ?: data_get($item->payload, 'integration_items', [])); @endphp
-  @if ($requestMedications->isNotEmpty())
-    <h3>Medicamentos</h3>
-    <div class="operational-native-table-scroll"><table class="operational-native-table"><thead><tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Indicaciones</th></tr></thead><tbody>
-      @foreach ($requestMedications as $medication)<tr><td>{{ data_get($medication, 'medication_name') ?: data_get($medication, 'name', 'Sin nombre') }}</td><td>{{ data_get($medication, 'dose', 'Sin registro') }}</td><td>{{ data_get($medication, 'route', 'Sin registro') }}</td><td>{{ data_get($medication, 'instructions', 'Sin indicaciones') }}</td></tr>@endforeach
-    </tbody></table></div>
+  @if(data_get($item->payload, 'source') === 'pediatric_icu')
+    @include('pediatric-icu.clinical-summary', ['payload' => $item->payload])
+  @else
+    @php $requestMedications = collect(data_get($item->payload, 'mixture_medications') ?: data_get($item->payload, 'prescription_items') ?: data_get($item->payload, 'integration_items', [])); @endphp
+    @if ($requestMedications->isNotEmpty())
+      <h3>Medicamentos</h3>
+      <div class="operational-native-table-scroll"><table class="operational-native-table"><thead><tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Indicaciones</th></tr></thead><tbody>
+        @foreach ($requestMedications as $medication)<tr><td>{{ data_get($medication, 'medication_name') ?: data_get($medication, 'name', 'Sin nombre') }}</td><td>{{ data_get($medication, 'dose', 'Sin registro') }}</td><td>{{ data_get($medication, 'route', 'Sin registro') }}</td><td>{{ data_get($medication, 'instructions', 'Sin indicaciones') }}</td></tr>@endforeach
+      </tbody></table></div>
+    @endif
   @endif
 </x-operational-detail>

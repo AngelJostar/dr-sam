@@ -80,8 +80,7 @@ let data = readData(),
   tab = 'agenda',
   wantedDuration = 60,
   search = '',
-  statusFilter = 'all',
-  toastTimer = 0;
+  statusFilter = 'all';
 const app = document.querySelector('#app'),
   dialog = document.querySelector('#booking'),
   bookForm = document.querySelector('#book-form');
@@ -137,12 +136,13 @@ function newId() {
   return window.crypto?.randomUUID?.() || String(Date.now()) + '-' + Math.random().toString(36).slice(2);
 }
 function notify(s) {
-  const node = document.querySelector('#toast');
-  node.hidden = false;
-  node.textContent = s;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.hidden = true, 3600);
+  const messageDialog = document.querySelector('#oncology-message');
+  document.querySelector('#oncology-message-text').textContent = s;
+  if (!messageDialog.open) messageDialog.showModal();
 }
+document.querySelectorAll('[data-close-oncology-message]').forEach(button => {
+  button.addEventListener('click', () => document.querySelector('#oncology-message').close());
+});
 async function update(fn) {
   if (!oncologyContext.canEdit) return 'Tu acceso es de consulta.';
   data = readData();
@@ -316,7 +316,7 @@ async function confirmBooking(event) {
   });
   if (error) {
     refreshOptions();
-    document.querySelector('#book-error').textContent = error;
+    notify(error);
     return;
   }
   date = d;
@@ -347,7 +347,7 @@ async function handleHours(event) {
     return '';
   });
   if (error) {
-    document.querySelector('#hours-error').textContent = error;
+    notify(error);
     return;
   }
   render();
@@ -375,7 +375,7 @@ async function handleBlock(event) {
     return '';
   });
   if (error) {
-    document.querySelector('#block-error').textContent = error;
+    notify(error);
     return;
   }
   render();
@@ -443,7 +443,6 @@ document.addEventListener('change', ev => {
     statusFilter = el.value;
     render();
   } else if (el.form === bookForm) {
-    document.querySelector('#book-error').textContent = '';
     if (el.name !== 'chair') refreshOptions();
   }
 });
@@ -1392,8 +1391,6 @@ function binderOpenProduct(id) {
   });
   form.onsubmit = async event => {
     event.preventDefault();
-    const error = form.querySelector('.error');
-    error.textContent = '';
     const updated = {
       id: id || 'cat-new-' + newId(),
       active: controls.namedItem('active').checked
@@ -1403,12 +1400,12 @@ function binderOpenProduct(id) {
       updated[name] = type === 'number' ? input.value === '' ? null : input.valueAsNumber : input.value.trim();
     });
     if (!updated.product) {
-      error.textContent = 'Escribe el nombre del producto.';
       controls.namedItem('product').focus();
+      notify('Escribe el nombre del producto.');
       return;
     }
     if (updated.minPrice !== null && updated.lastPrice !== null && updated.minPrice > updated.lastPrice) {
-      error.textContent = 'El precio más bajo debe ser igual o menor al último precio de compra.';
+      notify('El precio más bajo debe ser igual o menor al último precio de compra.');
       return;
     }
     const submit = form.querySelector('[type="submit"]');
@@ -1420,7 +1417,7 @@ function binderOpenProduct(id) {
         return updated;
       });
     } catch (problem) {
-      error.textContent = problem.message === 'changed' ? 'El producto cambió en otra pestaña. Cierra el formulario y vuelve a abrirlo para ver los cambios.' : problem.message;
+      notify(problem.message === 'changed' ? 'El producto cambió en otra pestaña. Cierra el formulario y vuelve a abrirlo para ver los cambios.' : problem.message);
       submit.disabled = false;
       return;
     }
@@ -1434,13 +1431,123 @@ function binderOpenProduct(id) {
 window.addEventListener('storage', event => {
   if (event.key === null || event.key.startsWith(binderProductPrefix)) binderRefresh();
 });
-const binderPriceLists = [{
+const binderDefaultPriceLists = [{
   id: 'general',
-  name: 'Lista general'
+  name: 'Lista general', type: 'Principal'
 }, {
   id: 'nube',
-  name: 'Convenio · Aseguradora Nube'
+  name: 'Convenio · Aseguradora Nube', type: 'Convenio'
 }];
+const binderListPrefix = 'klini.oncologia.lista.v1.';
+const binderListColumns = [
+  {key:'name', title:'Nombre de la lista'}, {key:'category', title:'Categoría'},
+  {key:'type', title:'Tipo'}, {key:'central', title:'Central'}, {key:'warehouse', title:'Almacén'},
+  {key:'institutions', title:'Instituciones asignadas'}, {key:'hospitals', title:'Hospitales asignados'},
+  {key:'assignment', title:'Asignación'}, {key:'createdAt', title:'Fecha de creación'}
+];
+function binderPriceLists() {
+  const lists = new Map(binderDefaultPriceLists.map(list => [list.id, {
+    ...list, category:'Oncológicos', active:true, central:'', warehouse:'', institutions:[], hospitals:[], createdAt:null
+  }]));
+  for (let index = 0; index < oncologyStorage.length; index++) {
+    const key = oncologyStorage.key(index);
+    if (!key?.startsWith(binderListPrefix)) continue;
+    try {
+      const list = JSON.parse(oncologyStorage.getItem(key));
+      if (list?.id === key.slice(binderListPrefix.length) && typeof list.name === 'string') lists.set(list.id, list);
+    } catch { /* Invalid cached entries never replace the existing lists. */ }
+  }
+  return [...lists.values()];
+}
+function binderListOverview() { return binderTab === 'listas' && binderListId === null; }
+function binderListRows() {
+  return binderPriceLists().map(list => ({
+    ...list, central:list.central || 'Sin asignar', warehouse:list.warehouse || 'Sin asignar',
+    institutions:list.institutions.join(' · ') || 'Sin asignar', hospitals:list.hospitals.join(' · ') || 'Sin asignar',
+    assignment:list.institutions.length || list.hospitals.length ? 'Asignada' : 'Sin asignar',
+    createdAt:list.createdAt ? shortRegisterDate(list.createdAt) : 'Sin registrar'
+  }));
+}
+function binderOpenList(id, assignmentsOnly = false) {
+  if (!oncologyContext.canEdit) { notify('Tu acceso es de consulta.'); return; }
+  if (document.getElementById('binder-list-dialog')) return;
+  const current = id ? binderPriceLists().find(list => list.id === id) : null;
+  if (id && !current) return;
+  const list = current || {
+    id:'lista-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2)),
+    name:'', category:'Oncológicos', type:'Principal', active:true, central:'', warehouse:'', institutions:[], hospitals:[]
+  };
+  const key = binderListPrefix + list.id;
+  const savedAtOpen = oncologyStorage.getItem(key);
+  const dialog = document.createElement('dialog');
+  dialog.id = 'binder-list-dialog';
+  dialog.setAttribute('aria-labelledby', 'binder-list-title');
+  const title = assignmentsOnly ? 'Editar asignación' : current ? 'Editar lista de precios' : 'Crear nueva lista de precios';
+  const textField = (name, label) => `<label class="field">${label}<input name="${name}" maxlength="150" value="${escapeHTML(list[name] || '')}"></label>`;
+  const selectField = (name, label, choices, selected) => `<label class="field">${label}<select name="${name}">${options(choices, selected)}</select></label>`;
+  dialog.innerHTML = `<div class="dialog-head"><div><h2 id="binder-list-title">${title}</h2>
+    <p>${current ? escapeHTML(list.name) : 'Organiza los precios del catálogo oncológico.'}</p></div>
+    <button type="button" class="icon-button" aria-label="Cerrar" data-list-close>${icon('x')}</button></div>
+    <form class="dialog-body"><div class="formgrid">
+    ${assignmentsOnly ? '' : `<label class="field full">Nombre de la lista *<input name="name" maxlength="150" value="${escapeHTML(list.name)}" required autofocus></label>
+      ${selectField('category','Categoría',[['Oncológicos','Oncológicos'],['Nutricionales','Nutricionales'],['Mixta','Mixta']],list.category)}
+      ${selectField('type','Tipo',[['Principal','Principal'],['Convenio','Convenio']],list.type)}`}
+    ${textField('central','Central')}${textField('warehouse','Almacén')}
+    ${assignmentsOnly ? '' : selectField('active','Estado',[['true','Activa'],['false','Inactiva']],String(list.active))}
+    ${assignmentsOnly ? `<label class="field full">Instituciones asignadas<textarea name="institutions" rows="4" maxlength="10049" placeholder="Una institución por renglón">${escapeHTML(list.institutions.join('\n'))}</textarea><small>Hasta 50 instituciones; escribe su nombre completo.</small></label>
+      <label class="field full">Hospitales asignados<textarea name="hospitals" rows="4" maxlength="20099" placeholder="Un hospital por renglón">${escapeHTML(list.hospitals.join('\n'))}</textarea><small>Hasta 100 hospitales; escribe su nombre completo.</small></label>` : ''}
+    </div><div class="actions"><button type="button" class="ghost" data-list-close>Cancelar</button>
+      <button type="submit" class="primary">${assignmentsOnly ? 'Guardar asignación' : 'Guardar lista'}</button></div></form>`;
+  dialog.addEventListener('click', event => { if (event.target.closest('[data-list-close]')) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  const form = dialog.querySelector('form');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const submit = form.querySelector('[type=submit]');
+    if (submit.disabled) return;
+    const field = name => form.elements.namedItem(name).value.trim();
+    const updated = {...list, central:field('central'), warehouse:field('warehouse')};
+    if (assignmentsOnly) {
+      updated.institutions = field('institutions').split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+      updated.hospitals = field('hospitals').split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+    } else {
+      Object.assign(updated, {name:field('name'), category:field('category'), type:field('type'), active:field('active') === 'true'});
+      if (!updated.name) { notify('Escribe el nombre de la lista.'); return; }
+    }
+    submit.disabled = true;
+    try {
+      if (oncologyStorage.getItem(key) !== savedAtOpen) throw new Error('La lista cambió. Cierra y vuelve a abrir el formulario.');
+      await oncologyStorage.setItem(key, JSON.stringify(updated));
+      dialog.close();
+      render();
+      notify(assignmentsOnly ? 'Asignación guardada.' : current ? 'Lista de precios actualizada.' : 'Lista de precios creada.');
+    } catch (error) { notify(error.message); submit.disabled = false; }
+  });
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+function binderOpenHospitals(id) {
+  const list = binderPriceLists().find(item => item.id === id);
+  if (!list || document.getElementById('binder-hospitals-dialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'binder-hospitals-dialog';
+  dialog.setAttribute('aria-labelledby', 'binder-hospitals-title');
+  dialog.innerHTML = `<div class="dialog-head"><div><h2 id="binder-hospitals-title">Hospitales asignados</h2><p>${escapeHTML(list.name)}</p></div>
+    <button type="button" class="icon-button" aria-label="Cerrar" data-list-close>${icon('x')}</button></div>
+    <div class="dialog-body">${list.hospitals.length ? '<ul class="binder-assigned-hospitals">' + list.hospitals.map(name => '<li>' + escapeHTML(name) + '</li>').join('') + '</ul>' : '<p>No hay hospitales asignados a esta lista.</p>'}
+    <div class="actions"><button type="button" class="primary" data-list-close>Cerrar</button></div></div>`;
+  dialog.addEventListener('click', event => { if (event.target.closest('[data-list-close]')) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+function binderShowList(id) {
+  if (id !== null && !binderPriceLists().some(list => list.id === id)) return;
+  binderListId = id;
+  render();
+  document.getElementById('binder-sheet')?.focus({preventScroll:true});
+}
 const binderPriceColumns = [{
   key: 'product',
   title: 'Producto'
@@ -1553,7 +1660,7 @@ function binderPriceRows(listId, products) {
 function binderOpenPrice(productId, listId) {
   if (!oncologyContext.canEdit) { notify('Tu acceso es de consulta.'); return; }
   const product = binderProducts().find(item => item.id === productId);
-  const list = binderPriceLists.find(item => item.id === listId);
+  const list = binderPriceLists().find(item => item.id === listId);
   if (!product || !list || document.getElementById('binder-price-dialog')) return;
   const key = binderPriceKey(productId, listId);
   const savedAtOpen = binderStoredPrice(key);
@@ -1586,7 +1693,6 @@ function binderOpenPrice(productId, listId) {
   const form = dialog.querySelector('form');
   const amount = form.elements.namedItem('amount');
   const date = form.elements.namedItem('validFrom');
-  const error = form.querySelector('.error');
   amount.value = entry ? (entry.cents / 100).toFixed(2) : '';
   date.value = entry?.validFrom || DEMO_DATE;
   dialog.addEventListener('click', event => {
@@ -1599,12 +1705,12 @@ function binderOpenPrice(productId, listId) {
     event.preventDefault();
     const cents = Math.round(amount.valueAsNumber * 100);
     if (!Number.isSafeInteger(cents) || cents < 0 || !binderValidPriceDate(date.value)) {
-      error.textContent = 'Revisa el importe y la fecha.';
+      notify('Revisa el importe y la fecha.');
       return;
     }
     try {
       if (oncologyStorage.getItem(key) !== savedAtOpen) {
-        error.textContent = 'Este precio cambió en otra ventana. Cierra y vuelve a abrir la edición para ver el importe actual.';
+        notify('Este precio cambió en otra ventana. Cierra y vuelve a abrir la edición para ver el importe actual.');
         return;
       }
       await oncologyStorage.setItem(key, JSON.stringify({
@@ -1612,7 +1718,7 @@ function binderOpenPrice(productId, listId) {
         validFrom: date.value
       }));
     } catch (problem) {
-      error.textContent = problem.message;
+      notify(problem.message);
       return;
     }
     dialog.close();
@@ -1662,20 +1768,21 @@ const binderSections = {
   listas: 'Listas de precios'
 };
 let binderTab = 'catalogo';
-let binderListId = binderPriceLists[0].id;
+let binderListId = null;
 const binderStates = new Map();
 function binderState() {
-  const key = binderTab === 'catalogo' ? 'catalogo' : 'lista/' + binderListId;
+  const key = binderTab === 'catalogo' ? 'catalogo' : binderListOverview() ? 'listas' : 'lista/' + binderListId;
   if (!binderStates.has(key)) binderStates.set(key, {
-    search: '',
+    search: '', status: 'all',
     selections: new Map()
   });
   return binderStates.get(key);
 }
 function binderColumns() {
-  return binderTab === 'catalogo' ? binderCatalogColumns : binderPriceColumns;
+  return binderTab === 'catalogo' ? binderCatalogColumns : binderListOverview() ? binderListColumns : binderPriceColumns;
 }
 function binderRows() {
+  if (binderListOverview()) return binderListRows();
   const products = binderProducts();
   if (binderTab === 'listas') return binderPriceRows(binderListId, products);
   return products.map(product => ({
@@ -1692,7 +1799,9 @@ function binderFilteredRows(except) {
   const state = binderState();
   const query = fold(state.search);
   const columns = binderColumns();
-  return binderRows().filter(row => (!query || columns.some(col => fold(String(row[col.key] || '')).includes(query))) && [...state.selections].every(([key, selected]) => key === except || selected.has(row[key] || '—')));
+  return binderRows().filter(row => (!binderListOverview() || state.status === 'all' || row.active === (state.status === 'active'))
+    && (!query || columns.some(col => fold(String(row[col.key] || '')).includes(query)))
+    && [...state.selections].every(([key, selected]) => key === except || selected.has(row[key] || '—')));
 }
 function binderFilter(key, anchor) {
   const state = binderState();
@@ -1743,11 +1852,43 @@ function binderCells(row, columns) {
   return '<tr>' + cells + '<td><button type="button" class="binder-edit" data-binder-edit="' + id + '" aria-label="Editar ' + (binderTab === 'listas' ? 'precio de ' : '') + name + '">Editar</button></td></tr>';
 }
 function binderGrid(rows) {
+  if (binderListOverview()) return binderListsGrid(rows);
   const columns = binderColumns();
   return '<table class="binder-grid" aria-label="' + binderSections[binderTab] + '"><thead><tr>' + columns.map(binderHeader).join('') + '<th scope="col">Editar</th></tr></thead><tbody>' + (rows.length ? rows.map(row => binderCells(row, columns)).join('') : '<tr><td class="empty" colspan="' + (columns.length + 1) + '">Sin productos que coincidan con la búsqueda y los filtros.</td></tr>') + '</tbody></table>';
 }
 function binderCount(rows) {
+  if (binderListOverview()) return rows.length + (rows.length === 1 ? ' lista' : ' listas');
   return rows.length + (rows.length === 1 ? ' producto' : ' productos');
+}
+function binderListsGrid(rows) {
+  const headers = binderListColumns.map(col => col.key === 'assignment' ? '<th scope="col">Asignación</th>' : binderHeader(col)).join('');
+  const cells = row => {
+    const id = escapeHTML(row.id), name = escapeHTML(row.name);
+    const data = binderListColumns.map(({key}) => {
+      const value = escapeHTML(row[key]);
+      if (key === 'name') return `<td class="binder-list-name"><strong>${value}</strong>${row.active ? '' : '<small class="binder-list-inactive">Inactiva</small>'}</td>`;
+      if (key === 'category' || key === 'type') return `<td><span class="binder-list-badge ${key === 'type' ? 'is-type' : row.category === 'Nutricionales' ? 'is-nutrition' : ''}">${value}</span></td>`;
+      if (key === 'hospitals') return `<td class="binder-list-action"><button type="button" class="binder-list-button" data-list-hospitals="${id}" aria-label="Ver hospitales de ${name}">Ver</button></td>`;
+      if (key === 'assignment') return `<td class="binder-list-action"><button type="button" class="binder-list-button" data-list-assign="${id}" aria-label="Editar asignación de ${name}">Editar asignación</button></td>`;
+      return `<td class="${['Sin asignar','Sin registrar'].includes(row[key]) ? 'binder-muted' : ''}">${value}</td>`;
+    }).join('');
+    return `<tr>${data}<td class="binder-list-action"><button type="button" class="binder-list-button is-light" data-list-view="${id}" aria-label="Ver precios de ${name}">Ver</button></td>
+      <td class="binder-list-action"><button type="button" class="binder-list-button" data-list-edit="${id}" aria-label="Editar lista ${name}">Editar</button></td></tr>`;
+  };
+  return `<table class="binder-grid binder-lists-grid" aria-label="Listas de precios y asignaciones"><thead><tr>${headers}<th scope="col">Ver</th><th scope="col">Editar</th></tr></thead>
+    <tbody>${rows.length ? rows.map(cells).join('') : '<tr><td colspan="11" class="empty">No hay listas que coincidan con la búsqueda y los filtros.</td></tr>'}</tbody></table>`;
+}
+function binderListsHeading() {
+  return 'Listas de precios - ' + ({all:'Todos', active:'Activas', inactive:'Inactivas'}[binderState().status] || 'Todos');
+}
+function binderListsPage() {
+  const state = binderState(), rows = binderFilteredRows();
+  return `<div class="binder-lists-heading"><div><h2 id="binder-lists-heading">${binderListsHeading()}</h2><p>Revisa las listas y sus asignaciones.</p></div>
+    <button type="button" class="binder-list-create" data-list-new>${icon('plus')}Crear nueva lista de precios</button></div>
+    <div class="binder-lists-search"><label class="search">${icon('search')}<input id="binder-search" type="search" placeholder="Buscar lista..." aria-label="Buscar lista" value="${escapeHTML(state.search)}"></label>
+    <label class="select"><select id="binder-list-status" aria-label="Estado de la lista">${options([['all','Todos los estados'],['active','Activas'],['inactive','Inactivas']],state.status)}</select></label></div>
+    <div class="binder-lists-scroll" id="binder-grid-host" role="region" aria-label="Tabla de listas de precios" tabindex="0">${binderGrid(rows)}</div>
+    <div class="binder-foot"><span>Listas de precios y asignaciones</span><span id="binder-count" role="status">${binderCount(rows)}</span></div>`;
 }
 function binderPage() {
   const catalog = binderTab === 'catalogo';
@@ -1755,9 +1896,12 @@ function binderPage() {
     const selected = key === binderTab;
     return '<button class="binder-tab" type="button" role="tab" id="binder-tab-' + key + '" aria-selected="' + selected + '" tabindex="' + (selected ? 0 : -1) + '" aria-controls="binder-sheet" data-binder-tab="' + key + '">' + name + '</button>';
   }).join('');
-  const listSelector = catalog ? '' : '<label class="select"><select id="binder-list" aria-label="Lista de precios">' + options(binderPriceLists.map(list => [list.id, list.name]), binderListId) + '</select></label>';
+  const shellStart = '<div class="hero"><div><p class="kicker">Operación central</p><h1>Catálogo y listas de precios<i>.</i></h1></div></div><section class="binder-module"><div class="binder-tabs" role="tablist" aria-label="Catálogo y listas de precios">' + tabs + '</div><div class="binder-sheet" role="tabpanel" id="binder-sheet" tabindex="-1" aria-labelledby="binder-tab-' + binderTab + '">';
+  if (binderListOverview()) return shellStart + binderListsPage() + '</div></section>';
+  const list = catalog ? null : binderPriceLists().find(item => item.id === binderListId);
+  const back = catalog ? '' : '<button type="button" class="binder-list-back" data-list-back>← Volver a listas de precios</button>';
   const rows = binderFilteredRows();
-  return '<div class="hero"><div><p class="kicker">Operación central</p><h1>Catálogo y listas de precios<i>.</i></h1></div></div>' + '<section class="binder-module"><div class="binder-tabs" role="tablist" aria-label="Catálogo y listas de precios">' + tabs + '</div>' + '<div class="binder-sheet" role="tabpanel" id="binder-sheet" aria-labelledby="binder-tab-' + binderTab + '">' + '<div class="binder-toolbar"><h2>' + (catalog ? 'Catálogo de oncológicos' : 'Listas de precios') + '</h2><div class="binder-tools">' + listSelector + '<label class="search">' + icon('search') + '<input id="binder-search" type="search" placeholder="Buscar producto" aria-label="Buscar producto" value="' + escapeHTML(binderState().search) + '"></label>' + (catalog ? '<button class="primary" type="button" data-binder-new>' + icon('plus') + 'Nuevo producto</button>' : '') + '<button type="button" class="soft" data-binder-download>' + icon('download') + 'Descargar</button></div></div>' + '<div class="binder-scroll" id="binder-grid-host" role="region" aria-label="Tabla de productos" tabindex="0">' + binderGrid(rows) + '</div>' + '<div class="binder-foot"><span>' + (catalog ? 'Datos de ejemplo · MXN' : 'Precios de ejemplo en MXN') + '</span><span id="binder-count" role="status">' + binderCount(rows) + '</span></div></div></section>';
+  return shellStart + back + '<div class="binder-toolbar"><h2>' + (catalog ? 'Catálogo de oncológicos' : escapeHTML(list?.name || 'Lista de precios')) + '</h2><div class="binder-tools"><label class="search">' + icon('search') + '<input id="binder-search" type="search" placeholder="Buscar producto" aria-label="Buscar producto" value="' + escapeHTML(binderState().search) + '"></label>' + (catalog ? '<button class="primary" type="button" data-binder-new>' + icon('plus') + 'Nuevo producto</button>' : '') + '<button type="button" class="soft" data-binder-download>' + icon('download') + 'Descargar</button></div></div>' + '<div class="binder-scroll" id="binder-grid-host" role="region" aria-label="Tabla de productos" tabindex="0">' + binderGrid(rows) + '</div><div class="binder-foot"><span>Precios en MXN</span><span id="binder-count" role="status">' + binderCount(rows) + '</span></div></div></section>';
 }
 function binderRefresh() {
   if (view !== 'central' || centralSection !== 'catalogo') return;
@@ -1768,6 +1912,7 @@ function binderRefresh() {
   grid.innerHTML = binderGrid(rows);
   applyOncologyPermissions();
   document.getElementById('binder-count').textContent = binderCount(rows);
+  if (binderListOverview()) document.getElementById('binder-lists-heading').textContent = binderListsHeading();
 }
 function binderDownload() {
   const columns = binderColumns();
@@ -1792,8 +1937,9 @@ function binderDownload() {
 }
 function binderSelectTab(key) {
   if (!Object.hasOwn(binderSections, key)) return;
-  if (key !== binderTab) {
+  if (key !== binderTab || key === 'listas' && binderListId !== null) {
     binderTab = key;
+    if (key === 'listas') binderListId = null;
     render();
   }
   document.getElementById('binder-tab-' + key)?.focus({
@@ -1803,6 +1949,12 @@ function binderSelectTab(key) {
 document.addEventListener('click', event => {
   const button = event.target.closest('.binder-module button');
   if (!button) return;
+  if (button.hasAttribute('data-list-new')) { binderOpenList(); return; }
+  if (button.hasAttribute('data-list-view')) { binderShowList(button.dataset.listView); return; }
+  if (button.hasAttribute('data-list-back')) { binderShowList(null); return; }
+  if (button.hasAttribute('data-list-edit')) { binderOpenList(button.dataset.listEdit); return; }
+  if (button.hasAttribute('data-list-assign')) { binderOpenList(button.dataset.listAssign, true); return; }
+  if (button.hasAttribute('data-list-hospitals')) { binderOpenHospitals(button.dataset.listHospitals); return; }
   if (button.hasAttribute('data-binder-tab')) binderSelectTab(button.dataset.binderTab);else if (button.hasAttribute('data-binder-filter')) binderFilter(button.dataset.binderFilter, button);else if (button.hasAttribute('data-binder-new')) binderOpenProduct();else if (button.hasAttribute('data-binder-download')) binderDownload();else if (button.hasAttribute('data-binder-active')) binderToggleProduct(button.dataset.binderActive);else if (button.hasAttribute('data-binder-edit')) {
     if (binderTab === 'catalogo') binderOpenProduct(button.dataset.binderEdit);else binderOpenPrice(button.dataset.binderEdit, binderListId);
   }
@@ -1827,9 +1979,8 @@ document.addEventListener('input', event => {
   binderRefresh();
 });
 document.addEventListener('change', event => {
-  if (event.target.id !== 'binder-list' || !binderPriceLists.some(list => list.id === event.target.value)) return;
-  binderListId = event.target.value;
-  document.getElementById('binder-search').value = binderState().search;
+  if (event.target.id !== 'binder-list-status' || !['all','active','inactive'].includes(event.target.value) || !binderListOverview()) return;
+  binderState().status = event.target.value;
   binderRefresh();
 });
 window.addEventListener('storage', event => {

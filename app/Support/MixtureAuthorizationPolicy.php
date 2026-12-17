@@ -37,6 +37,10 @@ final class MixtureAuthorizationPolicy
 
     public static function allApproved(array $payload, string $requestType): bool
     {
+        if (($payload['source'] ?? null) === 'pediatric_icu' && ($payload['adjustment_hold'] ?? false)) {
+            return false;
+        }
+
         $authorizations = self::normalize($payload['authorizations'] ?? [], $requestType);
 
         return collect(self::requirements($requestType))

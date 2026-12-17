@@ -17,6 +17,7 @@
     ['key' => 'institutions', 'icon' => 'I', 'label' => 'Instituciones', 'href' => route('superadmin.catalog', 'institutions')],
     ['key' => 'services', 'icon' => 'S', 'label' => 'Servicios integrales', 'href' => route('superadmin.catalog', 'services')],
     ['key' => 'oncology', 'icon' => 'On', 'label' => 'Centro oncológico', 'href' => route('oncology.dashboard')],
+    ['key' => 'pediatric_icu', 'icon' => 'UCI', 'label' => 'UCI Pediátrica', 'href' => route('pediatric-icu.dashboard')],
     ['key' => 'doctors', 'icon' => 'M', 'label' => 'Médicos', 'href' => route('superadmin.catalog', 'doctors')],
     ['key' => 'providers', 'icon' => 'V', 'label' => 'Vendedores', 'href' => route('superadmin.catalog', 'providers')],
     ['key' => 'insurance-carriers', 'icon' => 'A', 'label' => 'Aseguradoras', 'href' => route('superadmin.catalog', 'insurance-carriers')],
@@ -37,6 +38,7 @@
 <aside class="superadmin-native-sidebar" aria-label="Navegacion superadministrador">
   <nav class="superadmin-native-menu" tabindex="0" aria-label="Menú del Superadministrador">
     @foreach ($sidebarItems as $item)
+      @continue($item['key'] === 'pediatric_icu' && ! app(\App\Services\PediatricIcu\PediatricIcuAccessService::class)->canAccess(auth()->user()))
       <a @class(['is-active' => $active === $item['key']]) href="{{ $item['href'] }}">
         <span class="klini-nav-icon" aria-hidden="true"><x-klini-icon name="{{ ['doctors' => 'admin-doctor', 'medications' => 'admin-medication', 'medical-devices' => 'admin-device', 'subscriptions' => 'admin-subscription', 'prescription-format' => 'admin-document'][$item['key']] ?? \Illuminate\Support\Str::ascii($item['label']) }}" /></span>
         {{ $item['label'] }}

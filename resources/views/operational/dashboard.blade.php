@@ -514,7 +514,7 @@
                   <div><dt>Diagnóstico</dt><dd>{{ data_get($detailPayload, 'diagnosis', 'No informado') }}</dd></div>
                   <div><dt>Estado Klini</dt><dd>{{ $statusText($detailRequest->status) }}</dd></div>
                   <div><dt>Estado CBTA</dt><dd>{{ $detailRemoteStatus ? $statusText($detailRemoteStatus) : 'Sin sincronización' }}</dd></div>
-                  <div><dt>Enfermería</dt><dd>{{ $statusText(data_get($detailAuthorizations, 'operational', 'pending')) }}</dd></div>
+                  <div><dt>Enfermería</dt><dd>{{ $statusText(data_get($detailAuthorizations, 'nursing', data_get($detailAuthorizations, 'operational', 'pending'))) }}</dd></div>
                   <div><dt>Farmacia intrahospitalaria</dt><dd>{{ $statusText(data_get($detailAuthorizations, 'pharmacy', 'pending')) }}</dd></div>
                 </dl>
 
@@ -531,21 +531,25 @@
                   </section>
                 @endif
 
-                <section class="operational-request-detail-section">
-                  <h3>Componentes solicitados</h3>
-                  <div class="operational-request-detail-table-wrap">
-                    <table>
-                      <thead><tr><th>Producto</th><th>Presentación</th><th>Cantidad</th></tr></thead>
-                      <tbody>
-                        @forelse ($detailItems as $item)
-                          <tr><td>{{ data_get($item, 'product_code', 'Sin código') }}</td><td>{{ data_get($item, 'presentation_code', 'No informada') }}</td><td>{{ data_get($item, 'quantity', '—') }} {{ data_get($item, 'unit') }}</td></tr>
-                        @empty
-                          <tr><td colspan="3">La solicitud no contiene componentes desglosados.</td></tr>
-                        @endforelse
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                @if (data_get($detailPayload, 'source') === 'pediatric_icu')
+                  @include('pediatric-icu.clinical-summary', ['payload' => $detailPayload])
+                @else
+                  <section class="operational-request-detail-section">
+                    <h3>Componentes solicitados</h3>
+                    <div class="operational-request-detail-table-wrap">
+                      <table>
+                        <thead><tr><th>Producto</th><th>Presentación</th><th>Cantidad</th></tr></thead>
+                        <tbody>
+                          @forelse ($detailItems as $item)
+                            <tr><td>{{ data_get($item, 'product_code', 'Sin código') }}</td><td>{{ data_get($item, 'presentation_code', 'No informada') }}</td><td>{{ data_get($item, 'quantity', '—') }} {{ data_get($item, 'unit') }}</td></tr>
+                          @empty
+                            <tr><td colspan="3">La solicitud no contiene componentes desglosados.</td></tr>
+                          @endforelse
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                @endif
 
                 <section class="operational-request-detail-section">
                   <h3>Seguimiento</h3>

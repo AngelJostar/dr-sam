@@ -43,11 +43,24 @@ class InstitutionAgentCenterTest extends TestCase
         }
         $this->get(route('institution.dashboard', ['section' => 'agents', 'institution' => $institution->id]))
             ->assertOk()->assertSeeInOrder(['Centro de ayuda', 'Centro de agentes'])
+            ->assertSee('data-open-on-load', false)
             ->assertSee('12 agentes')->assertSee('Red de unidades')->assertSee('Servicios institucionales')
             ->assertSee('Todas las unidades adscritas')->assertSee('Editar instrucciones')->assertSee('Guardar instrucciones')
             ->assertSee('Ejecución automática inactiva')->assertSee('data-agent-dialog', false)
             ->assertDontSee('Nuevo servicio');
-        $this->get(route('institution.dashboard', ['section' => 'medications']))->assertOk()->assertSee('Centro de agentes');
+        $this->get(route('institution.dashboard', ['section' => 'medications']))
+            ->assertOk()->assertSee('Centro de agentes')
+            ->assertSee('aria-controls="institution-help"', false)
+            ->assertSee('aria-controls="institution-agents"', false)
+            ->assertSee('Cerrar centro de ayuda')
+            ->assertSee('Cerrar centro de agentes')
+            ->assertSee('js/institution-centers.js')
+            ->assertDontSee('data-agent-center-config', false);
+        $this->get(route('institution.dashboard', ['section' => 'agents', 'institution' => $institution->id, 'popup' => 1]))
+            ->assertOk()->assertSee('12 agentes')
+            ->assertSee('data-agent-center-config', false)
+            ->assertSee('data-agent-dialog', false)
+            ->assertDontSee('institution-footer');
         $this->assertArrayNotHasKey('agent_center', $institution->fresh()->metadata);
     }
 
@@ -102,6 +115,7 @@ class InstitutionAgentCenterTest extends TestCase
         $other = Institution::query()->create(['name' => 'Otra institución']);
         $data = $this->data($institution);
         $this->get(route('institution.dashboard', ['institution' => $other->id, 'section' => 'agents']))->assertForbidden();
+        $this->get(route('institution.dashboard', ['institution' => $other->id, 'section' => 'agents', 'popup' => 1]))->assertForbidden();
         $this->postJson(route('institution.agents.store', ['institution' => $other->id]), $data)->assertForbidden();
         $this->patchJson(route('institution.agents.update', ['institution' => $other->id, 'agent' => 'maintenance']), $data)->assertForbidden();
         foreach (['unit', 'operational', 'patient', 'institution'] as $role) {

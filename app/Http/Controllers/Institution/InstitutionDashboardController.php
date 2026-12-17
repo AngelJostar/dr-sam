@@ -27,6 +27,10 @@ class InstitutionDashboardController extends Controller
     {
         $institution = $this->resolveInstitution($request);
 
+        if ($request->input('section') === 'agents' && $request->boolean('popup')) {
+            return view('institution.agents', ['institution' => $institution]);
+        }
+
         $institution->load([
             'owner',
             'medicalUnits.contractedServices.service',

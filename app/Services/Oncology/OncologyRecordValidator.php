@@ -2,12 +2,15 @@
 
 namespace App\Services\Oncology;
 
+use App\Models\OncologyRecord;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\{Rule, ValidationException};
 
 class OncologyRecordValidator
 {
     public const SCHEDULE = 'klini.centro-oncologico.demo.2';
+    public const PRICE_LIST_PREFIX = 'klini.oncologia.lista.v1.';
+    public const DEFAULT_PRICE_LIST_IDS = ['general', 'nube'];
     private const CHAIRS = ['valle' => 4, 'roma' => 3, 'satelite' => 3];
 
     public function validate(string $key, array $value): array
@@ -26,7 +29,26 @@ class OncologyRecordValidator
 
             return $product;
         }
-        if (preg_match('/^klini\.oncologia\.precio\.v1\.(general|nube)\.([a-zA-Z0-9_-]{1,80})$/D', $key)) {
+        if (preg_match('/^klini\.oncologia\.lista\.v1\.([a-zA-Z0-9_-]{1,60})$/D', $key, $match)) {
+            $list = Validator::make($value, [
+                'id' => ['required', Rule::in([$match[1]])],
+                'name' => 'required|string|max:150',
+                'category' => ['required', Rule::in(['Oncológicos', 'Nutricionales', 'Mixta'])],
+                'type' => ['required', Rule::in(['Principal', 'Convenio'])],
+                'active' => 'required|boolean',
+                'central' => 'nullable|string|max:150', 'warehouse' => 'nullable|string|max:150',
+                'institutions' => 'present|array|list|max:50', 'institutions.*' => 'required|string|max:200|distinct:ignore_case',
+                'hospitals' => 'present|array|list|max:100', 'hospitals.*' => 'required|string|max:200|distinct:ignore_case',
+            ])->validate();
+            $list['active'] = (bool) $list['active'];
+
+            return $list;
+        }
+        if (preg_match('/^klini\.oncologia\.precio\.v1\.([a-zA-Z0-9_-]{1,60})\.([a-zA-Z0-9_-]{1,80})$/D', $key, $match)) {
+            if (!in_array($match[1], self::DEFAULT_PRICE_LIST_IDS, true)
+                && !OncologyRecord::where('key', self::PRICE_LIST_PREFIX.$match[1])->where('version', '>', 0)->exists()) {
+                throw ValidationException::withMessages(['key' => 'Selecciona una lista de precios registrada.']);
+            }
             $price = Validator::make($value, ['cents' => 'required|integer|min:0|max:99999999999', 'validFrom' => 'required|date_format:Y-m-d'])->validate();
             $price['cents'] = (int) $price['cents'];
 

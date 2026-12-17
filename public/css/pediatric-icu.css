@@ -1,0 +1,271 @@
+.icu a { color: var(--teal); text-decoration: none; }
+.icu a.primary { color: white; }
+.icu a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.icu .top-in { flex-wrap: wrap; padding-block: 13px; gap: 12px 20px; }
+.icu .identity img { object-fit: contain; }
+.icu .oncology-session { margin-left: auto; }
+.icu .oncology-session a { color: var(--ink); }
+.icu-hospital { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 30px; max-width: 100%; }
+.icu-hospital select { max-width: min(260px, 66vw); border: none; background: white; font-weight: 560; height: 38px; }
+.icu .central-menu a { display: inline-flex; gap: 8px; align-items: center; padding: 10px 15px; border-radius: 24px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.icu .central-menu a:is(:hover,[aria-current]), .icu-stat[aria-current] { background: #edf6f6; color: var(--teal); text-decoration: none; }
+.icu .central-menu .icu-chip { margin-left: auto; align-self: center; }
+.icu .icu-offline { padding: 12px 16px; background: #fff7e6; border-radius: 10px; color: #764718; }
+.icu summary { cursor: pointer; font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+.icu-plus { font-size: 21px; line-height: .8; font-weight: 400; }
+.icu .icu-stat { display: flex; align-items: center; gap: 18px; color: var(--ink); padding: 20px 24px; }
+.icu .icu-stat:hover, .icu-stat[aria-current] { border-color: var(--teal); text-decoration: none; }
+.icu-stat svg, .icu-empty svg { width: 38px; height: 38px; color: var(--teal); stroke-width: 1.55; }
+.icu-stat strong { display: block; font-size: 32px; line-height: 1.2; }
+.icu-stat span { font-size: 15px; font-weight: 500; }
+.icu .ghost, .icu .mini { border: 1px solid var(--line); color: var(--ink); }
+.icu-chip { display: inline-block; padding: 6px 11px; border-radius: 30px; background: #edf6f6; color: #006765; font-size: 12px; font-weight: 600; }
+.icu .sectionhead { flex-wrap: wrap; gap: 12px; }
+.icu h2 small { color: var(--muted); margin-left: 6px; font-size: 14px; font-weight: 500; }
+.icu .box, .icu .surface { margin-bottom: 18px; overflow: hidden; }
+.icu .tablewrap { max-height: 65vh; }
+.icu thead { position: sticky; top: 0; z-index: 1; }
+.icu .icu-folio { display: inline-block; max-width: 140px; white-space: normal; overflow-wrap: anywhere; }
+.icu .icu-empty { padding: 62px 12px; text-align: center; white-space: normal; color: var(--muted); }
+.icu-empty strong { display: block; margin-top: 14px; font-weight: 550; }
+.icu-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 22px; }
+.icu .sectionhead .icu-filters { margin: 0; }
+.icu .surface > .icu-filters { padding: 18px; margin: 0; }
+.icu-search { flex: 1 1 210px; }
+.icu-field { display: grid; gap: 6px; align-content: start; color: var(--muted); font-size: 13px; font-weight: 600; min-width: 0; }
+.icu-field small { line-height: 1.4; font-size: 12px; font-weight: 400; }
+.icu-field :is(input:not([type=checkbox]),select,textarea), .icu-filters > :is(input,select), .icu textarea {
+    min-width: 0; width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 10px; background: white;
+    font: 400 14px/1.4 "Segoe UI", sans-serif; color: var(--ink); border: 1px solid var(--line);
+}
+.icu-filters :is(input,select) { border-radius: 24px !important; padding-inline: 14px; }
+.icu-filters > :is(input,select) { width: auto; }
+.icu textarea { resize: vertical; }
+.icu-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.icu-wide { grid-column: 1 / -1; }
+.icu-dialog { width: min(640px, calc(100% - 24px)); overflow-y: auto; }
+.icu-dialog.icu-large { width: min(860px, calc(100% - 24px)); }
+.icu-dialog .dialog-head { position: sticky; top: 0; background: white; z-index: 2; }
+.icu-dialog .sectionhead { margin-block: 10px 16px; padding: 0; }
+.icu-dialog h3 { margin-top: 24px; }
+.icu-dialog .icon-button { display: inline-grid; place-items: center; font-size: 22px; }
+.icu-dialog p, .icu .subtle { line-height: 1.55; font-size: 13px; color: var(--muted); }
+.icu-component { display: grid; grid-template-columns: minmax(0, 3fr) minmax(95px, 1fr) minmax(80px, .8fr) auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+.icu .actions { flex-wrap: wrap; margin-top: 21px; }
+.icu-detail { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; }
+.icu .icu-pad { padding: 22px; overflow-wrap: anywhere; }
+.icu .icu-pad h2 { margin-bottom: 14px; }
+.icu-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 16px; }
+.icu-facts dt { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.icu-facts dd { margin: 0; font-weight: 600; }
+.icu-entry { border-top: 1px solid var(--line); padding: 12px 0; }
+.icu-entry p { white-space: pre-line; overflow-wrap: anywhere; }
+.icu .icu-entry small { color: var(--muted); }
+.icu-danger { color: #9e243d; border-color: #e7c5cb; background: #fff; }
+.icu dialog[open] + dialog[open] { z-index: 3; }
+body.icu:has(dialog[open]) { overflow: hidden; }
+
+/* Filtering is a screen control. Printing keeps the full component list. */
+@media screen {
+    .icu table tr.drsam-table-filter-hidden,
+    .icu table tr[hidden] { display: none !important; }
+    .icu table .drsam-table-filter-head {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+        max-width: 100%;
+        gap: 4px;
+    }
+    .icu table .drsam-table-filter-label { min-width: 0; }
+    .icu table .drsam-table-filter-button {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 19px;
+        height: 19px;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: transparent;
+        color: #657890;
+    }
+    .icu table .drsam-table-filter-button::before {
+        content: "";
+        width: 7px;
+        height: 4px;
+        background: currentColor;
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+    .icu table .drsam-table-filter-button:is(:hover, :focus-visible, [aria-expanded=true]) {
+        border-color: #c8d4e2;
+        background: white;
+        color: var(--teal);
+    }
+    .icu table .drsam-table-filter-button[aria-pressed=true] {
+        border-color: var(--teal);
+        background: var(--teal);
+        color: white;
+    }
+    .icu .icu-orders .drsam-table-filter-head { display: flex; justify-content: center; gap: 2px; }
+    .icu .icu-orders .drsam-table-filter-label { white-space: normal; text-wrap: balance; }
+}
+
+/* Solicitudes uses the full desktop width without widening the other screens. */
+body.icu:has(.icu-orders) :is(.top-in, main, .foot-in) { max-width: 1600px; }
+.icu .icu-orders-wrap {
+    --order-grid: #e2e7ee;
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    overflow: auto;
+    border: 1px solid var(--order-grid);
+    border-radius: 9px;
+    scrollbar-color: #a9bac8 #f1f4f7;
+}
+.icu .icu-orders {
+    width: 100%;
+    min-width: 1190px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: center;
+    white-space: normal;
+    font-variant-numeric: tabular-nums;
+}
+.icu .icu-orders thead {
+    display: table-header-group;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f2f5f9;
+}
+.icu .icu-orders :is(th, td) {
+    padding: 6px 4px;
+    border-top: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+.icu .icu-orders :is(th, td) + :is(th, td) { border-left: 1px solid var(--order-grid); }
+.icu .icu-orders th {
+    height: 43px;
+    border-bottom: 1px solid #d6dfe9;
+    background: #f2f5f9;
+    color: #304560;
+    font-size: clamp(10px, .74cqi, 11px);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-wrap: balance;
+}
+/* The header sets the same column widths for populated and empty tables. */
+.icu-orders th:nth-child(1) { width: 7.3%; }
+.icu-orders th:nth-child(2) { width: 5.8%; }
+.icu-orders th:nth-child(3) { width: 7.6%; }
+.icu-orders th:nth-child(4) { width: 7.5%; }
+.icu-orders th:nth-child(5) { width: 7.7%; }
+.icu-orders th:nth-child(6) { width: 8.5%; }
+.icu-orders th:nth-child(7) { width: 7.7%; }
+.icu-orders th:nth-child(8) { width: 11%; }
+.icu-orders th:nth-child(9) { width: 4.6%; }
+.icu-orders th:nth-child(10) { width: 4.2%; }
+.icu-orders th:nth-child(11) { width: 6.4%; }
+.icu-orders th:nth-child(12) { width: 7.5%; }
+.icu-orders th:nth-child(13) { width: 6.2%; }
+.icu-orders th:nth-child(14) { width: 8%; }
+.icu .icu-orders tbody tr:not(:first-child) td { border-top: 1px solid var(--order-grid); }
+.icu .icu-orders tbody tr:hover { background: #f7fafd; }
+.icu .icu-orders td {
+    height: 48px;
+    font-size: clamp(11px, .8cqi, 12px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.icu-orders time { display: inline-block; max-width: 12ch; text-wrap: balance; }
+.icu-orders .icu-folio { max-width: 100%; font-size: 11px; font-weight: 600; }
+.icu .icu-orders :is(.icu-order-type, .icu-order-badge, .icu-order-view, .icu-order-messages, .icu-unread) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    min-height: 25px;
+    padding: 4px 7px;
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+}
+.icu .icu-orders .icu-order-type { background: #e2f9ee; color: #00634e; border: 1px solid #9de5c7; }
+.icu .icu-orders .icu-order-view { min-width: 40px; color: #fff; background: #263866; border-radius: 999px; }
+.icu .icu-orders .icu-order-view:hover { background: #11264f; }
+.icu .icu-orders .icu-order-messages { flex-wrap: wrap; gap: 3px 5px; padding: 2px; color: #253e67; }
+.icu-orders .icu-order-messages svg { width: 16px; height: 16px; color: var(--teal); }
+.icu .icu-orders .icu-unread {
+    min-width: 17px;
+    min-height: 17px;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: #b92545;
+    color: white;
+    font-size: 10px;
+}
+.icu .icu-orders .icu-order-badge { border-radius: 999px; }
+.icu .icu-orders .icu-order-badge.is-approved { background: #dcf5e9; color: #086746; }
+.icu .icu-orders .icu-order-badge.is-neutral { background: #eff2f6; color: #46566d; }
+.icu .icu-orders .icu-order-badge.is-pending { background: #fff3d0; color: #7d5000; }
+.icu .icu-orders .icu-order-badge.is-rejected { background: #ffe6eb; color: #a4213f; }
+.icu .icu-orders .icu-order-badge.is-progress { background: #e4efff; color: #205598; }
+.icu .icu-orders a:is(.icu-order-messages, .icu-order-badge):hover { box-shadow: inset 0 0 0 1px currentColor; }
+.icu .icu-orders td[colspan="14"] { height: auto; padding: 0; background: #fff; }
+.icu .icu-orders .icu-orders-empty {
+    position: sticky;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: min(100%, 100cqi);
+    min-height: 174px;
+    padding: 26px 14px;
+    color: var(--muted);
+    font-size: 14px;
+}
+.icu-orders-empty svg { width: 38px; height: 38px; color: var(--teal); stroke-width: 1.55; }
+.icu-orders-empty strong { font-weight: 550; }
+@media (max-width: 900px) {
+    .icu-detail { grid-template-columns: minmax(0,1fr); }
+    .icu .top-in { justify-content: flex-start; }
+    .icu .oncology-session { margin: 0; flex-wrap: wrap; }
+    .icu .central-menu { flex-wrap: nowrap; overflow: auto; }
+    .icu .central-menu a { flex-shrink: 0; }
+}
+@media (max-width: 640px) {
+    .icu .top-in,.icu main,.icu .foot-in { width: calc(100% - 32px); }
+    .icu .cards { grid-template-columns: 1fr; gap: 9px; }
+    .icu .icu-stat { padding: 12px 16px; }
+    .icu-stat span { display: flex; align-items: center; justify-content: space-between; flex: 1; }
+    .icu-stat svg { width: 24px; height: 24px; }
+    .icu-stat strong { font-size: 25px; }
+    .icu-form-grid, .icu-component { grid-template-columns: minmax(0, 1fr); }
+    .icu-filters > label { flex: 1 1 145px; }
+    .icu .hero { flex-wrap: wrap; }
+    .icu .dialog-body, .icu .dialog-head { padding: 16px; }
+}
+@media print {
+    .icu .top, .icu .central-menu, .icu .actions, .icu .no-print, .icu dialog, .icu button, .icu footer { display: none !important; }
+    .icu main { width: 100%; padding: 0; }
+    .icu .tablewrap { max-height: none; overflow: visible; }
+    .icu .icu-orders-wrap { container-type: normal; }
+    .icu .icu-orders { min-width: 0; }
+    .icu .icu-orders thead, .icu .icu-orders .icu-orders-empty { position: static; }
+    .icu .icu-orders :is(th, td), .icu .icu-orders :is(a, span) {
+        min-width: 0;
+        padding: 3px 1px;
+        font-size: 7pt;
+        overflow-wrap: anywhere;
+    }
+    .icu .icu-orders tr { break-inside: avoid; }
+    .icu .box { box-shadow: none; }
+    .icu .icu-detail { display: block; }
+}

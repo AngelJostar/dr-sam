@@ -73,3 +73,52 @@ test('empty server hours remain an object and a failed schedule write restores t
   assert.equal(message, 'Recarga la página.');
   assert.equal(run('Object.keys(data.hours).length'), 0);
 });
+
+const listKey = 'klini.oncologia.lista.v1.nube';
+const listValue = {id:'nube',name:'Convenio renovado',category:'Oncológicos',type:'Convenio',active:false,
+  central:'CDMX',warehouse:'Almacén Norte',institutions:['Institución Uno'],hospitals:['Hospital Dos'],createdAt:null};
+
+test('list overview searches metadata and combines status and column filters', () => {
+  const {run,element} = runtime({records:{[listKey]:{value:listValue,version:1}}});
+  run(moduleScript);
+  run("centralSection='catalogo';binderTab='listas';render()");
+  assert.match(element('#app').innerHTML, /Instituciones asignadas/);
+  assert.match(element('#app').innerHTML, /data-list-view="general"/);
+  assert.doesNotMatch(element('#app').innerHTML, /Ácido fólico/);
+  assert.equal(run('binderFilteredRows().length'), 2);
+  run("binderState().search='institucion uno'");
+  assert.equal(run('binderFilteredRows()[0].id'), 'nube');
+  run("binderState().status='active'");
+  assert.equal(run('binderFilteredRows().length'), 0);
+  run("binderState().status='inactive';binderState().selections.set('warehouse',new Set(['Almacén Norte']))");
+  assert.equal(run('binderFilteredRows().length'), 1);
+  run("binderState().selections.set('category',new Set(['Nutricionales']))");
+  assert.equal(run('binderFilteredRows().length'), 0);
+});
+
+test('opening a list preserves its saved prices and returning preserves overview filters', () => {
+  const {run,element} = runtime({records:{[listKey]:{value:listValue,version:1},[priceKey]:{value:{cents:55500,validFrom:'2026-12-11'},version:2}}});
+  element('binder-sheet').focus = () => {};
+  run(moduleScript);
+  run("centralSection='catalogo';binderTab='listas';binderState().search='general';binderShowList('general')");
+  assert.match(element('#app').innerHTML, /Volver a listas de precios/);
+  assert.equal(run("binderReadPrice('cat-001','general',binderStoredPrice('"+priceKey+"')).cents"), 55500);
+  assert.equal(run("binderReadPrice('cat-001','nube',null).cents"), 45500);
+  run('binderShowList(null)');
+  assert.equal(run('binderState().search'), 'general');
+  assert.equal(run('binderFilteredRows().length'), 1);
+});
+
+test('new saved lists survive reload, escape metadata and start without copied prices', async () => {
+  const newKey = 'klini.oncologia.lista.v1.lista-nueva';
+  const value = {...listValue,id:'lista-nueva',name:'<img src=x onerror=alert(1)>',active:true,createdAt:'2026-12-11'};
+  const {run} = runtime({records:{[newKey]:{value,version:1}}});
+  run(moduleScript);
+  run("binderTab='listas'");
+  assert.equal(run('binderPriceLists().length'), 3);
+  const markup = run('binderListsPage()');
+  assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(markup, /<img src=x/);
+  assert.equal(run("binderReadPrice('cat-001','lista-nueva',null)"), null);
+  assert.equal(run("binderPriceRows('lista-nueva',binderProducts())[0].price"), 'Sin registrar');
+});

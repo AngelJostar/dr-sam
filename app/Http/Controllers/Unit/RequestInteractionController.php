@@ -62,6 +62,9 @@ class RequestInteractionController extends Controller
             $record = ProviderRequest::query()->lockForUpdate()->findOrFail($providerRequest->id);
             $this->authorizeRequest($request, $record);
             $interaction = ProviderRequestInteraction::query()->lockForUpdate()->findOrFail($interaction->id);
+            if (isset($record->payload['adjustments'][$interaction->id]) && ($record->payload['source'] ?? null) === 'pediatric_icu') {
+                throw ValidationException::withMessages(['resolution' => 'Revisa y decide esta propuesta desde UCI Pediátrica.']);
+            }
             if ($interaction->status !== 'open') {
                 throw ValidationException::withMessages(['resolution' => 'Este ajuste ya fue resuelto. Actualiza el historial para consultar la resolución.']);
             }

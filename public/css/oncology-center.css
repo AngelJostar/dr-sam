@@ -2,11 +2,14 @@
   --ink: #082441;
   --muted: #536575;
   --teal: #007d79;
-  --line: #dce7e7;
+  --line: #e1e5ea;
   --paper: #fff;
-  --bg: #f5f9f8;
-  --tint: #ddf3ef;
-  --shadow: 0 4px 18px #193a4810;
+  --bg: #fff;
+  --tint: #f1f3f5;
+  --surface-muted: #f6f7f9;
+  --surface-hover: #f9fafb;
+  --surface-selected: #e9edf1;
+  --shadow: 0 4px 18px #1118270a;
   font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   color: var(--ink);
   font-size: 14px;
@@ -121,7 +124,7 @@ svg {
 
 .switch {
   display: inline-flex;
-  background: #eef3f3;
+  background: var(--tint);
   border-radius: 24px;
   padding: 4px;
   gap: 2px;
@@ -143,7 +146,7 @@ svg {
 .switch button[aria-pressed=true] {
   background: white;
   color: var(--ink);
-  box-shadow: 0 1px 6px #143e4220;
+  box-shadow: 0 1px 6px #11182714;
 }
 
 .switch svg {
@@ -157,7 +160,7 @@ svg {
   border-radius: 50%;
   width: 36px;
   height: 36px;
-  background: #e0f1ef;
+  background: var(--tint);
   color: var(--teal);
   font-size: 12px;
   font-weight: 700;
@@ -433,7 +436,7 @@ main {
 
 .meter {
   height: 5px;
-  background: #e6f0ef;
+  background: var(--surface-selected);
   border-radius: 99px;
   overflow: hidden;
 }
@@ -496,12 +499,12 @@ table {
 }
 
 thead {
-  background: #f7fafa;
+  background: var(--surface-muted);
 }
 
 th,td {
   padding: 13px 17px;
-  border-top: 1px solid #e7efee;
+  border-top: 1px solid var(--line);
   font-size: 13px;
 }
 
@@ -535,7 +538,7 @@ td:last-child,th:last-child {
   font-size: 12px;
   border-radius: 14px;
   padding: 5px 9px;
-  background: #e5f2f0;
+  background: var(--tint);
   color: #075e58;
 }
 
@@ -636,9 +639,9 @@ td:last-child,th:last-child {
 
 .track {
   height: 42px;
-  border-top: 1px solid #e4eeed;
+  border-top: 1px solid var(--line);
   position: relative;
-  background-image: repeating-linear-gradient(to right,#ebf1f0 0 1px,transparent 1px var(--step));
+  background-image: repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px var(--step));
   background-size: 100% 100%;
 }
 
@@ -647,7 +650,7 @@ td:last-child,th:last-child {
   top: 6px;
   height: 29px;
   border-radius: 5px;
-  background: #e1f3ef;
+  background: var(--tint);
   color: #135d56;
   font-weight: 620;
   font-size: 10px;
@@ -752,7 +755,7 @@ dialog::backdrop {
 }
 
 .dialog-head button {
-  background: #f0f5f5;
+  background: var(--surface-muted);
 }
 
 .dialog-body {
@@ -824,23 +827,18 @@ dialog::backdrop {
   line-height: 1.5;
 }
 
-.toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #103a40;
-  color: white;
-  padding: 13px 20px;
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  z-index: 2;
-  max-width: calc(100% - 24px);
-  font-size: 13px;
+#oncology-message-text {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
-.toast[hidden] {
-  display: none;
+#oncology-message .icon-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 24px;
+  line-height: 1;
 }
 
 @media (max-width:900px) {
@@ -1062,7 +1060,7 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   color: var(--teal);
-  background: #e9f5f3;
+  background: var(--tint);
   font-size: 12px;
   font-weight: 650;
   flex-shrink: 0;
@@ -1189,7 +1187,7 @@ dialog::backdrop {
 }
 
 .site-pick:has(input:checked) {
-  border-color: #afd8d2;
+  border-color: #cbd2db;
   background: var(--tint);
   color: #006e6a;
 }
@@ -1244,7 +1242,7 @@ dialog::backdrop {
 
 .global-permission {
   border-radius: 10px;
-  background: #f5f9f8;
+  background: var(--surface-muted);
   margin-top: 10px;
   padding: 4px 10px;
 }
@@ -1392,11 +1390,11 @@ dialog::backdrop {
 }
 
 .catalog-list, .catalog-insurers, .catalog-branches {
-  border-top: 1px solid #e6eeee;
+  border-top: 1px solid var(--line);
 }
 
 .catalog-patient, .catalog-insurers li, .catalog-branches article {
-  border-bottom: 1px solid #edf2f1;
+  border-bottom: 1px solid var(--line);
 }
 
 .catalog-patient:last-child, .catalog-insurers li:last-child, .catalog-branches article:last-child {
@@ -1422,7 +1420,7 @@ dialog::backdrop {
 }
 
 .catalog-patient summary:hover, .catalog-patient[open] > summary {
-  background: #f5f9f8;
+  background: var(--surface-muted);
 }
 
 .catalog-person {
@@ -1461,7 +1459,7 @@ dialog::backdrop {
 
 .catalog-visits {
   padding: 0 22px 0 70px;
-  background: #f5f9f8;
+  background: var(--surface-muted);
 }
 
 .catalog-visits li {
@@ -1470,7 +1468,7 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 8px 20px;
   padding: 12px 0;
-  border-top: 1px solid #e0eae8;
+  border-top: 1px solid var(--line);
   font-size: 12px;
 }
 
@@ -1586,7 +1584,7 @@ dialog::backdrop {
   top: 0;
   z-index: 1;
   white-space: normal;
-  background: #edf5f3;
+  background: var(--surface-muted);
   color: #304f5e;
   font-size: 12px;
   letter-spacing: 0;
@@ -1606,11 +1604,11 @@ dialog::backdrop {
 }
 
 .infusion-grid th+th,.infusion-grid td+td {
-  border-left: 1px solid #e8efee;
+  border-left: 1px solid var(--line);
 }
 
 .infusion-grid tbody tr:hover {
-  background: #f8fbfa;
+  background: var(--surface-hover);
 }
 
 .register-sort {
@@ -1626,7 +1624,7 @@ dialog::backdrop {
 }
 
 .register-sort span {
-  color: #54776f;
+  color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -1669,8 +1667,8 @@ dialog::backdrop {
 }
 
 .register-action {
-  border: 1px solid #c9e5df;
-  background: #f2faf7;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
   padding: 4px 10px;
 }
 
@@ -1681,7 +1679,7 @@ dialog::backdrop {
 }
 
 .register-folder:hover {
-  background: #eef7f4;
+  background: var(--tint);
 }
 
 .register-folder svg {
@@ -1827,7 +1825,7 @@ dialog::backdrop {
 .infusion-cost-scroll {
   overflow-x: auto;
   max-width: 100%;
-  border: 1px solid #dbe6e4;
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -1853,11 +1851,11 @@ dialog::backdrop {
 .infusion-cost-grid thead th {
   font-size: .8125rem;
   color: #415669;
-  background: #f0f6f5;
+  background: var(--surface-muted);
 }
 
 .infusion-cost-grid tbody td {
-  border-bottom: 1px solid #e4ecea;
+  border-bottom: 1px solid var(--line);
 }
 
 .infusion-cost-grid .quantity,.infusion-cost-grid .amount {
@@ -1872,7 +1870,7 @@ dialog::backdrop {
 .infusion-cost-grid tfoot th,.infusion-cost-grid tfoot td {
   text-align: right;
   font-size: .875rem;
-  background: #fbfdfc;
+  background: var(--surface-hover);
   padding: .45rem .75rem;
   border-bottom: 0;
 }
@@ -1892,9 +1890,9 @@ dialog::backdrop {
 
 .infusion-cost-grid .infusion-cost-total > * {
   padding: .8rem .75rem;
-  background: #e7f5f1;
+  background: var(--tint);
   font-weight: 700;
-  color: #064d4b;
+  color: var(--ink);
 }
 
 .if-file-count {
@@ -1952,7 +1950,7 @@ dialog::backdrop {
 
 .if-doc-state.is-complete {
   color: #116348;
-  background: #e3f4eb;
+  background: var(--tint);
 }
 
 .if-doc-state.is-incomplete {
@@ -2043,10 +2041,10 @@ dialog::backdrop {
   flex: 0 0 25px;
   width: 25px;
   height: 26px;
-  border: 1px solid #cee1dc;
+  border: 1px solid var(--line);
   border-radius: 7px;
-  background: #f9fcfa;
-  color: #456b65;
+  background: var(--paper);
+  color: var(--muted);
   padding: 0;
 }
 
@@ -2057,9 +2055,9 @@ dialog::backdrop {
 }
 
 .register-funnel:hover,.register-funnel[aria-expanded=true] {
-  background: #e0f2ec;
+  background: var(--surface-selected);
   color: #00665e;
-  border-color: #95c4b9;
+  border-color: #b8c1cd;
 }
 
 .register-funnel.is-filtered {
@@ -2137,9 +2135,9 @@ dialog::backdrop {
   overflow: auto;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid #c8dcda;
+  border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow: 0 10px 34px #123d4526, 0 2px 7px #123d4510;
+  box-shadow: 0 10px 34px #1118271a, 0 2px 7px #1118270a;
   font-size: 14px;
   line-height: 1.35;
   text-align: left;
@@ -2181,7 +2179,7 @@ dialog::backdrop {
   min-height: 34px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #f8faf9;
+  background: var(--surface-muted);
   color: var(--muted);
 }
 
@@ -2248,7 +2246,7 @@ dialog::backdrop {
 }
 
 .reg-filter-option:hover,.reg-filter-option:focus-within {
-  background: #f0f8f6;
+  background: var(--surface-muted);
 }
 
 .reg-filter-option span {
@@ -2313,7 +2311,7 @@ dialog::backdrop {
   gap: 3px;
   border-radius: 24px;
   padding: 4px;
-  background: #eaf2f0;
+  background: var(--tint);
 }
 
 .commission-switch button {
@@ -2330,7 +2328,7 @@ dialog::backdrop {
 .commission-switch button[aria-pressed="true"] {
   background: white;
   color: var(--teal);
-  box-shadow: 0 1px 5px #163a4424;
+  box-shadow: 0 1px 5px #11182714;
 }
 
 .commission-table {
@@ -2388,7 +2386,7 @@ dialog::backdrop {
 }
 
 .binder-module {
-  --binder-line: #cbded9;
+  --binder-line: var(--line);
   margin-block: 4px 22px;
   min-width: 0;
 }
@@ -2417,11 +2415,11 @@ dialog::backdrop {
   height: 7px;
   border: 1px solid var(--binder-line);
   border-radius: 8px 8px 0 0;
-  background: #d8eee8;
+  background: var(--surface-muted);
 }
 
 .binder-tab {
-  --tab-stock: #dcefe9;
+  --tab-stock: var(--tint);
   position: relative;
   z-index: 1;
   isolation: isolate;
@@ -2433,7 +2431,7 @@ dialog::backdrop {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #35645c;
+  color: var(--muted);
   font-weight: 610;
   font-size: 1rem;
   letter-spacing: -.012em;
@@ -2464,7 +2462,7 @@ dialog::backdrop {
 }
 
 .binder-tab:hover {
-  --tab-stock: #cce8df ;
+  --tab-stock: var(--surface-selected) ;
 }
 
 .binder-tab[aria-selected="true"] {
@@ -2539,7 +2537,7 @@ dialog::backdrop {
   overflow: auto;
   max-height: 65vh;
   scrollbar-width: thin;
-  scrollbar-color: #bdcec9 #f4f9f7;
+  scrollbar-color: #c5cbd3 var(--surface-muted);
 }
 
 .binder-scroll:focus-visible {
@@ -2571,11 +2569,11 @@ dialog::backdrop {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  border-block: 1px solid #dbe7e2;
-  background: #edf5f2;
+  border-block: 1px solid var(--line);
+  background: var(--surface-muted);
   font-size: 12px;
   font-weight: 650;
-  color: #35554e;
+  color: var(--muted);
   letter-spacing: 0;
 }
 
@@ -2595,12 +2593,12 @@ dialog::backdrop {
 
 .binder-grid tbody td {
   border-block-start: 0;
-  border-block-end: 1px solid #e4ede9;
+  border-block-end: 1px solid var(--line);
   font-size: 13px;
 }
 
 .binder-grid tbody tr:hover td {
-  background: #f5faf8;
+  background: var(--surface-hover);
 }
 
 .binder-grid tbody tr:last-child td {
@@ -2684,10 +2682,10 @@ dialog::backdrop {
   gap: 5px;
   min-height: 29px;
   padding: 4px 11px;
-  border: 1px solid #d2e4de;
+  border: 1px solid var(--line);
   border-radius: 15px;
   color: #086b62;
-  background: #f1f8f5;
+  background: var(--surface-muted);
   font-size: 12px;
   font-weight: 620;
 }
@@ -2744,9 +2742,51 @@ dialog::backdrop {
 }
 
 /* Klini authenticated module shell. */
+.binder-lists-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 20px 14px}
+.binder-lists-heading h2{margin:0;font-size:19px;line-height:1.35}
+.binder-lists-heading p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.binder-list-create{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:10px 15px;background:var(--teal);color:white;font-size:12px;font-weight:650;white-space:nowrap}
+.binder-list-create svg{width:15px;height:15px}
+.binder-lists-search{display:flex;gap:10px;padding:0 20px 16px}
+.binder-lists-search .search{flex:1;border-radius:6px;min-width:0}
+.binder-lists-search .search input{width:100%;min-width:0;font-size:13px}
+.binder-lists-search .select{flex:0 0 185px;border-radius:6px}
+.binder-lists-search .select select{width:100%;font-size:13px}
+.binder-lists-scroll{margin:0 20px 16px;border:1px solid var(--line);border-radius:8px;overflow:auto;min-height:clamp(320px,calc(100dvh - 540px),680px);max-height:65vh;background:white}
+.binder-grid.binder-lists-grid{min-width:1320px;width:100%;table-layout:auto}
+.binder-grid.binder-lists-grid thead th{font-size:10px;text-transform:uppercase;letter-spacing:.02em;background:var(--surface-muted);padding:9px 10px;font-weight:600}
+.binder-lists-grid th:nth-child(6){min-width:200px}
+.binder-lists-grid .binder-th{gap:10px}
+.binder-lists-grid .register-funnel{width:20px;height:20px;border-radius:3px;background:white}
+.binder-lists-grid .register-funnel svg{width:12px;height:12px}
+.binder-grid.binder-lists-grid tbody td{padding:10px;font-size:12px;line-height:1.45}
+.binder-lists-grid td.binder-list-name{min-width:175px}
+.binder-list-name strong{font-weight:600}
+.binder-list-inactive{display:block;color:var(--muted);margin-top:3px;font-size:11px}
+.binder-list-badge{display:inline-block;border:1px solid #dadcf2;background:#f2f2fc;color:#414578;border-radius:3px;padding:3px 7px;white-space:nowrap;font-size:11px}
+.binder-list-badge.is-type{background:#eaf0fc;border-color:#dce7fb;color:#2b508c}
+.binder-list-badge.is-nutrition{background:#f1f5f2;border-color:#d8e2dc;color:#355c49}
+.binder-list-action{text-align:center;white-space:nowrap}
+.binder-list-button{display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:6px 12px;border:1px solid #343d78;border-radius:18px;background:#343d78;color:white;font-size:11px;font-weight:650;white-space:nowrap}
+.binder-list-button.is-light{background:var(--tint);border-color:var(--tint);color:var(--ink)}
+.binder-list-button:hover:not(:disabled){filter:brightness(.94)}
+.binder-list-back{margin:17px 20px 0;border:0;background:transparent;color:var(--muted);padding:0;font-size:13px}
+.binder-list-back:hover{color:var(--ink);text-decoration:underline}
+#binder-list-dialog{width:min(680px,calc(100vw - 28px))}
+#binder-list-dialog .field.full{grid-column:1/-1}
+#binder-list-dialog textarea{resize:vertical;min-height:88px}
+#binder-list-dialog small{color:var(--muted);font-size:12px;font-weight:400}
+.binder-assigned-hospitals{margin:0;padding-left:20px;line-height:1.8}
+@media(max-width:700px){
+  .binder-lists-heading{align-items:flex-start;flex-direction:column;padding:18px 14px 14px}
+  .binder-lists-search{padding:0 14px 14px;flex-wrap:wrap}
+  .binder-lists-search .search{flex-basis:100%}
+  .binder-lists-search .select{flex:1}
+  .binder-lists-scroll{margin-inline:14px}
+}
+
 .oncology-session{display:flex;align-items:center;gap:14px;font-size:12px;flex-wrap:wrap}
 .oncology-session a{color:inherit;text-decoration:none}
 .oncology-session form{margin:0}.oncology-session button{padding:7px 12px;border:1px solid #c7d9df;border-radius:6px;background:white;cursor:pointer}
-.oncology-demo-note{max-width:1400px;margin:14px auto 0;padding:10px 24px;background:#edf7f5;color:#235c62;font-size:12px;border-radius:8px}
 button:disabled{opacity:.5;cursor:not-allowed}
-@media(max-width:900px){.top-in{flex-wrap:wrap;gap:12px}.oncology-session{width:100%;justify-content:flex-end}.oncology-demo-note{margin:10px 16px 0}}
+@media(max-width:900px){.top-in{flex-wrap:wrap;gap:12px}.oncology-session{width:100%;justify-content:flex-end}}

@@ -21,8 +21,5 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input type="search" data-service-row-search placeholder="{{ $searchPlaceholder }}">
     </label>
-    <button type="button" class="institution-catalog-primary-action" data-service-create-open>
-      <span aria-hidden="true">+</span> Nuevo servicio
-    </button>
   </div>
 </div>

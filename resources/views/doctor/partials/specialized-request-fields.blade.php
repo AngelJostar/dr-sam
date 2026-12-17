@@ -70,9 +70,7 @@
   </fieldset>
 @elseif($requestType === 'npt')
   @php
-    $nptProducts = [
-      'amino_acids_standard_10'=>'Aminoácidos estándar al 10% g/kg','amino_acids_pediatric_10'=>'Aminoácidos pediátricos al 10% g/kg','amino_acids_branched_8'=>'Aminoácidos al 8% de cadena ramificada g/kg','amino_acids_nephropathy_5_4'=>'Aminoácidos para nefropatías 5.4% g/kg','glucose_50'=>'Solución glucosada al 50% g/kg','lipids_20'=>'Lípidos de cadena media y larga al 20% g/kg','omega3_lipids_20'=>'Lípidos con Omega 3 al 20% g/kg','sodium_chloride_17_7'=>'Cloruro de sodio 17.7% mEq/kg','potassium_acetate_2'=>'Acetato de potasio 2 mEq/ml','sodium_acetate_4'=>'Acetato de sodio 4 mEq/ml','potassium_phosphate_2'=>'Fosfato de potasio 2 mEq/ml','magnesium_sulfate_0_81'=>'Sulfato de magnesio 0.81 mEq/ml','calcium_gluconate_0_465'=>'Gluconato de calcio 0.465 mEq/ml','potassium_chloride_4'=>'Cloruro de potasio 4 mEq/ml','fish_oil_10'=>'Emulsión de aceite de pescado al 10%','folinic_acid_12_5'=>'Ácido folínico 12.5 mg/ml','albumin_25'=>'Albúmina 25%','vitamin_c_100'=>'Vitamina C 100 mg/ml','glutamine_20'=>'Glutamina 20%','vitamin_k_10'=>'Vitamina K 10 mg/ml','chromium_4'=>'Cromo 4 mcg/ml','zinc_1'=>'Zinc 1 mg/ml','heparin_1000'=>'Heparina 1000 UI/ml','l_cysteine_50'=>'L-Cisteína 50 mg/ml','l_carnitine_200'=>'L-Carnitina 200 mg/ml','insulin_100'=>'Insulina 100 UI/ml','multivitamin'=>'Multivitamínico ml','pediatric_multivitamin'=>'Multivitamínico pediátrico ml','trace_elements'=>'Oligoelementos ml',
-    ];
+    $nptProducts = config('npt_products');
     $classifyNptItem = static function (array $item): ?string {
       $category = str(data_get($item, 'category', ''))->lower()->ascii()->toString();
       $text = str(data_get($item, 'generic_name', '').' '.data_get($item, 'commercial_name', '').' '.data_get($item, 'product_code', ''))->lower()->ascii()->toString();

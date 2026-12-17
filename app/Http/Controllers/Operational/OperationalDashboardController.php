@@ -821,6 +821,12 @@ class OperationalDashboardController extends Controller
 
         DB::transaction(function () use ($data, $providerRequest, $request): void {
             $payload = $providerRequest->payload ?? [];
+            if (($payload['source'] ?? null) === 'pediatric_icu') {
+                $providerRequest = ProviderRequest::whereKey($providerRequest->id)->lockForUpdate()->firstOrFail();
+                $payload = $providerRequest->payload;
+                abort_if(in_array($providerRequest->status, ['delivered', 'completed', 'cancelled', 'rejected'], true)
+                    || ($payload['adjustment_hold'] ?? false), 422, 'La solicitud está cerrada o retenida por un ajuste.');
+            }
             $authorizations = MixtureAuthorizationPolicy::normalize($payload['authorizations'] ?? [], $providerRequest->request_type);
             $previousStatus = MixtureAuthorizationPolicy::status($authorizations, $data['authorization'], $providerRequest->request_type);
             $authorizations[$data['authorization']] = $data['status'];

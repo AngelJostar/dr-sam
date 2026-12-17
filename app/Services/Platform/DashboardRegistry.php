@@ -5,6 +5,8 @@ namespace App\Services\Platform;
 use App\Enums\UserRole;
 use App\Models\PlatformModule;
 use App\Models\User;
+use App\Services\Oncology\OncologyAccessService;
+use App\Services\PediatricIcu\PediatricIcuAccessService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +15,10 @@ class DashboardRegistry
     public function modulesFor(User $user): Collection
     {
         $role = UserRole::tryFrom($user->role);
+        $accessServices = [
+            'oncology' => OncologyAccessService::class,
+            'pediatric_icu' => PediatricIcuAccessService::class,
+        ];
         $moduleRows = PlatformModule::query()
             ->get()
             ->keyBy('key');
@@ -29,7 +35,8 @@ class DashboardRegistry
                     ? route($module['route'])
                     : '#',
             ])
-            ->filter(fn (array $module) => $module['key'] !== 'oncology' || app(\App\Services\Oncology\OncologyAccessService::class)->canAccess($user));
+            ->filter(fn (array $module) => ! isset($accessServices[$module['key']])
+                || app($accessServices[$module['key']])->canAccess($user));
 
         // Passwordless review only changes how demo users authenticate. It must
         // never broaden the modules that an authenticated role can access.
@@ -38,14 +45,14 @@ class DashboardRegistry
         }
 
         if ($user->isMedicineDistributor()) {
-            $modules = $modules->whereIn('key', ['provider_medicines', 'oncology'])
+            $modules = $modules->whereIn('key', ['provider_medicines', ...array_keys($accessServices)])
                 ->map(fn (array $module) => array_replace($module, [
-                    'url' => $module['key'] === 'oncology' ? $module['url'] : route('provider.pharmacy.products'),
+                    'url' => $module['key'] === 'provider_medicines' ? route('provider.pharmacy.products') : $module['url'],
                 ]));
         }
 
         return $modules
-            ->filter(fn (array $module) => $module['key'] === 'oncology' || in_array($user->role, $module['roles'], true))
+            ->filter(fn (array $module) => isset($accessServices[$module['key']]) || in_array($user->role, $module['roles'], true))
             ->values();
     }
 

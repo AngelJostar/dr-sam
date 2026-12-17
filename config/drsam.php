@@ -28,6 +28,12 @@ return [
             'route' => 'oncology.dashboard',
             'roles' => ['superadmin'],
         ],
+        'pediatric_icu' => [
+            'label' => 'UCI Pediátrica',
+            'target' => 'pediatric-icu.dashboard',
+            'route' => 'pediatric-icu.dashboard',
+            'roles' => ['superadmin'],
+        ],
         'superadmin' => [
             'label' => 'Modulo superadministrador',
             'target' => 'superadmin.dashboard',

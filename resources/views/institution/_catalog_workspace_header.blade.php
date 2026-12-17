@@ -1,198 +1,122 @@
 @php
-  $carouselItems = $institutionCatalogUi['carousel'] ?? [];
-  $filterItems = $institutionCatalogUi['filters'] ?? [];
-  $filterCounts = $institutionCatalogUi['counts'] ?? [];
-  $sectionKey = $institutionCatalogUi['key'] ?? $activeSection;
+  $sectionKey = $institutionCatalogUi['key'];
+  $isUnits = $sectionKey === 'units';
+  $filterCounts = $institutionCatalogUi['counts'];
+  $total = $institutionCatalogUi['count'];
+  $unitIcons = [
+    'all' => 'M2 22h20M4 22V9h5m7 13V3H9v19m7-15h4v15M12 7h1m-1 4h1m-1 4h1M7 13v1m0 3v1',
+    'active' => 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12l3 3 6-6',
+    'maintenance' => 'M21 5.5a6 6 0 0 1-7.7 7.8L6 20.6a2.2 2.2 0 0 1-3.1-3.1l7.3-7.3A6 6 0 0 1 18 2.5L14 6.4l3 3Z',
+    'inactive' => 'M8 5v14M16 5v14',
+  ];
 @endphp
 
-<div class="institution-catalog-workspace-header"
+<div class="institution-catalog-header"
      data-institution-catalog-shell="{{ $sectionKey }}"
-     data-institution-carousel-mode="{{ $institutionCatalogUi['carousel_mode'] ?? 'shared' }}"
      data-institution-catalog-singular="{{ $institutionCatalogUi['singular'] }}"
      data-institution-catalog-plural="{{ $institutionCatalogUi['plural'] }}">
-  <section class="institution-service-carousel-card institution-catalog-carousel-card" data-carousel-style="compact">
-    <button type="button"
-            class="institution-service-carousel-arrow"
-            data-institution-carousel-prev
-            aria-label="Filtro anterior">&lsaquo;</button>
+  @include('institution._heading', [
+    'heading' => $institutionCatalogUi['title'],
+    'description' => $institutionCatalogUi['description'],
+  ])
 
-    <div class="institution-service-carousel institution-catalog-carousel"
-         data-institution-carousel
-         role="group"
-         aria-label="Filtros de {{ strtolower($institutionCatalogUi['title']) }}">
-      @foreach ($carouselItems as $filterValue => [$label, $icon])
-        <button type="button"
-                @class(['institution-service-carousel-button', 'is-active' => $filterValue === 'all'])
-                data-institution-carousel-filter="{{ $filterValue }}"
-                aria-pressed="{{ $filterValue === 'all' ? 'true' : 'false' }}">
-          <span class="institution-service-carousel-icon" aria-hidden="true">
-            @switch($icon)
-              @case('catalog')
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                @break
-              @case('maintenance')
-                <svg viewBox="0 0 24 24"><path d="m14.7 6.3 3-3a4 4 0 0 1-5 5l-7 7a2 2 0 0 0 2.8 2.8l7-7a4 4 0 0 1 5-5l-3 3"/><path d="m3 21 5-5"/></svg>
-                @break
-              @case('inactive')
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6 18.4 18.4"/></svg>
-                @break
-              @default
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
-            @endswitch
+  <div @class(['institution-unit-cards' => $isUnits, 'institution-pills' => ! $isUnits])
+       role="group" aria-label="Filtrar por estatus">
+    @foreach ($institutionCatalogUi['filters'] as $value => $label)
+      <button type="button" data-institution-toolbar-filter="{{ $value }}"
+              aria-pressed="{{ $value === 'all' ? 'true' : 'false' }}">
+        <span>{{ $label }}</span>
+        @if ($isUnits)
+          <b>{{ $value === 'all' ? $total : $filterCounts[$value] }}</b>
+          <span class="institution-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="{{ $unitIcons[$value] }}"/></svg>
           </span>
-          <strong>{{ $label }}</strong>
-        </button>
+        @elseif (isset($filterCounts[$value]))
+          <b>{{ $filterCounts[$value] }}</b>
+        @endif
+      </button>
+    @endforeach
+  </div>
+
+  @if ($isUnits)
+    <div class="institution-pills institution-unit-types" role="group" aria-label="Filtrar por nivel o tipo de unidad">
+      @foreach ($institutionCatalogUi['groups'] as $value => $label)
+        <button type="button" data-institution-carousel-filter="{{ $value }}"
+                aria-pressed="{{ $value === 'all' ? 'true' : 'false' }}">{{ $label }}</button>
       @endforeach
     </div>
+  @endif
 
-    <button type="button"
-            class="institution-service-carousel-arrow"
-            data-institution-carousel-next
-            aria-label="Filtro siguiente">&rsaquo;</button>
-  </section>
-
-  <section class="institution-catalog-summary-card">
-    <div class="institution-catalog-summary-copy">
-      <h1>{{ $institutionCatalogUi['title'] }}</h1>
-      <p>{{ $institutionCatalogUi['description'] }}</p>
-      <div class="institution-catalog-summary-meta">
-        <span class="institution-native-status">Activo</span>
-        <span data-institution-visible-summary>{{ $institutionCatalogUi['count'] }} {{ $institutionCatalogUi['count'] === 1 ? $institutionCatalogUi['singular'] : $institutionCatalogUi['plural'] }}</span>
-      </div>
-    </div>
-  </section>
-
-  <div class="institution-catalog-toolbar">
-    <div class="institution-catalog-filter-buttons" role="group" aria-label="Filtrar {{ strtolower($institutionCatalogUi['title']) }}">
-      @foreach ($filterItems as $filterValue => $label)
-        <button type="button"
-                @class(['is-active' => $filterValue === 'all'])
-                data-institution-toolbar-filter="{{ $filterValue }}"
-                aria-pressed="{{ $filterValue === 'all' ? 'true' : 'false' }}">
-          <span>{{ $label }}</span>
-          @if (array_key_exists($filterValue, $filterCounts))
-            <b>{{ $filterCounts[$filterValue] }}</b>
-          @endif
-        </button>
-      @endforeach
-    </div>
-
-    <div class="institution-catalog-toolbar-actions">
-      <label class="institution-catalog-search">
-        <span class="sr-only">Buscar en {{ strtolower($institutionCatalogUi['title']) }}</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <input type="search"
-               data-institution-catalog-search
-               placeholder="{{ $institutionCatalogUi['search'] }}">
+  <div class="institution-list-heading">
+    @if ($isUnits)
+      <h2>Unidades registradas</h2>
+    @endif
+    <span @class(['sr-only' => $isUnits]) data-institution-visible-summary aria-live="polite" aria-atomic="true">
+      {{ $total }} {{ $total === 1 ? $institutionCatalogUi['singular'] : $institutionCatalogUi['plural'] }}
+    </span>
+    @if ($sectionKey === 'subunits')
+      <label class="institution-unit-selector">
+        <span class="sr-only">Unidad</span>
+        <select data-subunit-unit-filter>
+          <option value="all">Todas las unidades</option>
+          @foreach ($subunitUnitOptions as $unit)
+            <option value="{{ $subunitUnitKey($unit) }}">
+              {{ $unit->name }}{{ $unit->clues ? ' - '.$unit->clues : '' }}
+            </option>
+          @endforeach
+        </select>
       </label>
-
-      @switch($institutionCatalogUi['action'] ?? null)
-        @case('create-unit')
-          <a class="institution-catalog-primary-action" href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'create-unit']) }}">
-            <span aria-hidden="true">+</span> Nueva unidad
-          </a>
-          @break
-        @case('create-subunit')
-          <button type="button" class="institution-catalog-primary-action" data-create-subunit>
-            <span aria-hidden="true">+</span> Nueva subunidad
-          </button>
-          @break
-        @case('create-medication')
-          <button type="button" class="institution-catalog-primary-action" data-show-medication-form>
-            <span aria-hidden="true">+</span> Nuevo medicamento
-          </button>
-          @break
-        @case('create-specialty')
-          <button type="button" class="institution-catalog-primary-action" data-show-specialty-form>
-            <span aria-hidden="true">+</span> Nueva especialidad
-          </button>
-          @break
-      @endswitch
-    </div>
+    @endif
+    <label class="institution-catalog-search">
+      <span class="sr-only">{{ $institutionCatalogUi['search'] }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m20 20-4.5-4.5"/></svg>
+      <input type="search" data-institution-catalog-search placeholder="{{ $institutionCatalogUi['search'] }}">
+    </label>
   </div>
 </div>
 
-<script>
-  (() => {
-    const initialize = () => {
-      const root = document.querySelector('[data-institution-catalog-shell="{{ $sectionKey }}"]');
-      if (! root) return;
-
-      const normalize = (value) => (value ?? '')
-        .toLocaleLowerCase('es')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      const carousel = root.querySelector('[data-institution-carousel]');
-      const carouselButtons = [...root.querySelectorAll('[data-institution-carousel-filter]')];
-      const toolbarButtons = [...root.querySelectorAll('[data-institution-toolbar-filter]')];
+@push('scripts')
+  <script>
+    (() => {
+      const root = document.querySelector('[data-institution-catalog-shell]');
+      const section = root.dataset.institutionCatalogShell;
+      const rows = [...document.querySelectorAll(`[data-institution-catalog-row="${section}"]`)];
       const search = root.querySelector('[data-institution-catalog-search]');
       const summary = root.querySelector('[data-institution-visible-summary]');
-      const carouselUsesGroups = root.dataset.institutionCarouselMode === 'groups';
-      let activeCarouselFilter = 'all';
-      let activeToolbarFilter = 'all';
-
-      const rows = () => [...document.querySelectorAll('[data-institution-catalog-row="{{ $sectionKey }}"]')];
-      const setActiveButtons = () => {
-        carouselButtons.forEach((button) => {
-          const active = button.dataset.institutionCarouselFilter === activeCarouselFilter;
-          button.classList.toggle('is-active', active);
-          button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        toolbarButtons.forEach((button) => {
-          const active = button.dataset.institutionToolbarFilter === activeToolbarFilter;
-          button.classList.toggle('is-active', active);
-          button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-      };
+      const empty = document.querySelector('[data-unit-empty]');
+      const normalize = value => value.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const applyFilters = () => {
-        const term = normalize(search?.value);
+        const term = normalize(search.value);
+        const status = root.querySelector('[data-institution-toolbar-filter][aria-pressed="true"]').dataset.institutionToolbarFilter;
+        const group = root.querySelector('[data-institution-carousel-filter][aria-pressed="true"]')?.dataset.institutionCarouselFilter ?? 'all';
         let visible = 0;
-
-        rows().forEach((row) => {
-          const status = row.dataset.institutionCatalogStatus ?? 'active';
-          const groups = (row.dataset.institutionCatalogGroups ?? '').split(/\s+/).filter(Boolean);
-          const searchValue = normalize(row.dataset.institutionCatalogSearch || row.textContent);
-          const carouselMatches = activeCarouselFilter === 'all'
-            || (carouselUsesGroups ? groups.includes(activeCarouselFilter) : status === activeCarouselFilter);
-          const statusMatches = activeToolbarFilter === 'all' || status === activeToolbarFilter;
-          const localMatches = row.dataset.institutionLocalMatch !== 'false';
-          const matches = carouselMatches && statusMatches && localMatches && (! term || searchValue.includes(term));
-          row.hidden = ! matches;
-          if (matches) visible += 1;
+        rows.forEach(row => {
+          const data = row.dataset;
+          row.hidden = data.institutionLocalMatch === 'false'
+            || (status !== 'all' && status !== data.institutionCatalogStatus)
+            || (group !== 'all' && ! (data.institutionCatalogGroups ?? '').split(' ').includes(group))
+            || (term !== '' && ! normalize(data.institutionCatalogSearch || row.textContent).includes(term));
+          if (!row.hidden && !row.classList.contains('drsam-table-filter-hidden')) visible++;
         });
-
-        if (summary) {
-          const label = visible === 1 ? root.dataset.institutionCatalogSingular : root.dataset.institutionCatalogPlural;
-          summary.textContent = `${visible} ${label}`;
-        }
-        document.dispatchEvent(new CustomEvent('institution:catalog-applied', { detail: { section: '{{ $sectionKey }}', visible } }));
-      };
-      const selectCarouselFilter = (value) => {
-        activeCarouselFilter = value;
-        if (! carouselUsesGroups) activeToolbarFilter = value;
-        setActiveButtons();
-        applyFilters();
-      };
-      const selectToolbarFilter = (value) => {
-        activeToolbarFilter = value;
-        if (! carouselUsesGroups) activeCarouselFilter = value;
-        setActiveButtons();
-        applyFilters();
+        const label = visible === 1 ? root.dataset.institutionCatalogSingular : root.dataset.institutionCatalogPlural;
+        summary.textContent = `${visible} ${label}`;
+        if (empty) empty.hidden = visible > 0;
+        document.dispatchEvent(new CustomEvent('institution:catalog-applied', { detail: { section, visible } }));
       };
 
-      carouselButtons.forEach((button) => button.addEventListener('click', () => selectCarouselFilter(button.dataset.institutionCarouselFilter)));
-      toolbarButtons.forEach((button) => button.addEventListener('click', () => selectToolbarFilter(button.dataset.institutionToolbarFilter)));
-      search?.addEventListener('input', applyFilters);
+      root.querySelectorAll('[role="group"]').forEach(group => {
+        const buttons = group.querySelectorAll('button');
+        buttons.forEach(button => button.addEventListener('click', () => {
+          buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+          applyFilters();
+        }));
+      });
+      search.addEventListener('input', applyFilters);
       document.addEventListener('institution:catalog-local-filter', applyFilters);
-      root.querySelector('[data-institution-carousel-prev]')?.addEventListener('click', () => carousel?.scrollBy({ left: -320, behavior: 'smooth' }));
-      root.querySelector('[data-institution-carousel-next]')?.addEventListener('click', () => carousel?.scrollBy({ left: 320, behavior: 'smooth' }));
+      document.addEventListener('drsam:filtered', event => {
+        if (rows.length && event.target.contains(rows[0])) applyFilters();
+      });
       applyFilters();
-    };
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initialize, { once: true });
-    } else {
-      initialize();
-    }
-  })();
-</script>
+    })();
+  </script>
+@endpush

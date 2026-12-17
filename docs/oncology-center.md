@@ -20,6 +20,16 @@ Migración: `2026_12_10_120000_create_oncology_module_tables.php`. Crea únicame
 
 ## Verificación
 
+### Listas de precios (11 de diciembre de 2026)
+
+La pestaña Listas de precios presenta una tabla de listas con búsqueda, filtros por columna y estado, categoría, tipo, central, almacén, instituciones, hospitales y fecha de creación. Conserva los identificadores y precios de Lista general y Convenio · Aseguradora Nube. «Ver» abre los productos y precios de cada lista; el regreso conserva los filtros del resumen.
+
+Crear y editar listas, editar asignaciones y consultar hospitales abren ventanas emergentes. Las listas se guardan en `oncology_records` con la clave `klini.oncologia.lista.v1.{id}` y la misma autorización y control de versiones del módulo. Las nuevas listas comienzan sin precios copiados. La fecha de creación la asigna el servidor y no cambia al editar. Las listas importadas no tenían fecha ni asignaciones registradas; esos campos aparecen como «Sin registrar» o «Sin asignar».
+
+Las asignaciones contienen los nombres capturados en este módulo, uno por renglón; no modifican contratos, permisos ni los catálogos maestros de instituciones u hospitales. Los usuarios de Consulta pueden ver las listas, hospitales y precios. Los de Operación y el superadministrador pueden guardar cambios.
+
+Validación de esta actualización: 9 pruebas PHP (112 aserciones) y 7 pruebas JavaScript aprobadas. Revisión visual de la tabla y del formulario de creación en Edge. La propuesta gráfica adicional se generó con Runway; el diseño funcional está implementado en los estilos y JavaScript del portal. No se ejecutó de nuevo la suite completa por tratarse de una ampliación aislada del módulo.
+
 `php artisan test --filter=OncologyModuleTest` verifica navegación, permisos, revocación, cuenta/módulo inactivos, persistencia compartida, concurrencia y validaciones. `node --test tests/Frontend/OncologyStorage.test.mjs` verifica confirmación y errores de guardado del cliente.
 
 Resultado de integración (10 de diciembre de 2026): migración aplicada y cachés de Laravel limpiadas. Pasaron 19 pruebas PHP de Centro oncológico, accesos de demostración y rutas nativas (228 aserciones), además de 4 pruebas JavaScript. La suite completa detectó una incompatibilidad de consulta de Administración General que fue corregida y verificada en esa ejecución enfocada. Quedan tres fallas fuera del módulo: aprobación de borradores en `DoctorOfficeTest`, pantalla esperada del portal y consulta de agenda en `DoctorPortalTest`. La suite completa no se considera aprobada. La revisión visual en Edge quedó pendiente por falta de disponibilidad del navegador para automatización.

@@ -38,13 +38,15 @@ class OncologyModuleTest extends TestCase
             $this->get(route('superadmin.oncology.access'))->assertForbidden();
             $this->assertFalse(app(DashboardRegistry::class)->modulesFor($user)->contains('key', 'oncology'));
         }
-        $this->actingAs($this->user('admin'))->get(route('oncology.dashboard'))->assertOk()->assertSee('Acceso de consulta.');
+        $this->actingAs($this->user('admin'))->get(route('oncology.dashboard'))->assertOk()->assertSee('"canEdit":false', false);
         $this->postJson(route('oncology.records.store'), $this->payload())->assertForbidden();
         $this->get(route('superadmin.oncology.access'))->assertForbidden();
         $admin = $this->user('superadmin');
         $this->actingAs($admin)->get(route('superadmin.dashboard'))->assertOk()->assertSee('Centro oncológico')->assertSee(route('oncology.dashboard'));
         $this->assertDatabaseHas('platform_modules', ['key' => 'oncology', 'enabled' => true]);
-        $page = $this->get(route('oncology.dashboard'))->assertOk()->assertSee('oncology-context')->assertSee('Demostración')
+        $page = $this->get(route('oncology.dashboard'))->assertOk()->assertSee('oncology-context')->assertSee('Datos de demostración')
+            ->assertDontSee('oncology-demo-note')->assertDontSee('Tus cambios se guardan en Klini')
+            ->assertSee('id="oncology-message"', false)->assertSee('Cerrar aviso')
             ->assertSee('Administrar accesos')->assertDontSee('demo-andrea')->assertDontSee('<iframe', false)
             ->assertHeader('Cache-Control');
         $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
@@ -58,7 +60,7 @@ class OncologyModuleTest extends TestCase
         $this->assertDatabaseHas('oncology_accesses', ['user_id' => $user->id, 'profile' => 'read', 'active' => true]);
         $this->assertDatabaseHas('audit_logs', ['event' => 'oncology.access.updated']);
         $this->get(route('superadmin.oncology.access'))->assertOk()->assertSee($user->username);
-        $this->actingAs($user)->get(route('oncology.dashboard'))->assertOk()->assertSee('Acceso de consulta.')->assertDontSee('Administrar accesos');
+        $this->actingAs($user)->get(route('oncology.dashboard'))->assertOk()->assertSee('"canEdit":false', false)->assertDontSee('Administrar accesos');
         $this->assertTrue(app(DashboardRegistry::class)->modulesFor($user)->contains('key', 'oncology'));
         $this->postJson(route('oncology.records.store'), $this->payload())->assertForbidden();
         $this->post(route('superadmin.oncology.access.store'), ['user_id' => $user->id, 'profile' => 'operator', 'active' => true])->assertForbidden();
@@ -114,6 +116,61 @@ class OncologyModuleTest extends TestCase
         $this->postJson(route('oncology.records.store'), $this->payload(['key' => 'klini.centro-oncologico.catalogo.producto.v1.cat-001', 'value' => ['id' => 'cat-002', 'product' => 'Prueba', 'active' => true]]))->assertUnprocessable();
         $this->assertDatabaseCount('oncology_records', 0);
         $this->assertDatabaseCount('oncology_accesses', 0);
+    }
+
+    public function test_price_lists_and_assignments_persist_with_a_server_owned_creation_date(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $key = OncologyRecordValidator::PRICE_LIST_PREFIX.'lista-nueva';
+        $value = ['id' => 'lista-nueva', 'name' => 'Convenio hospital', 'category' => 'Oncológicos',
+            'type' => 'Convenio', 'active' => true, 'central' => 'CDMX', 'warehouse' => 'Almacén central',
+            'institutions' => ['Institución de prueba'], 'hospitals' => ['Hospital de prueba'], 'createdAt' => '2001-01-01'];
+        $this->postJson(route('oncology.records.store'), ['key' => $key, 'version' => 0, 'value' => $value])
+            ->assertOk()->assertJsonPath('version', 1)->assertJsonPath('value.createdAt', now()->toDateString());
+        $date = OncologyRecord::where('key', $key)->firstOrFail()->value['createdAt'];
+        $value['name'] = 'Convenio actualizado';
+        $value['active'] = false;
+        $value['hospitals'] = ['Hospital uno', 'Hospital dos'];
+        $value['createdAt'] = '2099-12-31';
+        $this->postJson(route('oncology.records.store'), ['key' => $key, 'version' => 1, 'value' => $value])
+            ->assertOk()->assertJsonPath('value.createdAt', $date)->assertJsonPath('value.hospitals.1', 'Hospital dos');
+        $this->postJson(route('oncology.records.store'), ['key' => $key, 'version' => 1, 'value' => $value])->assertStatus(409);
+        $reader = $this->user();
+        $this->grant($reader);
+        $this->actingAs($reader)->get(route('oncology.dashboard'))->assertOk()->assertSee('Convenio actualizado')->assertSee('Hospital dos');
+        $this->postJson(route('oncology.records.store'), ['key' => $key, 'version' => 2, 'value' => $value])->assertForbidden();
+        $this->assertSame(2, OncologyRecord::where('key', $key)->firstOrFail()->version);
+    }
+
+    public function test_prices_remain_independent_between_existing_and_new_lists(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $this->postJson(route('oncology.records.store'), $this->payload(['key' => 'klini.oncologia.precio.v1.no-existe.cat-001']))->assertUnprocessable();
+        $value = ['id' => 'general', 'name' => 'Lista general actualizada', 'category' => 'Mixta',
+            'type' => 'Principal', 'active' => true, 'institutions' => [], 'hospitals' => []];
+        $this->postJson(route('oncology.records.store'), ['key' => OncologyRecordValidator::PRICE_LIST_PREFIX.'general', 'version' => 0, 'value' => $value])
+            ->assertOk()->assertJsonPath('value.createdAt', null);
+        $value['id'] = 'lista-prueba';
+        $this->postJson(route('oncology.records.store'), ['key' => OncologyRecordValidator::PRICE_LIST_PREFIX.'lista-prueba', 'version' => 0, 'value' => $value])->assertOk();
+        foreach (['general' => 48000, 'nube' => 45500, 'lista-prueba' => 51000] as $list => $cents) {
+            $key = 'klini.oncologia.precio.v1.'.$list.'.cat-001';
+            $this->postJson(route('oncology.records.store'), $this->payload(['key' => $key, 'value' => ['cents' => $cents, 'validFrom' => '2026-12-11']]))->assertOk();
+            $this->assertSame($cents, OncologyRecord::where('key', $key)->firstOrFail()->value['cents']);
+        }
+    }
+
+    public function test_price_list_validation_rejects_mismatched_ids_unknown_types_and_invalid_assignments(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $value = ['id' => 'prueba', 'name' => 'Lista prueba', 'category' => 'Oncológicos',
+            'type' => 'Principal', 'active' => true, 'institutions' => [], 'hospitals' => []];
+        foreach ([['id' => 'otra'], ['name' => ''], ['category' => 'Desconocida'], ['type' => 'Otro'],
+            ['hospitals' => ['Hospital', 'hospital']], ['institutions' => ['one' => 'Institución']],
+            ['institutions' => [str_repeat('x', 201)]], ['hospitals' => array_map(fn ($i) => 'Hospital '.$i, range(1, 101))]] as $changes) {
+            $this->postJson(route('oncology.records.store'), ['key' => OncologyRecordValidator::PRICE_LIST_PREFIX.'prueba', 'version' => 0, 'value' => array_replace($value, $changes)])
+                ->assertUnprocessable();
+        }
+        $this->assertDatabaseCount('oncology_records', 0);
     }
 
     public function test_schedule_validates_chairs_patients_hours_and_overlaps_on_the_server(): void

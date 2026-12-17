@@ -130,26 +130,43 @@ class InstitutionModuleTest extends TestCase
             'requested_at' => now(),
         ]);
 
-        $this->actingAs($user)
+        $unitsResponse = $this->actingAs($user)
             ->get(route('institution.dashboard'))
             ->assertOk()
             ->assertSee('institution-native-screen')
-            ->assertSee('institution-native-sidebar')
+            ->assertSee('institution-navigation')
+            ->assertDontSee('institution-native-sidebar')
             ->assertSee('institution-native-table')
             ->assertSee('Institucion Nativa Test')
             ->assertSee('Unidad Institucional')
-            ->assertSee('Catalogo de unidades')
-            ->assertDontSee('<iframe');
+            ->assertSee('Catálogo de unidades')
+            ->assertSee('data-institution-catalog-row="units"', false)
+            ->assertSee('data-drsam-table-filter-value="No registrada"', false)
+            ->assertSee('data-drsam-table-filter-value="Editar y eliminar"', false)
+            ->assertDontSee('<iframe', false);
+
+        foreach (['all', 'active', 'maintenance', 'inactive'] as $status) {
+            $unitsResponse->assertSee('data-institution-toolbar-filter="'.$status.'"', false);
+        }
+
+        foreach (['all', 'third-level', 'second-level', 'first-level', 'clinics', 'pharmacies'] as $group) {
+            $unitsResponse->assertSee('data-institution-carousel-filter="'.$group.'"', false);
+        }
 
         $subunitResponse = $this->actingAs($user)
             ->get(route('institution.dashboard', ['section' => 'subunits']))
             ->assertOk()
-            ->assertSee('Catalogo de subunidades')
+            ->assertSee('Catálogo de subunidades')
             ->assertSee('data-institution-catalog-shell="subunits"', false)
-            ->assertSee('data-institution-carousel-filter="maintenance"', false)
+            ->assertDontSee('data-institution-carousel-filter=', false)
+            ->assertSee('data-institution-toolbar-filter="maintenance"', false)
             ->assertSee('data-institution-toolbar-filter="inactive"', false)
             ->assertSee('Unidad Institucional')
-            ->assertSee('data-subunit-unit-filter', false)
+            ->assertSeeInOrder([
+                'institution-list-heading', 'data-subunit-unit-filter', 'data-institution-catalog-search',
+                'data-operational-table-scroll', 'institution-subunit-catalog-table',
+            ], false)
+            ->assertSee('js/operational-table-scroll.js')
             ->assertSee('Espacios que puede incluir')
             ->assertSee('Equipamiento asociado')
             ->assertSee('Espacios registrados')
@@ -169,7 +186,7 @@ class InstitutionModuleTest extends TestCase
         $this->actingAs($user)
             ->get(route('institution.dashboard', ['section' => 'pharmacies']))
             ->assertOk()
-            ->assertSee('Catalogo de farmacias institucionales')
+            ->assertSee('Catálogo de farmacias institucionales')
             ->assertSee('Farmacias')
             ->assertSee('Farmacia institucional Unidad Institucional')
             ->assertSee('Unidad Institucional');
@@ -177,10 +194,13 @@ class InstitutionModuleTest extends TestCase
         $this->actingAs($user)
             ->get(route('institution.dashboard', ['section' => 'services']))
             ->assertOk()
-            ->assertSee('Catalogo de servicios')
+            ->assertSeeInOrder(['<h1>Servicios', 'data-service-create-open', 'data-service-create-dialog', 'data-service-carousel'], false)
+            ->assertDontSee('Catálogo de servicios')
             ->assertSee('Consulta externa')
-            ->assertSee('Habilitar Servicio a Unidades')
-            ->assertSee('Informacion del contrato')
+            ->assertSee('Habilitar servicio a unidades')
+            ->assertSee('Información del contrato')
+            ->assertSee('data-service-empty', false)
+            ->assertSee('data-drsam-table-filter-empty', false)
             ->assertSee('data-service-edit', false)
             ->assertSee('data-service-contract', false)
             ->assertSee('Datos generales del servicio')
@@ -198,7 +218,7 @@ class InstitutionModuleTest extends TestCase
         $this->actingAs($user)
             ->get(route('institution.dashboard', ['section' => 'medications']))
             ->assertOk()
-            ->assertSee('Catalogo institucional de medicamentos')
+            ->assertSee('Catálogo institucional de medicamentos')
             ->assertSee('Medicamentos institucionales')
             ->assertSee('data-institution-catalog-shell="medications"', false)
             ->assertSee('data-institution-catalog-row="medications"', false)
@@ -212,7 +232,7 @@ class InstitutionModuleTest extends TestCase
         $this->actingAs($user)
             ->get(route('institution.dashboard', ['section' => 'specialties']))
             ->assertOk()
-            ->assertSee('Catalogo institucional de especialidades')
+            ->assertSee('Catálogo institucional de especialidades')
             ->assertSee('Especialidades institucionales')
             ->assertSee('Nueva especialidad')
             ->assertSee('Editar')
@@ -407,6 +427,36 @@ class InstitutionModuleTest extends TestCase
             'service_id' => $service->id,
             'status' => 'active',
         ]);
+    }
+
+    public function test_empty_unit_catalog_preserves_the_selected_institution_in_navigation_and_actions(): void
+    {
+        $admin = User::query()->create([
+            'name' => 'Administración',
+            'username' => 'catalogo.admin',
+            'role' => 'superadmin',
+            'status' => 'active',
+        ]);
+        $other = Institution::query()->create(['name' => 'Institución A']);
+        MedicalUnit::query()->create(['institution_id' => $other->id, 'name' => 'Unidad de otra institución']);
+        $selected = Institution::query()->create(['name' => 'Institución B']);
+
+        $response = $this->actingAs($admin)
+            ->get(route('institution.dashboard', ['institution' => $selected->id, 'section' => 'units']))
+            ->assertOk()
+            ->assertSee('Institución B')
+            ->assertSee('Aún no hay unidades registradas')
+            ->assertSeeInOrder([
+                'Unidades registradas', 'data-operational-table-scroll', 'institution-units-table',
+                'data-drsam-table-filter-empty', 'CLUES', 'Servicios activos', 'Acciones',
+            ], false)
+            ->assertSee('js/operational-table-scroll.js')
+            ->assertDontSee('Unidad de otra institución')
+            ->assertSeeInOrder(['institution-footer', 'Centro de ayuda', 'Centro de agentes']);
+
+        foreach (['subunits', 'services', 'medications', 'doctors', 'specialties', 'agents', 'create-unit'] as $section) {
+            $response->assertSee(route('institution.dashboard', ['institution' => $selected->id, 'section' => $section]));
+        }
     }
 
     public function test_institution_user_can_open_grouped_unit_registration_form(): void

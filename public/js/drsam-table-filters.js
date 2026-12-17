@@ -71,6 +71,9 @@
   function getCellValue(row, columnIndex) {
     var cell = row.cells[columnIndex];
     if (!cell) return EMPTY_VALUE;
+    if (cell.hasAttribute("data-drsam-table-filter-value")) {
+      return valueKey(cell.getAttribute("data-drsam-table-filter-value"));
+    }
 
     var formValues = Array.prototype.map.call(
       cell.querySelectorAll("input:not([type='hidden']), select, textarea"),

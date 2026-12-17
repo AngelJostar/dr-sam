@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  if (!document.body.classList.contains('operational-native-body')) return;
+  const operational = document.body.classList.contains('operational-native-body');
+  const tableSelector = operational ? 'table' : '[data-operational-table-scroll] > table';
+  if (!operational && !document.querySelector(tableSelector)) return;
 
   const wrappers = new Map();
   const wrapperSelector = '.operational-native-table-scroll, .external-pharmacy-native-table-scroll, .outpatient-table-wrap, .external-prescription-table-wrap, .operational-request-detail-table-wrap, .operational-oncology-mixture-table-wrap, [data-operational-table-scroll]';
@@ -55,7 +57,7 @@
   };
 
   const scan = () => {
-    document.querySelectorAll('table').forEach(table => {
+    document.querySelectorAll(tableSelector).forEach(table => {
       let wrapper = table.closest(wrapperSelector);
       if (!wrapper) {
         wrapper = document.createElement('div');
@@ -93,7 +95,8 @@
     wrappers.forEach((table, wrapper) => {
       if (wrapper.scrollWidth <= wrapper.clientWidth + 1 || !wrapper.getClientRects().length || (modal && !modal.contains(wrapper))) return;
       const container = wrapper.closest('dialog, [role="dialog"]') || wrapper.closest('.operational-native-workspace') || document.documentElement;
-      const bounds = intersect(viewport, clientRect(container));
+      // The root's bounding rect moves with the document. The viewport does not.
+      const bounds = container === document.documentElement ? viewport : intersect(viewport, clientRect(container));
       const rect = clientRect(wrapper);
       const visible = intersect(rect, bounds);
       const width = visible.right - visible.left;

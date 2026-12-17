@@ -1,176 +1,1044 @@
-/* Match Unit's workspace scale, typography and control dimensions. */
-html body.native-shell.institution-native-body[class] { --platform-ui-scale: .8; }
-body.native-shell.institution-native-body {
-  --institution-sidebar-width: 256px;
-  --institution-menu-height: 60px;
+/* The institutional portal uses a single, full-size document, like Oncology. */
+html body.native-shell.institution-native-body[class] {
+  --platform-ui-scale: 1;
   --institution-carousel-width: 140px;
   --institution-carousel-height: 80px;
-  --institution-control-height: 40px;
   --institution-tab-width: 144px;
-  --institution-border: #dfe6ef;
-  --institution-text: #10244c;
-  --institution-muted: #526b93;
-  --institution-accent: #008f98;
-  background: #f7f9fb;
+  --institution-inset: max(16px, 2.5vw, (100% - 1440px) / 2);
+  --institution-border: #dce2ec;
+  --institution-text: #102041;
+  --institution-muted: #4e5e79;
+  --institution-accent: #007f81;
+  --institution-tint: #ecf7f6;
+  --institution-radius: 18px;
+  background: #fff;
   color: var(--institution-text);
+  font-size: 14px;
+  line-height: 1.4;
 }
-body.native-shell.institution-native-body,
-body.native-shell.institution-native-body :where(h1,h2,h3,h4,p,span,strong,small,label,button,input,select,textarea,a,th,td,dt,dd,li,summary) {
-  font-family: "Segoe UI", Arial, sans-serif !important;
-  letter-spacing: normal;
+body.institution-native-body .institution-native-screen,
+body.institution-native-body :where(h1,h2,h3,h4,p,span,b,strong,small,label,button,input,select,textarea,a,th,td,dt,dd,li,summary) {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
 }
 body.native-shell.institution-native-body .institution-native-screen {
-  display: grid;
-  grid-template-columns: var(--institution-sidebar-width) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  background: #f7f9fb;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: #fff;
   color: var(--institution-text);
 }
-body.native-shell.institution-native-body .institution-native-topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 76px; padding: 6px 28px; border-bottom: 1px solid var(--institution-border); background: #fff; box-shadow: none; z-index: 25; }
-body.native-shell.institution-native-body .institution-native-topbar .klini-brand { padding: 0; gap: 2px; }
-body.native-shell.institution-native-body .institution-native-topbar .klini-brand img { width: 84px; min-width: 84px; }
-body.native-shell.institution-native-body .institution-native-topbar .klini-brand-label { font-size: 12px; line-height: 1.2; }
-body.native-shell.institution-native-body .institution-workspace-context { display: grid; flex: 1; min-width: 0; gap: 2px; margin-left: 30px; }
-body.native-shell.institution-native-body .institution-workspace-context strong { font-size: 13px; font-weight: 600; }
-body.native-shell.institution-native-body .institution-workspace-context small { font-size: 12px; color: var(--institution-muted); }
-body.native-shell.institution-native-body .institution-workspace-session { display: flex; align-items: center; gap: 16px; }
-body.native-shell.institution-native-body .institution-workspace-session summary { color: var(--institution-text); background: transparent; border-color: transparent; box-shadow: none; }
-body.native-shell.institution-native-body .institution-workspace-session summary:hover { background: #f0f7f8; }
-body.native-shell.institution-native-body .institution-workspace-session .klini-session-user { display: none; }
-body.native-shell.institution-native-body .institution-workspace-session .klini-session-avatar { width: 38px; height: 38px; background: #eff5f7; color: var(--institution-accent); border: 1px solid #e1ebee; }
-body.native-shell.institution-native-body .institution-workspace-session .klini-session-dropdown { right: 0; left: auto; max-height: calc(100dvh - 130px); overflow: auto; }
-body.native-shell.institution-native-body .institution-workspace-session .klini-session-logout button { border-color: #f0d2d5; border-radius: 6px; background: #fff; box-shadow: none; }
+.institution-native-body .institution-native-screen svg {
+  flex: none;
+  stroke-width: 1.7;
+  vertical-align: middle;
+}
+.institution-native-body .institution-native-screen :is(button,a,input,select,textarea,summary):focus-visible {
+  outline: 2px solid var(--institution-accent);
+  outline-offset: 2px;
+}
+.institution-native-body [hidden] { display: none !important; }
+.institution-native-body .institution-native-workspace {
+  flex: 1 0 auto;
+  padding: 24px var(--institution-inset) 38px;
+  min-width: 0;
+}
+.institution-native-body .institution-native-workspace > .notice { margin: 0 0 18px; }
 
-/* The sidebar and content scroll independently, as in Unit. */
-body.native-shell.institution-native-body .institution-native-sidebar { padding: 26px 14px 14px; background: #fff; border-right: 1px solid var(--institution-border); }
-body.native-shell.institution-native-body .institution-native-menu { align-content: start; gap: 7px; }
-body.native-shell.institution-native-body .institution-native-menu a { grid-template-columns: 20px minmax(0, 1fr); gap: 18px; height: var(--institution-menu-height); min-height: var(--institution-menu-height); padding: 8px 20px; border: 1px solid transparent; border-radius: 5px; color: #304e78; background: transparent; font-size: 14px; font-weight: 400; line-height: 1.4; }
-body.native-shell.institution-native-body .institution-native-menu a:is(:hover, :focus-visible) { background: #f2f6f8; color: var(--institution-text); }
-body.native-shell.institution-native-body .institution-native-menu a.is-active { background: #f1f4f7; color: var(--institution-text); border-color: transparent; box-shadow: inset 4px 0 #00a1ad; font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-menu a span { width: 22px; height: 22px; color: inherit; background: transparent; }
-body.native-shell.institution-native-body .institution-native-menu a.is-active span { color: #00a1ad; background: transparent; }
-body.native-shell.institution-native-body .institution-native-menu a span svg { width: 22px; height: 22px; stroke-width: 1.6; }
-body.native-shell.institution-native-body .institution-native-menu a i { display: none; }
-body.native-shell.institution-native-body .institution-native-menu-divider { margin: 12px 0; background: var(--institution-border); }
-body.native-shell.institution-native-body .institution-native-workspace { grid-column: 2; grid-row: 2; min-width: 0; padding: 0; background: #f7f9fb; }
-body.native-shell.institution-native-body :is(.institution-catalog-workspace-header, .institution-service-catalog, .institution-service-panels, .institution-catalog-section-panel) { gap: 0; min-width: 0; margin: 0; }
-body.native-shell.institution-native-body .institution-service-panel.institution-catalog-section-panel { grid-template-rows: auto auto auto; align-content: start; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+/* Identity and menus */
+.institution-masthead {
+  position: relative;
+  z-index: 30;
+  border-bottom: 1px solid var(--institution-border);
+}
+.institution-top-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 69px;
+  padding: 7px var(--institution-inset);
+}
+.institution-native-body .institution-top-row .klini-brand { align-items: center; gap: 1px; padding: 0; }
+.institution-native-body .institution-top-row .klini-brand img { width: 77px; min-width: 0; }
+.institution-native-body .institution-top-row .klini-brand-label {
+  color: var(--institution-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.institution-workspace-context {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-left: 24px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.institution-workspace-context::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 28px;
+  border-left: 1px solid #ccd5e1;
+  transform: translateY(-50%);
+}
+.institution-workspace-context strong { display: block; font-weight: 650; letter-spacing: -.02em; }
+.institution-workspace-context small, .institution-picker summary { font-size: 13px; color: var(--institution-muted); }
+.institution-picker { position: relative; }
+.institution-picker summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.institution-picker summary::-webkit-details-marker { display: none; }
+.institution-native-body .institution-picker summary svg { width: 15px; height: 15px; }
+.institution-picker[open] summary svg { transform: rotate(180deg); }
+.institution-picker nav,
+.institution-native-body .institution-workspace-session .klini-session-dropdown {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  width: min(340px, calc(100vw - 36px));
+  max-height: min(480px, 65dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px;
+  background: #fff;
+  border: 1px solid var(--institution-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 32px #1020411a;
+}
+.institution-picker nav { left: 0; }
+.institution-picker nav a { display: block; border-radius: 8px; padding: 10px 12px; text-decoration: none; }
+.institution-picker nav a:is(:hover, [aria-current]) { color: var(--institution-accent); background: var(--institution-tint); }
+.institution-workspace-session {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  letter-spacing: -.02em;
+  gap: 16px;
+}
+.institution-workspace-session > a {
+  text-decoration: none;
+  border-right: 1px solid #c7d0de;
+  padding-right: 16px;
+  line-height: 1.05;
+}
+.institution-native-body .institution-workspace-session .klini-session-menu summary {
+  font-size: inherit;
+  color: inherit;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  max-width: 25ch;
+  overflow-wrap: anywhere;
+}
+.institution-native-body .institution-workspace-session :is(.klini-session-avatar,.klini-session-user,summary > span:last-child,.klini-session-logout button span) {
+  display: none;
+}
+.institution-native-body .institution-workspace-session .klini-session-logout button {
+  display: inline-flex;
+  min-height: 38px;
+  padding: 8px 18px;
+  border: 1px solid #cbd4e1;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  background: #fff;
+  box-shadow: none;
+}
+.institution-native-body .institution-workspace-session .klini-session-logout button:hover { background: #f5f7fa; }
+.institution-native-body .institution-workspace-session :is(a,summary):hover, .institution-picker summary:hover,
+.institution-native-body .institution-footer :is(a,button):hover { color: var(--institution-accent); }
+.institution-navigation, .institution-footer {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--institution-inset);
+}
+.institution-navigation {
+  gap: clamp(4px, 1.5vw, 22px);
+  min-height: 66px;
+  padding-block: 13px;
+  border-bottom: 1px solid var(--institution-border);
+}
+.institution-navigation a, .institution-footer :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  text-decoration: none;
+  letter-spacing: -.015em;
+}
+.institution-navigation a {
+  min-height: 37px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+.institution-native-body :is(.institution-navigation, .institution-footer) svg { width: 21px; height: 21px; color: var(--institution-muted); }
+.institution-navigation a:hover { background: #f5f7fa; }
+.institution-navigation a[aria-current] { font-weight: 600; background: var(--institution-tint); color: var(--institution-accent); }
+.institution-native-body .institution-navigation a[aria-current] svg { color: inherit; }
+.institution-footer {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 72px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--institution-border);
+}
+.institution-native-body .institution-footer :is(a,button) {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--institution-text);
+  font-size: 13.5px;
+  font-weight: 400;
+  cursor: pointer;
+}
 
-/* Compact carousel: the same tile, icon, label and rail dimensions as Unit. */
+/* Footer menus stay over the current catalog, including when the agent editor opens. */
+body.institution-native-body:has(.institution-center[open]) { overflow: hidden; }
+.institution-native-body dialog.institution-center {
+  width: min(580px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--institution-border);
+  border-radius: var(--institution-radius);
+  color: var(--institution-text);
+  background: white;
+  box-shadow: 0 24px 80px #10204130;
+  overscroll-behavior: contain;
+}
+.institution-center::backdrop { background: #10204166; }
+.institution-native-body dialog#institution-agents { width: min(1240px, calc(100vw - 32px)); }
+.institution-center > header {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: white;
+  border-bottom: 1px solid var(--institution-border);
+}
+.institution-center > header h2 { margin: 0; font-size: 22px; letter-spacing: -.035em; }
+.institution-native-body .institution-center [data-center-close] {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--institution-border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--institution-text);
+  box-shadow: none;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+.institution-native-body .institution-center [data-center-close]:hover { background: var(--institution-tint); }
+.institution-center .institution-help-topics { padding: 4px 20px; }
+.institution-help-topics details + details { border-top: 1px solid var(--institution-border); }
+.institution-help-topics summary { padding: 16px 0; font-weight: 600; cursor: pointer; }
+.institution-help-topics summary::marker, .institution-help-topics details[open] summary { color: var(--institution-accent); }
+.institution-help-topics p { margin: 0 0 16px; color: var(--institution-muted); line-height: 1.55; }
+.institution-native-body .institution-center > .institution-native-workspace { padding: 0 18px 18px; }
+.institution-center [data-center-status] { margin: 0; padding: 20px; text-align: center; }
+.institution-center .institution-service-panel-copy h2 { display: none; }
+
+/* Section heading */
+.institution-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 28px;
+}
+.institution-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.institution-kicker {
+  margin: 0 0 4px;
+  color: var(--institution-accent);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.institution-heading h1 {
+  margin: 0;
+  color: var(--institution-text);
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.052em;
+}
+.institution-heading h1 span { color: #009697; }
+.institution-description {
+  margin: 11px 0 0;
+  color: var(--institution-muted);
+  font-size: clamp(15px, 1.32vw, 18px);
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+.institution-native-body .institution-native-workspace .institution-catalog-primary-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 21px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--institution-accent);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  text-decoration: none;
+}
+.institution-heading .institution-catalog-primary-action { margin-bottom: 28px; }
+.institution-native-body .institution-catalog-primary-action > span { font-size: 21px; font-weight: 400; line-height: .9; }
+.institution-native-body .institution-native-workspace .institution-catalog-primary-action:hover { background: #006b6e; }
+
+/* Independent filters for status and type */
+.institution-unit-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.institution-native-body .institution-unit-cards button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  gap: 6px 8px;
+  min-height: 92px;
+  padding: 14px 14px 11px 17px;
+  background: #fff;
+  border: 1px solid var(--institution-border);
+  border-radius: 12px;
+  text-align: left;
+  color: var(--institution-text);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  box-shadow: none;
+}
+.institution-native-body .institution-unit-cards button[aria-pressed=true] {
+  border-color: #009c9d;
+  background: #f4fbfa;
+}
+.institution-native-body .institution-unit-cards button:hover { border-color: var(--institution-accent); }
+.institution-unit-cards button > span:first-child { padding-top: 2px; }
+.institution-unit-cards b { grid-column: 1; align-self: end; font-size: 35px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.institution-card-icon {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  color: #008f92;
+  background: var(--institution-tint);
+}
+.institution-native-body .institution-card-icon svg { width: 28px; height: 28px; stroke-width: 1.45; }
+
+.institution-pills,
+.institution-native-body .institution-native-tabs,
+.institution-native-body .institution-catalog-filter-buttons {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 19px;
+}
+.institution-unit-types {
+  display: grid;
+  grid-template-columns: 1fr 1.38fr 1.46fr 1.43fr 1.4fr 1.03fr;
+}
+.institution-native-body .institution-native-workspace :is(.institution-pills button, .institution-catalog-filter-buttons button, .institution-native-tabs a) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 20px;
+  color: var(--institution-text);
+  background: #fff;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 400;
+  text-decoration: none;
+  letter-spacing: -.012em;
+  box-shadow: none;
+}
+.institution-native-body .institution-native-workspace .institution-unit-types button { padding-inline: 8px; }
+.institution-native-body .institution-native-workspace :is(.institution-pills button, .institution-catalog-filter-buttons button, .institution-native-tabs a):hover { border-color: #80bdbc; }
+.institution-native-body .institution-native-workspace :is(.institution-pills button[aria-pressed=true], .institution-catalog-filter-buttons button.is-active, .institution-native-tabs a.is-active) {
+  color: var(--institution-accent);
+  font-weight: 650;
+  background: var(--institution-tint);
+  border-color: transparent;
+}
+.institution-pills b, .institution-native-body .institution-catalog-filter-buttons button b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  background: #f2f5f8;
+  border-radius: 100px;
+  color: inherit;
+  font-size: 12px;
+}
+
+
+/* Search, results and table actions */
+.institution-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 63px;
+  padding: 10px 18px;
+  border: 1px solid var(--institution-border);
+  border-bottom: 0;
+  border-radius: var(--institution-radius) var(--institution-radius) 0 0;
+}
+.institution-list-heading h2,
+.institution-list-heading > span:not(.sr-only) {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  color: var(--institution-text);
+}
+.institution-native-body .institution-native-workspace .institution-catalog-search {
+  display: block;
+  position: relative;
+  width: min(305px, 100%);
+  min-width: 0;
+  margin: 0;
+}
+.institution-native-body .institution-native-workspace .institution-catalog-search svg {
+  position: absolute;
+  pointer-events: none;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #75809a;
+}
+.institution-native-body .institution-native-workspace .institution-catalog-search input {
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  min-height: 39px;
+  padding: 6px 14px 6px 45px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--institution-text);
+}
+.institution-catalog-search input::placeholder { color: var(--institution-muted); opacity: 1; }
+.institution-native-body .institution-native-table-card {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--institution-border);
+  border-radius: var(--institution-radius);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: none;
+}
+.institution-native-body .institution-catalog-header + .institution-native-table-card {
+  border-color: var(--institution-border);
+  border-radius: 0 0 var(--institution-radius) var(--institution-radius);
+  box-shadow: none;
+}
+.institution-catalog-header:has(+ [hidden]) :is(.institution-pills,.institution-list-heading) { display: none; }
+.institution-native-body .institution-native-workspace .institution-native-table-scroll {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  scrollbar-color: #c0cbd8 #f5f7fa;
+}
+.institution-native-body .institution-native-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+}
+.institution-native-body .institution-native-table :is(th,td) {
+  padding: 10px 12px;
+  border-color: var(--institution-border);
+  color: var(--institution-text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+.institution-native-body .institution-native-table :is(th,td):first-child { padding-left: 18px; }
+.institution-native-body .institution-native-table th {
+  height: 44px;
+  background: #f2f4f8;
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.institution-native-body .institution-native-table td { height: 52px; font-size: 13px; }
+.institution-native-body .institution-native-table td strong { font-weight: 600; }
+.institution-native-body .institution-native-table td small { font-size: 12px; color: var(--institution-muted); }
+.institution-native-body .institution-native-table tbody tr:hover { background: #f7fafc; }
+.institution-native-body .institution-native-table .drsam-table-filter-label { white-space: normal; overflow-wrap: anywhere; }
+.institution-native-body .institution-native-table .institution-native-empty { height: 105px; padding: 24px; text-align: center; color: var(--institution-muted); }
+.institution-native-body .institution-native-table-footer { padding: 12px 18px; color: var(--institution-muted); background: #fff; border-color: var(--institution-border); font-size: 13px; }
+/* Keep each label and its filter together. The row text can still wrap. */
+.institution-native-body :is(.institution-units-table, .institution-subunit-catalog-table, .institution-service-hospitals-table, .institution-service-all-table) th {
+  height: 40px;
+  padding-block: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.institution-native-body :is(.institution-units-table, .institution-subunit-catalog-table, .institution-service-hospitals-table, .institution-service-all-table) .drsam-table-filter-head {
+  min-width: max-content;
+  gap: 6px;
+}
+.institution-native-body :is(.institution-units-table, .institution-subunit-catalog-table, .institution-service-hospitals-table, .institution-service-all-table) .drsam-table-filter-label {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.institution-native-body :is(.institution-units-table, .institution-subunit-catalog-table, .institution-service-hospitals-table, .institution-service-all-table) button.drsam-table-filter-button:is(:hover, [aria-expanded=true], .is-active) {
+  background: var(--institution-tint);
+  border-color: var(--institution-accent);
+  color: var(--institution-accent);
+}
+.institution-native-body:has(> .operational-fixed-table-scroll) [data-operational-table-scroll] {
+  scrollbar-width: none;
+}
+.institution-native-body .institution-subunit-catalog-table { table-layout: auto; }
+.institution-native-body .institution-subunit-catalog-table thead th:nth-child(n) { width: auto; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(2) { min-width: 135px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(3) { min-width: 170px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(5) { min-width: 205px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(7) { min-width: 110px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(8) { min-width: 145px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(13) { min-width: 136px; }
+.institution-native-body .institution-subunit-catalog-table th:nth-child(n+14) { min-width: 95px; text-align: center; }
+.institution-native-body .institution-medication-table { min-width: 1180px; }
+.institution-native-body .institution-native-pharmacy-table { min-width: 1120px; }
+.institution-native-body .institution-units-table { min-width: 1140px; table-layout: auto; }
+.institution-native-body .institution-units-table th:nth-child(1) { width: 12.25%; }
+.institution-native-body .institution-units-table th:nth-child(2) { width: 7.6%; }
+.institution-native-body .institution-units-table th:nth-child(3) { width: 9%; }
+.institution-native-body .institution-units-table th:nth-child(4) { width: 11%; }
+.institution-native-body .institution-units-table th:nth-child(5) { width: 11.6%; }
+.institution-native-body .institution-units-table th:nth-child(6) { width: 11.5%; }
+.institution-native-body .institution-units-table th:nth-child(7) { width: 14.5%; }
+.institution-native-body .institution-units-table th:nth-child(8) { width: 10.6%; }
+.institution-native-body .institution-units-table th:nth-child(9) { width: 11.95%; text-align: center; }
+.institution-native-body .institution-units-table:has([data-unit-row]) th:nth-child(7) { width: 12%; }
+.institution-native-body .institution-units-table:has([data-unit-row]) th:nth-child(9) { width: 14.45%; }
+.institution-native-body .institution-units-table .institution-unit-password-cell { min-width: 0; }
+.institution-native-body .institution-unit-password-cell span { white-space: normal; overflow-wrap: anywhere; }
+.institution-native-body .institution-native-table .institution-native-actions { flex-wrap: wrap; gap: 5px; }
+.institution-native-body .institution-units-table .institution-native-actions { justify-content: center; }
+.institution-native-body .institution-native-table .institution-native-actions :is(a,button):not(.institution-medication-status-switch) {
+  min-height: 30px;
+  padding: 5px 7px;
+  gap: 4px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--institution-accent);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.institution-native-body .institution-native-table .institution-native-actions :is(a,button) svg { width: 14px; height: 14px; }
+.institution-native-body .institution-native-table .institution-native-actions button.danger:not(:hover) { color: #b23949; }
+.institution-native-body .institution-native-table .institution-native-actions :is(a,button):hover { background: #f5f7fa; border-color: #a7b6c8; }
+.institution-native-body .institution-native-workspace .institution-native-status {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 9px;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--institution-tint);
+  color: #00716d;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.institution-native-body .institution-native-workspace .institution-native-status.is-inactive,
+.institution-native-body [data-institution-catalog-status=inactive] .institution-native-status { color: #a12a3a; background: #fbecef; }
+.institution-native-body [data-institution-catalog-status=maintenance] .institution-native-status { color: #895700; background: #fff5df; }
+.institution-unit-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 182px;
+  padding: 24px 16px 22px;
+}
+.institution-native-body .institution-unit-empty svg { width: 80px; height: 64px; color: #00a5a6; stroke-width: 1.45; }
+.institution-unit-empty strong { margin-top: 14px; font-size: 19px; letter-spacing: -.025em; font-weight: 700; }
+.institution-unit-empty p { margin: 6px 0 0; font-size: 14px; color: var(--institution-muted); }
+
+
+/* Service and agent selectors keep their own paging controls. */
 body.native-shell.institution-native-body .institution-service-carousel-card { position: relative; display: flex; align-items: center; gap: 8px; height: 111px; min-height: 111px; margin: 0; padding: 8px 10px 16px; border: 0; border-bottom: 1px solid var(--institution-border); border-radius: 0; background: transparent; box-shadow: none; }
 body.native-shell.institution-native-body .institution-service-carousel { display: flex; flex: 1; align-items: stretch; min-width: 0; gap: 14px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
-body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 var(--institution-carousel-width); width: var(--institution-carousel-width); min-width: var(--institution-carousel-width); height: var(--institution-carousel-height); min-height: var(--institution-carousel-height); gap: 5px; padding: 8px 4px; border: 1px solid var(--institution-border); border-radius: 6px; background: #fff; color: var(--institution-text); box-shadow: 0 1px 3px #14254803; }
+body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 var(--institution-carousel-width); width: var(--institution-carousel-width); min-width: var(--institution-carousel-width); height: var(--institution-carousel-height); min-height: var(--institution-carousel-height); gap: 5px; padding: 8px 4px; border: 1px solid var(--institution-border); border-radius: 12px; background: #fff; color: var(--institution-text); box-shadow: 0 1px 3px #14254803; }
 body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button:is(:hover, :focus-visible) { color: var(--institution-accent); border-color: #439c91; background: #f7fcfc; }
-body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button.is-active { color: #008f91; border-color: #00a3a4; background: #fff; box-shadow: none; }
+body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button.is-active { color: #008f91; border-color: var(--institution-accent); background: var(--institution-tint); box-shadow: none; }
 body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-button strong { display: grid; place-items: center; height: 2.4em; min-height: 2.4em; flex-shrink: 0; overflow: visible; color: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: normal; }
 body.native-shell.institution-native-body .institution-service-carousel .institution-service-carousel-icon { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 26px; padding: 0; color: inherit; background: transparent; box-shadow: none; }
 body.native-shell.institution-native-body .institution-service-carousel-icon svg { width: 20px; height: 20px; stroke-width: 1.6; }
-body.native-shell.institution-native-body button.institution-service-carousel-arrow { display: grid; place-items: center; flex: 0 0 26px; width: 26px; min-width: 26px; height: 30px; min-height: 30px; padding: 0; border: 1px solid var(--institution-border); border-radius: 6px; background: #fff; color: var(--institution-muted); box-shadow: none; font: 22px/1 Arial, sans-serif; }
+body.native-shell.institution-native-body button.institution-service-carousel-arrow { display: grid; place-items: center; flex: 0 0 26px; width: 26px; min-width: 26px; height: 30px; min-height: 30px; padding: 0; border: 1px solid var(--institution-border); border-radius: 12px; background: #fff; color: var(--institution-muted); box-shadow: none; font: 22px/1 Arial, sans-serif; }
 body.native-shell.institution-native-body .institution-service-carousel-arrow:disabled { opacity: .35; cursor: default; }
 body.native-shell.institution-native-body .workspace-carousel-selected { display: none; position: absolute; top: 3px; right: 4px; font-size: 10px; line-height: 1; }
 body.native-shell.institution-native-body .is-active > .workspace-carousel-selected { display: block; }
 body.native-shell.institution-native-body .workspace-carousel-indicators { position: absolute; bottom: 5px; left: 50%; display: flex; gap: 4px; transform: translateX(-50%); }
 body.native-shell.institution-native-body .workspace-carousel-indicator { width: 10px; min-width: 10px; height: 3px; min-height: 3px; padding: 0; border: 0; border-radius: 3px; background: #c2dcd7; box-shadow: none; }
 body.native-shell.institution-native-body .workspace-carousel-indicator[aria-current=true] { background: #168e80; }
-
-/* A continuous white heading / toolbar / table surface in every catalog. */
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-native-header, .institution-catalog-summary-card, .institution-service-panel-header, .institution-native-table-heading) { min-height: 76px; margin: 0; padding: 16px 20px; gap: 16px; border: 0; border-bottom: 1px solid var(--institution-border); border-radius: 0; color: var(--institution-text); background: #fff; box-shadow: none; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-native-header, .institution-catalog-summary-card, .institution-service-panel-header, .institution-native-table-heading)::before { display: none; }
-body.native-shell.institution-native-body .institution-native-title { flex-direction: row; align-items: center; gap: 0; }
-body.native-shell.institution-native-body .institution-native-title > span { display: none; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-native-header, .institution-catalog-summary-card, .institution-service-panel-header, .institution-native-table-heading) :is(h1,h2,h3) { margin: 0; color: var(--institution-text); font-size: 18px; font-weight: 700; line-height: 1.3; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-native-header, .institution-catalog-summary-card, .institution-service-panel-header, .institution-native-table-heading) :is(p,small,time,label) { margin: 4px 0 0; color: var(--institution-muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
-body.native-shell.institution-native-body :is(.institution-catalog-summary-copy, .institution-service-panel .institution-service-copy) { gap: 0; }
-body.native-shell.institution-native-body :is(.institution-catalog-summary-meta, .institution-service-panel .institution-service-copy > div) { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--institution-muted); font-size: 12px; font-weight: 400; }
-body.native-shell.institution-native-body .institution-native-status { min-width: 0; min-height: 0; padding: 4px 10px; gap: 5px; border: 0; border-radius: 999px; background: #dff4ef; color: #00877e; font-size: 11px; font-weight: 600; line-height: 1.4; }
-body.native-shell.institution-native-body .institution-native-status.is-inactive { color: #be4055; background: #fbecef; }
-body.native-shell.institution-native-body .institution-native-workspace .institution-catalog-toolbar { flex-direction: row; flex-wrap: wrap; gap: 12px; min-height: 0; padding: 14px 20px; border-bottom: 1px solid var(--institution-border); background: #fff; }
-body.native-shell.institution-native-body .institution-catalog-filter-buttons { flex: 1 1 400px; flex-wrap: nowrap; gap: 8px; overflow-x: auto; }
-body.native-shell.institution-native-body .institution-catalog-toolbar-actions { flex: 0 1 auto; gap: 8px; flex-wrap: wrap; }
-body.native-shell.institution-native-body .institution-catalog-search { width: 280px; max-width: 100%; min-width: 0; margin: 0; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-catalog-filter-buttons button, .institution-native-tabs a, .institution-service-actions button, .institution-catalog-primary-action) { display: inline-flex; align-items: center; justify-content: center; height: var(--institution-control-height); min-height: var(--institution-control-height); gap: 8px; padding: 4px 12px; border: 1px solid var(--institution-border); border-radius: 6px; color: var(--institution-text); background: #fff; box-shadow: none; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; white-space: normal; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-catalog-filter-buttons button, .institution-native-tabs a) { flex: 0 0 var(--institution-tab-width); width: var(--institution-tab-width); min-width: var(--institution-tab-width); }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-catalog-filter-buttons button.is-active, .institution-native-tabs a.is-active) { color: var(--institution-accent); border-color: #00a3a4; background: #f0f7f8; box-shadow: none; }
-body.native-shell.institution-native-body .institution-catalog-filter-buttons button b { flex: 0 0 20px; width: 20px; min-width: 20px; height: 20px; color: inherit; background: #f0f7f8; font-size: 11px; font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-workspace :is(.institution-service-actions button, .institution-catalog-primary-action) { flex: 0 0 180px; width: 180px; min-width: 180px; }
-body.native-shell.institution-native-body .institution-native-workspace :is(a.institution-catalog-primary-action, button.institution-catalog-primary-action, button[data-service-units-toggle]) { color: #fff; background: var(--institution-text); border-color: var(--institution-text); }
-body.native-shell.institution-native-body .institution-native-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--institution-border); }
-body.native-shell.institution-native-body .institution-service-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-body.native-shell.institution-native-body .institution-native-workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select) { height: 40px; min-height: 40px; border-color: var(--institution-border); border-radius: 8px; background: #fff; color: var(--institution-text); font-size: 12px; font-weight: 400; }
-body.native-shell.institution-native-body textarea { border-color: var(--institution-border); color: var(--institution-text); font-size: 12px; }
-
-body.native-shell.institution-native-body .institution-native-table-card { min-height: 0; margin: 0; border: 1px solid var(--institution-border); border-inline: 0; border-radius: 0; background: #fff; box-shadow: none; }
-body.native-shell.institution-native-body .institution-native-workspace .institution-native-table-scroll { min-height: 0; border: 0; border-radius: 0; overflow-x: auto; background: #fff; scrollbar-color: #8dafac #f2f7f6; }
-body.native-shell.institution-native-body .institution-native-table { width: max-content; min-width: 100%; border-collapse: collapse; }
-body.native-shell.institution-native-body .institution-native-table :is(th,td) { max-width: 26ch; padding: 8px; border-color: var(--institution-border); line-height: 1.4; vertical-align: middle; }
-body.native-shell.institution-native-body .institution-native-table th { height: 38px; color: var(--institution-text); background: #f0f6f8; font-size: 10px; font-weight: 700; }
-body.native-shell.institution-native-body .institution-native-table td { height: 44px; color: var(--institution-text); font-size: 12px; }
-body.native-shell.institution-native-body .institution-native-table td strong { font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-table td small { color: var(--institution-muted); font-size: 11px; }
-body.native-shell.institution-native-body .institution-native-table tbody tr:not([hidden]) { background: #fff; }
-body.native-shell.institution-native-body .institution-native-table tbody tr:hover { background: #f0f7f8; }
-body.native-shell.institution-native-body .institution-native-table .institution-native-empty { height: 78px; padding: 24px; text-align: center; color: var(--institution-muted); }
-body.native-shell.institution-native-body .institution-native-table td :is(button, .institution-native-actions a, .institution-unit-enter) { min-height: 28px; padding: 4px 10px; border: 1px solid var(--institution-border); border-radius: 6px; color: var(--institution-accent); background: #fff; box-shadow: none; font-size: 11px; font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-table-footer { min-height: 40px; padding: 12px 20px; color: var(--institution-muted); background: #fff; border-color: var(--institution-border); font-size: 12px; }
+.institution-native-body :is(.institution-service-catalog,.institution-service-panels,.institution-service-panel.institution-catalog-section-panel) {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  margin: 0;
+}
+.institution-native-body .institution-service-panel.institution-catalog-section-panel {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  border: 1px solid var(--institution-border);
+  border-radius: var(--institution-radius);
+  overflow: hidden;
+  box-shadow: none;
+}
+.institution-native-body .institution-native-workspace :is(.institution-service-panel-header,.institution-catalog-toolbar,.institution-native-table-heading) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--institution-border);
+  border-radius: 0;
+  color: var(--institution-text);
+  background: #fff;
+  box-shadow: none;
+}
+.institution-native-body .institution-native-workspace .institution-service-panel-header::before { display: none; }
+.institution-native-body .institution-native-workspace :is(.institution-service-panel-header,.institution-native-table-heading) :is(h2,h3) {
+  margin: 0;
+  color: var(--institution-text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.institution-native-body .institution-native-workspace :is(.institution-service-panel-header,.institution-native-table-heading) :is(p,small,time) {
+  margin: 4px 0 0;
+  color: var(--institution-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.institution-native-body .institution-service-panel .institution-service-copy { gap: 0; min-width: 0; overflow-wrap: anywhere; }
+.institution-native-body .institution-service-panel .institution-service-copy > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--institution-muted);
+  font-size: 13px;
+}
+.institution-native-body .institution-native-workspace :is(.institution-catalog-toolbar-actions, .institution-service-actions, .institution-catalog-filter-buttons) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.institution-native-body .institution-native-workspace :is(.institution-service-actions button,.institution-catalog-filter-buttons button) {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: normal;
+}
+.institution-native-body .institution-native-workspace .institution-service-actions button {
+  border: 1px solid var(--institution-border);
+  color: var(--institution-accent);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.institution-native-body .institution-native-workspace .institution-service-actions button[data-service-units-toggle] { color: #fff; background: var(--institution-accent); }
+.institution-list-heading .institution-unit-selector {
+  margin: 0 0 0 auto;
+  width: min(280px, 30%);
+  min-width: 0;
+}
+.institution-native-body .institution-native-workspace .institution-unit-selector select {
+  width: 100%;
+  min-height: 39px;
+  padding: 6px 15px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  text-overflow: ellipsis;
+}
+.institution-native-body .institution-native-workspace :is(input,select,textarea) { min-width: 0; max-width: 100%; border-color: var(--institution-border); color: var(--institution-text); }
+.institution-native-body .institution-native-workspace :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=search]),select) {
+  min-height: 40px;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 400;
+}
 
 /* Forms and detail screens retain the same visual language. */
 body.native-shell.institution-native-body .institution-native-workspace :is(.institution-unit-create-card, .institution-service-create-dialog, .institution-medication-form-card, .institution-specialty-form-card, .institution-service-editor, .institution-contract-summary, .institution-contract-preview) { border-color: var(--institution-border); border-radius: 12px; background: #fff; color: var(--institution-text); box-shadow: none; }
 body.native-shell.institution-native-body .institution-native-workspace :is(.institution-unit-create-card, .institution-service-create-dialog, .institution-service-editor, .institution-contract-preview) > header { background: #fff; border-color: var(--institution-border); }
 body.native-shell.institution-native-body .institution-native-workspace :is(.institution-unit-create-card, .institution-service-create-dialog, .institution-service-detail-title, .institution-contract-summary) h2 { color: var(--institution-text); font-size: 18px; font-weight: 700; }
-body.native-shell.institution-native-body .institution-native-workspace form label { color: var(--institution-muted); font-size: 12px; font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-workspace form button[type=submit] { min-height: 40px; padding: 8px 16px; border: 1px solid var(--institution-text); border-radius: 6px; color: #fff; background: var(--institution-text); font-size: 12px; font-weight: 600; box-shadow: none; }
-body.native-shell.institution-native-body .institution-native-workspace .institution-native-table form button[type=submit] { min-height: 28px; padding: 4px 10px; color: var(--institution-accent); border-color: var(--institution-border); background: #fff; font-size: 11px; }
-body.native-shell.institution-native-body .institution-native-workspace > :is(.institution-unit-create-card, .institution-edit-unit-page) { width: calc(100% - 40px); margin: 20px; }
+body.native-shell.institution-native-body .institution-native-workspace form label { color: var(--institution-muted); font-size: 13px; font-weight: 600; }
 body.native-shell.institution-native-body .institution-unit-form-section-header { background: #f0f6f8; border-color: var(--institution-border); color: var(--institution-text); }
 body.native-shell.institution-native-body .institution-unit-form-section-header h3 { color: var(--institution-text); font-size: 14px; font-weight: 600; }
 body.native-shell.institution-native-body .institution-native-workspace dialog { border-color: var(--institution-border); border-radius: 12px; background: #fff; color: var(--institution-text); }
 body.native-shell.institution-native-body .institution-native-workspace dialog > header { padding: 16px 20px; border-bottom: 1px solid var(--institution-border); background: #fff; color: var(--institution-text); }
 body.native-shell.institution-native-body .institution-native-workspace dialog > header :is(h2,strong) { color: var(--institution-text); font-size: 18px; font-weight: 700; }
-body.native-shell.institution-native-body .institution-native-workspace dialog > header p { color: var(--institution-muted); font-size: 12px; font-weight: 400; }
+body.native-shell.institution-native-body .institution-native-workspace dialog > header p { color: var(--institution-muted); font-size: 13px; font-weight: 400; }
 body.native-shell.institution-native-body .institution-native-workspace dialog > header button { box-shadow: none; }
 body.native-shell.institution-native-body .institution-service-detail { padding: 20px; color: var(--institution-text); }
 body.native-shell.institution-native-body .institution-service-detail > nav { gap: 8px; }
-body.native-shell.institution-native-body .institution-service-detail > nav button { width: var(--institution-tab-width); min-width: var(--institution-tab-width); min-height: 40px; padding: 4px 12px; border-color: var(--institution-border) !important; border-radius: 6px; background: #fff !important; color: var(--institution-text) !important; font-size: 12px; font-weight: 600; }
+body.native-shell.institution-native-body .institution-service-detail > nav button { width: var(--institution-tab-width); min-width: var(--institution-tab-width); min-height: 40px; padding: 4px 12px; border-color: var(--institution-border) !important; border-radius: 999px; background: #fff !important; color: var(--institution-text) !important; font-size: 13px; font-weight: 600; }
 body.native-shell.institution-native-body .institution-service-detail > nav button.is-active { border-color: #00a3a4 !important; background: #f0f7f8 !important; color: var(--institution-accent) !important; }
-body.native-shell.institution-native-body .institution-service-detail :is(p,small) { color: var(--institution-muted); font-size: 12px; }
-body.native-shell.institution-native-body .institution-service-detail :is(.institution-service-detail-title > button, .institution-service-editor > header > button, .institution-contract-preview > header button) { min-height: 40px; padding: 4px 12px; border-color: var(--institution-border); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--institution-text); background: #fff; }
+body.native-shell.institution-native-body .institution-service-detail :is(p,small) { color: var(--institution-muted); font-size: 13px; }
+body.native-shell.institution-native-body .institution-service-detail :is(.institution-service-detail-title > button, .institution-service-editor > header > button, .institution-contract-preview > header button) { min-height: 40px; padding: 4px 12px; border-color: var(--institution-border); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--institution-text); background: #fff; }
 body.native-shell.institution-native-body .institution-unit-services-dialog { border-color: var(--institution-border); border-radius: 12px; background: #fff; color: var(--institution-text); }
 body.native-shell.institution-native-body .institution-unit-services-dialog > header { padding: 16px 20px; background: #fff; color: var(--institution-text); border-color: var(--institution-border); }
 body.native-shell.institution-native-body .institution-unit-services-dialog > header h2 { font-size: 18px; color: var(--institution-text); }
-body.native-shell.institution-native-body .institution-unit-services-dialog > header p { font-size: 12px; color: var(--institution-muted); }
+body.native-shell.institution-native-body .institution-unit-services-dialog > header p { font-size: 13px; color: var(--institution-muted); }
 body.native-shell.institution-native-body .institution-unit-services-dialog-body { padding: 0; }
 body.native-shell.institution-native-body .institution-unit-service-mirror,
 body.native-shell.institution-native-body .institution-unit-service-mirror :is(.unit-service-panels, .unit-service-panel) { gap: 0; min-height: 0; border-radius: 0; }
 body.native-shell.institution-native-body .institution-unit-service-mirror .unit-service-panel-header { background-image: none; }
-body.native-shell.institution-native-body .institution-unit-service-mirror .unit-service-panel-badges { margin-top: 8px; gap: 12px; color: var(--institution-muted); font-size: 12px; }
-body.native-shell.institution-native-body .institution-unit-service-mirror .unit-service-panel-actions a { display: inline-flex; align-items: center; justify-content: center; width: 180px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--institution-text); border-radius: 6px; color: #fff; background: var(--institution-text); font-size: 12px; font-weight: 600; }
-body.native-shell.institution-native-body .institution-native-workspace :is(button,a,input,select,textarea):focus-visible { outline: 2px solid #00a1ad; outline-offset: 2px; }
-body.native-shell.institution-native-body [hidden] { display: none !important; }
+body.native-shell.institution-native-body .institution-unit-service-mirror .unit-service-panel-badges { margin-top: 8px; gap: 12px; color: var(--institution-muted); font-size: 13px; }
+body.native-shell.institution-native-body .institution-unit-service-mirror .unit-service-panel-actions a { display: inline-flex; align-items: center; justify-content: center; width: 180px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--institution-text); border-radius: 999px; color: #fff; background: var(--institution-accent); font-size: 13px; font-weight: 600; }
+.institution-native-body .institution-native-workspace :is(.institution-unit-create-card,.institution-edit-unit-page,.institution-medication-form-card,.institution-specialty-form-card,.institution-service-editor) {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.institution-native-body .institution-native-workspace form:not(.institution-native-actions form) button[type=submit]:not(.institution-native-table button) {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--institution-accent);
+  border-radius: 999px;
+  color: #fff;
+  background: var(--institution-accent);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
 
-@media (min-width: 641px) {
-  html body.native-shell.institution-native-body[class] { height: var(--platform-viewport-height); overflow: hidden; }
-  html body.native-shell.institution-native-body[class] > .shell > .institution-native-screen { height: var(--platform-viewport-height); min-height: 0; }
-  body.native-shell.institution-native-body .institution-native-sidebar { display: flex; position: relative; top: auto; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
-  body.native-shell.institution-native-body .institution-native-menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #7babb5 transparent; scrollbar-gutter: stable; }
-  body.native-shell.institution-native-body .institution-native-workspace { height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #8dafac #f2f7f6; scrollbar-gutter: stable; }
-}
 @media (max-width: 1100px) {
-  body.native-shell.institution-native-body { --institution-sidebar-width: 210px; }
-  body.native-shell.institution-native-body .institution-workspace-context { margin-left: 0; }
+  .institution-navigation { gap: 4px; }
+  .institution-navigation a { gap: 8px; padding-inline: 12px; font-size: 14px; }
+  .institution-native-body .institution-unit-cards button { padding: 13px; font-size: 15px; }
+  .institution-unit-types { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .institution-workspace-session { gap: 10px; }
+  .institution-workspace-session > a { padding-right: 10px; }
 }
-@media (max-width: 640px) {
-  body.native-shell.institution-native-body .institution-native-screen { display: flex; flex-direction: column; }
-  body.native-shell.institution-native-body .institution-native-topbar { order: -1; flex-wrap: wrap; gap: 8px; padding: 6px 12px; }
-  body.native-shell.institution-native-body .institution-workspace-context { text-align: right; }
-  body.native-shell.institution-native-body .institution-workspace-session { width: 100%; justify-content: space-between; gap: 8px; }
-  body.native-shell.institution-native-body .institution-workspace-session summary { padding: 7px 9px; font-size: 11px; }
-  body.native-shell.institution-native-body .institution-workspace-session .klini-session-dropdown { left: 0; right: auto; }
-  body.native-shell.institution-native-body .institution-native-sidebar { display: block; position: static; width: 100%; min-width: 0; max-width: 100%; min-height: 0; padding: 10px; border-right: 0; border-bottom: 1px solid var(--institution-border); }
-  body.native-shell.institution-native-body .institution-native-menu { display: flex; overflow-x: auto; }
-  body.native-shell.institution-native-body .institution-native-menu a { flex: 0 0 auto; padding: 8px 12px; white-space: nowrap; }
-  body.native-shell.institution-native-body .institution-native-menu-divider { display: none; }
-  body.native-shell.institution-native-body .institution-native-workspace { width: 100%; }
-  body.native-shell.institution-native-body .institution-catalog-toolbar-actions { width: 100%; display: flex; justify-content: flex-start; }
-  body.native-shell.institution-native-body .institution-native-workspace .institution-catalog-toolbar { flex-direction: column; align-items: stretch; }
-  body.native-shell.institution-native-body .institution-catalog-filter-buttons { flex: 0 0 auto; width: 100%; max-width: 100%; }
+@media (max-width: 900px) {
+  [data-institution-catalog-shell="subunits"] .institution-list-heading { flex-wrap: wrap; }
+  [data-institution-catalog-shell="subunits"] .institution-list-heading > span { width: 100%; }
+  .institution-list-heading .institution-unit-selector { margin-left: 0; width: calc(50% - 6px); }
+  .institution-native-body .institution-native-workspace .institution-unit-selector + .institution-catalog-search { width: calc(50% - 6px); }
+  .institution-top-row { flex-wrap: wrap; gap: 12px; padding-block: 12px; }
+  .institution-workspace-context { padding-left: 12px; }
+  .institution-workspace-session { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .institution-native-body .institution-workspace-session .klini-session-menu { position: static; }
+  .institution-native-body .institution-workspace-session .klini-session-dropdown { right: 16px; left: auto; top: 100%; }
+  .institution-unit-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .institution-heading { margin-bottom: 22px; }
+  .institution-native-body .institution-native-workspace { padding-block: 20px 28px; }
+}
+@media (max-width: 810px) {
+  .institution-navigation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; padding-block: 10px; }
+  .institution-navigation a { justify-content: center; }
+  .institution-heading { flex-wrap: wrap; gap: 16px; }
+  .institution-heading .institution-catalog-primary-action { margin-bottom: 0; }
+  .institution-native-body .institution-native-workspace .institution-catalog-toolbar-actions { width: 100%; }
+}
+@media (max-width: 580px) {
+  .institution-list-heading .institution-unit-selector,
+  .institution-native-body .institution-native-workspace .institution-unit-selector + .institution-catalog-search { width: 100%; }
+  .institution-navigation { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .institution-navigation a { padding-inline: 2px; gap: 6px; font-size: 13px; }
+  .institution-native-body .institution-navigation svg { width: 18px; height: 18px; }
+  .institution-workspace-session { justify-content: space-between; gap: 6px; font-size: 12px; }
+  .institution-workspace-session > a { padding-right: 0; border: 0; }
+  .institution-native-body .institution-workspace-session .klini-session-logout button { padding-inline: 10px; font-size: 12px; }
+  .institution-workspace-context { position: static; border-left: 1px solid var(--institution-border); }
+  .institution-workspace-context::before { display: none; }
+  .institution-picker { position: static; }
+  .institution-picker nav { left: auto; right: 16px; top: 100%; }
+  .institution-unit-cards { gap: 8px; margin-bottom: 18px; }
+  .institution-native-body .institution-unit-cards button { min-height: 84px; padding: 10px; font-size: 14px; }
+  .institution-unit-cards button > span:first-child { grid-column: 1 / -1; }
+  .institution-card-icon { grid-area: 2 / 2 / 3 / 3; align-self: end; width: 32px; height: 32px; }
+  .institution-native-body .institution-card-icon svg { width: 21px; height: 21px; }
+  .institution-unit-cards b { font-size: 28px; }
+  .institution-pills { gap: 7px; }
+  .institution-unit-types { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .institution-native-body .institution-native-workspace .institution-pills button { font-size: 13px; white-space: normal; }
+  .institution-list-heading { flex-direction: column; align-items: stretch; padding: 14px; }
+  .institution-list-heading h2,.institution-list-heading > span:not(.sr-only) { font-size: 20px; }
+  .institution-native-body .institution-native-workspace .institution-catalog-search { width: 100%; }
+  .institution-footer { flex-wrap: wrap; padding-block: 10px; gap: 6px; }
+  .institution-native-body .institution-footer :is(a,button) { gap: 5px; font-size: 12px; }
+  .institution-native-body .institution-service-detail { padding: 0; }
+  .institution-native-body .institution-service-detail > nav { flex-wrap: wrap; }
+}
+
+/* The service header, filters and hospital list share one card. */
+body.institution-native-body [data-service-catalog] .institution-service-panels {
+  margin-top: 18px;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] {
+  --service-inset: 18px;
+  background: #fff;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] > :is(
+  .institution-service-panel-header, .institution-service-filter-toolbar, .institution-native-table-scroll
+) {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] > .institution-service-panel-header {
+  gap: 16px 24px;
+  padding: 18px var(--service-inset);
+  border-bottom: 1px solid var(--institution-border);
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-copy {
+  flex: 1 1 320px;
+  gap: 5px;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-copy h2 {
+  color: var(--institution-text);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.25;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-copy :is(p,small) {
+  margin: 0;
+  color: var(--institution-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-copy > div { gap: 10px; }
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-copy small { font-size: 13px; }
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-actions {
+  justify-content: flex-start;
+  gap: 9px;
+}
+body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-actions button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 14px;
+  line-height: 1.25;
+  border-radius: 999px;
+}
+body.institution-native-body [data-service-panel] .institution-service-actions button:not([data-service-units-toggle]) {
+  color: var(--institution-accent);
+  background: #fff;
+  border-color: var(--institution-border);
+}
+body.institution-native-body [data-service-panel] .institution-service-actions button:not([data-service-units-toggle]):hover,
+body.institution-native-body [data-service-panel] button[data-service-select]:hover {
+  border-color: var(--institution-accent);
+  background: var(--institution-tint);
+}
+body.institution-native-body [data-service-panel] button[data-service-units-toggle]:hover { background: #006b6e; }
+
+body.institution-native-body [data-service-catalog] [data-service-panel] > .institution-service-filter-toolbar {
+  flex-flow: row wrap;
+  padding: 12px var(--service-inset);
+  border-bottom: 1px solid var(--institution-border);
+}
+body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions {
+  flex: 1 1 480px;
+  gap: 12px;
+}
+body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions .institution-catalog-search {
+  flex: 0 1 330px;
+  max-width: 100%;
+}
+body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions input,
+body.institution-native-body [data-service-panel] .institution-service-filter-toolbar button {
+  min-height: 40px;
+}
+body.institution-native-body [data-service-panel] .institution-catalog-filter-buttons button b {
+  color: inherit;
+  background: #f2f5f8;
+  font-weight: 600;
+}
+body.institution-native-body [data-service-panel] .institution-catalog-filter-buttons button[aria-pressed=true] b { background: #fff; }
+
+body.institution-native-body [data-service-panel] .institution-native-table-scroll {
+  container-type: inline-size;
+}
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table { min-width: 890px; }
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table th:first-child { width: 22%; }
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table th:nth-child(3) { width: 19%; }
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table th:nth-child(4) { width: 20%; }
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table th:nth-child(5) { width: 14%; }
+body.institution-native-body [data-service-panel] .institution-service-hospitals-table th:nth-child(6) { width: 12%; }
+body.institution-native-body [data-service-panel] .institution-service-all-table { min-width: 810px; }
+body.institution-native-body [data-service-panel] button[data-service-select] {
+  padding: 6px 12px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  color: var(--institution-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+body.institution-native-body [data-service-panel] .institution-native-table [data-service-empty] > td {
+  height: auto;
+  padding: 0;
+  border-bottom: 0;
+  background: #fff;
+}
+/* Keep the message in view while the wider table is scrolled sideways. */
+body.institution-native-body [data-service-panel] .institution-service-empty {
+  position: sticky;
+  left: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: min(100%, 100cqi);
+  min-height: 182px;
+  padding: 22px var(--service-inset);
+  text-align: center;
+  white-space: normal;
+}
+body.institution-native-body [data-service-panel] .institution-service-empty svg {
+  width: 72px;
+  height: 58px;
+  margin-bottom: 14px;
+  color: #00a5a6;
+  stroke-width: 1.5;
+}
+body.institution-native-body [data-service-panel] .institution-service-empty strong {
+  color: var(--institution-text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+body.institution-native-body [data-service-panel] .institution-service-empty p {
+  margin: 6px 0 0;
+  color: var(--institution-muted);
+  font-size: 14px;
+}
+body.institution-native-body [data-service-panel] .institution-service-unit-panel {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: var(--service-inset);
+  border: 0;
+  border-top: 1px solid var(--institution-border);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+body.institution-native-body [data-service-panel] .institution-service-unit-search input,
+body.institution-native-body [data-service-panel] .institution-service-unit-panel footer button { border-radius: 999px; }
+body.institution-native-body [data-service-panel] .institution-service-unit-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
+}
+body.institution-native-body [data-service-panel] .institution-service-unit-list strong { font-size: 14px; }
+body.institution-native-body [data-service-panel] .institution-service-unit-list small,
+body.institution-native-body [data-service-panel] .institution-service-unit-panel header strong { color: var(--institution-muted); font-size: 13px; }
+
+@media (max-width: 960px) {
+  body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions .institution-catalog-search { flex: 1 1 0; }
+}
+@media (max-width: 620px) {
+  body.institution-native-body [data-service-catalog] [data-service-panel] { --service-inset: 14px; }
+  body.institution-native-body [data-service-panel] .institution-catalog-toolbar-actions .institution-catalog-search {
+    width: 100%;
+    flex: none;
+  }
+  body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-actions,
+  body.institution-native-body [data-service-panel] .institution-catalog-filter-buttons {
+    width: 100%;
+    gap: 6px;
+  }
+  body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-actions button,
+  body.institution-native-body [data-service-panel] .institution-catalog-filter-buttons button {
+    flex: 1 1 auto;
+    padding-inline: 9px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  body.institution-native-body [data-service-catalog] [data-service-panel] .institution-service-actions button[data-service-units-toggle] { flex-basis: 100%; }
+  body.institution-native-body [data-service-panel] .institution-service-unit-panel footer { flex-wrap: wrap; }
+  body.institution-native-body [data-service-panel] .institution-service-empty strong { font-size: 17px; }
 }

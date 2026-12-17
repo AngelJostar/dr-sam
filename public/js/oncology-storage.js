@@ -40,7 +40,7 @@ const oncologyStorage = (() => {
 
 function applyOncologyPermissions() {
   if (oncologyContext.canEdit) return;
-  document.querySelectorAll('[data-new],[data-open-slot],[data-advance],[data-release],[data-binder-new],[data-binder-active],[data-binder-edit],#hours-form [type=submit],#block-form [type=submit]').forEach(button => {
+  document.querySelectorAll('[data-new],[data-open-slot],[data-advance],[data-release],[data-binder-new],[data-binder-active],[data-binder-edit],[data-list-new],[data-list-edit],[data-list-assign],#hours-form [type=submit],#block-form [type=submit]').forEach(button => {
     button.disabled = true;
     button.title = 'Acceso de consulta';
   });

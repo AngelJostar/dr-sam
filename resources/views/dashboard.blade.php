@@ -9,6 +9,7 @@
     'institution' => 'Una red organizada de instituciones y servicios.',
     'unit' => 'Agenda, inventario y operación de tu unidad.',
     'operational' => 'Solicitudes, autorizaciones y seguimiento operativo.',
+    'pediatric_icu' => 'Solicitudes y seguimiento de nutrición parenteral pediátrica.',
     'operational_outpatient' => 'Atención y seguimiento de consulta externa.',
     'external_pharmacy' => 'Surtido y entregas de farmacia externa.',
     'digital_pharmacy' => 'Productos, pedidos y despacho de farmacia.',

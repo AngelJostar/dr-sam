@@ -28,6 +28,7 @@
     'community_admin' => 'Comunidades, miembros, eventos y publicaciones.',
     'institution' => 'Catalogo institucional, unidades, servicios, contratos y cobertura.',
     'operational' => 'Solicitudes, autorizaciones y seguimiento operativo.',
+    'pediatric_icu' => 'Solicitudes de nutrición parenteral pediátrica y seguimiento por hospital.',
     'operational_outpatient' => 'Administración de la consulta externa.',
     'provider_medicines' => 'Administración de la distribución de medicamentos.',
     'provider_npt' => 'Catalogos de productos, solicitudes NPT y quimioterapias, estatus de central y reportes.',
@@ -46,6 +47,7 @@
 
   $moduleDepartments = [
     'community_admin' => 'Klini Wellness',
+    'pediatric_icu' => 'Cuidados intensivos pediátricos',
     'doctor' => 'Direccion Medica',
     'patient' => 'Atencion a Pacientes',
     'superadmin' => 'Gobierno modular',
@@ -93,6 +95,7 @@
               </div>
               @php
                 $panelRoute = config("drsam.modules.{$module->key}.route", $module->target);
+                if ($module->key === 'pediatric_icu' && ! $module->enabled) $panelRoute = null;
               @endphp
               <h3>
                 @if($panelRoute && \Illuminate\Support\Facades\Route::has($panelRoute))
@@ -104,7 +107,11 @@
               <small>{{ $moduleDepartments[$module->key] ?? 'Direccion Administrativa' }}</small>
               <p>{{ $moduleDescriptions[$module->key] ?? 'Modulo administrable de plataforma.' }}</p>
               <div class="superadmin-native-module-footer">
-                <strong>{{ count($module->roles ?? []) }} perfiles</strong>
+                @if($module->key === 'pediatric_icu')
+                  <strong><a href="{{ route('superadmin.pediatric-icu.access') }}" aria-label="Administrar accesos a UCI Pediátrica">Accesos</a></strong>
+                @else
+                  <strong>{{ count($module->roles ?? []) }} perfiles</strong>
+                @endif
                 @if($panelRoute && \Illuminate\Support\Facades\Route::has($panelRoute))
                   <a class="klini-module-access" href="{{ route($panelRoute) }}" aria-label="Acceder a {{ $module->label }}">Acceder <span aria-hidden="true">→</span></a>
                 @endif
