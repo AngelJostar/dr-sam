@@ -61,12 +61,23 @@ final class OrderBoard
             return 'Rechazada';
         }
 
+        if (MixtureAuthorizationPolicy::usesDirectPediatricDispatch($order->payload, $order->request_type)) {
+            return match (true) {
+                $order->mixtureIntegration?->remote_status === 'materialization_failed' => 'Error de integración',
+                $order->mixtureIntegration?->cbta_request_id !== null => 'Recibida en MezclasPro',
+                $order->mixtureIntegration?->sync_status === 'failed' => 'Envío no confirmado',
+                default => 'Pendiente de envío',
+            };
+        }
+
         return MixtureAuthorizationPolicy::allApproved($order->payload, 'npt') ? 'Aprobada' : 'Pendiente';
     }
 
     public static function cancellable(ProviderRequest $order): bool
     {
-        return $order->status === 'requested' && ! $order->mixtureIntegration?->cbta_request_id
+        // Direct dispatch can already have reached the central even if the response was lost.
+        return ! MixtureAuthorizationPolicy::usesDirectPediatricDispatch($order->payload, $order->request_type)
+            && $order->status === 'requested' && ! $order->mixtureIntegration?->cbta_request_id
             && ! in_array('approved', $order->payload['authorizations'] ?? [], true);
     }
 }

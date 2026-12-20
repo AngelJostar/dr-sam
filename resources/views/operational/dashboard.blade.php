@@ -303,6 +303,7 @@
                 @forelse ($visibleRequests as $providerRequest)
                   @php
                     $requestAuthorizations = data_get($providerRequest->payload, 'authorizations', []);
+                    $directPediatric = \App\Support\MixtureAuthorizationPolicy::usesDirectPediatricDispatch($providerRequest->payload ?? [], $providerRequest->request_type);
                     $authorizationRequirements = \App\Support\MixtureAuthorizationPolicy::requirements($providerRequest->request_type);
                     $authorizationLabels = $providerRequest->request_type === 'chemo'
                       ? ['oncology' => 'Centro Onc.', 'pharmacy' => 'Farm. Intra.']
@@ -332,6 +333,8 @@
                       $providerRequest->status === 'delivered' => 'Entregada',
                       $providerRequest->status === 'in_route' => 'En ruta',
                       $providerRequest->status === 'preparing' => 'Preparada',
+                      $directPediatric && $providerRequest->mixtureIntegration?->sync_status === 'failed' => 'Envío no confirmado',
+                      $directPediatric => 'Pendiente de envío',
                       $allAuthorizationsApproved => 'Pendiente',
                       default => 'En revisión',
                     };
@@ -352,6 +355,9 @@
                     <td>{{ data_get($providerRequest->payload, 'doctor', $isOncology ? 'Dra. Laura Benitez' : 'Carter Jimmy') }}</td>
                     <td>
                       <div class="operational-authorization-list">
+                        @if ($directPediatric)
+                          <span class="operational-chip">No aplica · Envío directo</span>
+                        @else
                         @foreach ($authorizationLabels as $authorizationKey => $authorizationLabel)
                           @php
                             $authorizationStatus = \App\Support\MixtureAuthorizationPolicy::status($requestAuthorizations, $authorizationKey, $providerRequest->request_type);
@@ -394,6 +400,7 @@
                             </span>
                           @endif
                         @endforeach
+                        @endif
                       </div>
                     </td>
                     <td><strong>{{ data_get($providerRequest->payload, 'mix_status', $isOncology ? 'Protocolo por validar' : 'No Estable') }}</strong></td>
@@ -405,7 +412,9 @@
                           $inspectionAlreadyCompleted = in_array($remoteMixtureStatus, ['ready', 'in_route', 'delivered'], true)
                             || in_array($providerRequest->status, ['ready', 'in_route', 'delivered'], true);
                         @endphp
-                        @if ($providerWasSent)
+                        @if ($directPediatric)
+                          <span class="operational-chip">{{ $providerRequest->mixtureIntegration?->cbta_request_id ? 'MezclasPro' : 'Por confirmar' }}</span>
+                        @elseif ($providerWasSent)
                           <span class="authorization-pill auth-approved">{{ $assignedProviderName }}</span>
                         @elseif ($allAuthorizationsApproved && ! $authorizationIsLocked && ! $inspectionAlreadyCompleted && $providerRequest->request_type !== 'chemo')
                           <div class="operational-provider-control">
@@ -430,7 +439,9 @@
                         @endif
                       </td>
                       <td>
-                        @if ($isInpatientPharmacy && $allAuthorizationsApproved && ! $authorizationIsLocked && ! $cancellationLockedByCbta)
+                        @if ($directPediatric)
+                          <span class="operational-chip">Ver detalle de UCI</span>
+                        @elseif ($isInpatientPharmacy && $allAuthorizationsApproved && ! $authorizationIsLocked && ! $cancellationLockedByCbta)
                           <form class="operational-mini-form" method="post" action="{{ route('operational.provider-requests.status', $providerRequest) }}">
                             @csrf
                             @method('patch')

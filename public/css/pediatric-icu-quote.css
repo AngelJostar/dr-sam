@@ -1,0 +1,79 @@
+/* minmax(0, 1fr): sin esto la columna implícita crece al ancho mínimo de la tabla de la vista previa y el formulario se corta en móvil. */
+.icu .npt-quote-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 22px; }
+.icu .npt-quote-form [hidden] { display: none; }
+/* Modal de nueva cotización: ancho amplio como en MezclasPro; el formulario usa el relleno del propio modal. */
+.icu-dialog.npt-quote-dialog { width: min(1080px, calc(100% - 24px)); max-height: calc(100vh - 24px); padding: 0; }
+.npt-quote-dialog .dialog-body { padding: 0 22px 22px; }
+.icu .npt-quote-dialog .npt-quote-form { padding: 0; }
+.npt-quote-dialog .npt-quote-footer { position: sticky; bottom: 0; z-index: 1; padding-block: 14px; background: #fff; }
+@media (max-width: 520px) { .npt-quote-dialog .dialog-body { padding: 0 14px 14px; } }
+.npt-quote-header { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; }
+.npt-quote-header > div { display: grid; gap: 5px; padding: 12px; border: 1px solid #d8e4eb; border-radius: 10px; background: #f5f9fa; }
+.npt-quote-header span, .npt-quote-note { color: #52647a; }
+.npt-quote-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.npt-quote-steps li { padding: 7px 12px; border-radius: 20px; color: #52647a; background: #f4f7f9; }
+.npt-quote-steps [aria-current] { color: #006b68; background: #e5f4f2; font-weight: 700; }
+.npt-quote-group { min-width: 0; margin: 0 0 14px; padding: 14px; border: 1px solid #cbdce6; border-radius: 10px; }
+.npt-quote-group legend { padding: 0 6px; font-weight: 700; color: #082441; }
+.npt-quote-group-head { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+/* Receta y selección de presentaciones: tablas como en MezclasPro. */
+.npt-quote-grid { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.npt-quote-grid th, .npt-quote-grid td { padding: 10px 8px; border-bottom: 1px solid #dde6ef; vertical-align: middle; text-align: left; overflow-wrap: anywhere; }
+.npt-quote-grid th { background: #f2f6fa; font-weight: 600; color: #082441; }
+.npt-quote-grid th:last-child, .npt-quote-grid td:last-child { width: 76px; text-align: center; }
+.npt-quote-grid:not(:has(th:nth-child(5))) th:nth-child(2) { width: 30%; }
+.npt-quote-grid:has(th:nth-child(5)) th:nth-child(2) { width: 24%; }
+.npt-quote-grid:has(th:nth-child(5)) th:nth-child(3) { width: 16%; }
+.npt-quote-grid:has(th:nth-child(5)) th:nth-child(4) { width: 14%; }
+.npt-quote-grid strong, .npt-quote-grid small { display: block; }
+.npt-quote-grid small { color: #647991; }
+.npt-quote-recipe { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 14px; font-size: 13px; }
+.npt-quote-recipe dt { color: #647991; font-size: 12px; }
+.npt-quote-recipe dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.npt-quote-qty { display: flex; align-items: stretch; min-width: 0; }
+.npt-quote-qty input { border-radius: 4px 0 0 4px; }
+.npt-quote-qty span { display: grid; place-items: center; padding: 0 12px; border: 1px solid #c8d8e8; border-left: 0; border-radius: 0 4px 4px 0; background: #eef3f8; color: #455771; font-size: 12px; }
+.npt-quote-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #d3dfeb; border-radius: 6px; background: #fff; color: #1b2f4a; cursor: pointer; }
+.npt-quote-icon:hover:not(:disabled) { background: #f2f6fa; }
+.npt-quote-icon:disabled { opacity: .5; cursor: not-allowed; }
+.qw-autocomplete { position: relative; min-width: 0; }
+.qw-search { display: flex; position: relative; align-items: center; }
+.qw-search::before { content: ''; position: absolute; left: 12px; width: 16px; height: 16px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2367829c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.npt-quote-form .qw-search input { padding-left: 40px; }
+.qw-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; max-height: min(360px, 45vh); overflow-y: auto; border: 1px solid #c8d8e8; border-radius: 0 0 4px 4px; background: #fff; box-shadow: 0 8px 16px #142e521a; }
+.qw-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px; border-bottom: 1px solid #e1e9f0; font-size: 12px; cursor: pointer; text-align: left; }
+.qw-result:last-child { border-bottom: 0; }
+.qw-result strong, .qw-result small { display: block; overflow-wrap: anywhere; }
+.qw-result small { color: #647991; }
+.qw-result:not([aria-disabled=true]):hover, .qw-result[aria-selected=true] { background: #e8f7f4; }
+.qw-result[aria-disabled=true] { color: #728398; cursor: not-allowed; }
+.qw-result-price { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qw-result-status { margin: 0; padding: 12px; color: #647991; font-size: 12px; }
+.npt-quote-form input, .npt-quote-form select { width: 100%; min-width: 0; box-sizing: border-box; }
+.npt-quote-form input[readonly] { background: #f4f7f9; }
+.npt-quote-actions, .npt-quote-footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.npt-quote-footer { justify-content: flex-end; margin: 0; padding-top: 14px; border-top: 1px solid #d8e4eb; }
+.npt-quote-footer [data-quote-back] { margin-right: auto; }
+.npt-quote-total { text-align: end; color: #082441; font-weight: 700; }
+.npt-quote-document { border: 1px solid #d8e4eb; border-radius: 12px; padding: clamp(12px, 3vw, 28px); }
+.npt-quote-document > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.npt-quote-document h3 { margin: 0; }
+.npt-quote-table { overflow-x: auto; margin-block: 14px; }
+.npt-quote-table table { width: 100%; min-width: 420px; border-collapse: collapse; }
+.npt-quote-table caption { text-align: left; font-weight: 700; margin-bottom: 6px; }
+.npt-quote-table th, .npt-quote-table td { padding: 8px; border-bottom: 1px solid #d8e4eb; text-align: left; }
+.npt-quote-table th { background: #f4f7f9; }
+.npt-quote-totals { max-width: 340px; margin-left: auto; }
+.npt-quote-totals > div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+.npt-quote-totals > div:last-child { border-top: 1px solid #d8e4eb; font-weight: 700; }
+.npt-quote-totals dd { margin: 0; }
+@media (max-width: 640px) {
+    /* En pantallas angostas cada fila de las tablas se apila y cada dato conserva su etiqueta. */
+    .npt-quote-grid thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .npt-quote-grid, .npt-quote-grid tbody, .npt-quote-grid tr, .npt-quote-grid td { display: block; width: auto !important; }
+    .npt-quote-grid tr { padding: 10px 0; border-bottom: 1px solid #dde6ef; }
+    .npt-quote-grid td { padding: 4px 0; border: 0; text-align: left; }
+    .npt-quote-grid td:not(:first-child):not(:last-child)::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #647991; font-size: 12px; font-weight: 600; }
+    .npt-quote-grid td:last-child { text-align: right; }
+}
+@media (max-width: 520px) { .icu .npt-quote-form { padding: 14px; } }

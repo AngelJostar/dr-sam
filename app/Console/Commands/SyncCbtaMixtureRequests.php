@@ -17,7 +17,7 @@ class SyncCbtaMixtureRequests extends Command
             ->when($this->option('id'), fn ($query, $id) => $query->whereKey($id))
             ->when(! $this->option('id'), fn ($query) => $query
                 ->where(function ($query): void {
-                    $query->whereIn('sync_status', ['prevalidated', 'synced'])
+                    $query->whereIn('sync_status', ['pending_dispatch', 'prevalidated', 'synced'])
                         ->orWhere(function ($query): void {
                             $query->where('sync_status', 'failed')
                                 ->where('sync_attempts', '<', (int) config('cbta.max_sync_attempts', 10))

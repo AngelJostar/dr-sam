@@ -14,7 +14,7 @@ final class OrderSpreadsheet
 {
     public const HEADERS = [
         'Tipo', 'ID mezcla', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
-        'Solicitud', 'Entrega programada', 'Lote', 'Aprobación', 'Estado',
+        'Solicitud', 'Entrega programada', 'Lote', 'Validación / envío', 'Estado',
     ];
 
     private const WIDTHS = [22, 27, 36, 34, 34, 40, 23, 26, 22, 20, 22];
@@ -72,7 +72,8 @@ final class OrderSpreadsheet
     public static function cells(ProviderRequest $record, MedicalUnit $unit): array
     {
         return [
-            'NPT pediátrica', $record->mixtureIntegration?->cbta_request_id, $record->external_id,
+            data_get($record->payload, 'clinical_format.npt_mode') === 'ADULT' ? 'NPT adulto' : 'NPT pediátrica',
+            $record->mixtureIntegration?->cbta_request_id, $record->external_id,
             $unit->institution?->name, $unit->name, $record->patient?->full_name,
             $record->requested_at?->format('d/m/Y H:i'), $record->required_at?->format('d/m/Y H:i'),
             data_get($record->payload, 'lot'), OrderBoard::approval($record), data_get($record->payload, 'adjustment_hold') ? 'En ajuste' : OncologyMixtureBoard::statusLabel($record),

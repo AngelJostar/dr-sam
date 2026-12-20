@@ -142,7 +142,7 @@
 
     document.querySelectorAll('.icu main table, [data-icu-access-table]').forEach(table => {
         if (!table.tHead || !table.tBodies.length) return;
-        const rows = [...table.tBodies[0].rows].filter(row => row.cells.length > 1);
+        const rows = () => [...table.tBodies[0].rows].filter(row => row.cells.length > 1);
         const filters = new Map();
         const summary = document.createElement('div');
         summary.className = 'icu-filter-summary';
@@ -157,7 +157,8 @@
 
         function refresh() {
             let total = 0;
-            for (const row of rows) {
+            const currentRows = rows();
+            for (const row of currentRows) {
                 const hide = [...filters].some(([index, set]) => !set.has(cellValue(row.cells[index])));
                 row.classList.toggle('drsam-table-filter-hidden', hide);
                 // Keep hidden orders out of the reconciliation and restore them with the row.
@@ -167,7 +168,7 @@
             }
             buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(filters.has(index))));
             summary.hidden = !filters.size;
-            count.textContent = total + ' de ' + rows.length + ' registros en esta página';
+            count.textContent = total + ' de ' + currentRows.length + ' registros en esta página';
         }
 
         const buttons = [...table.tHead.rows[0].cells].map((cell, index) => {
@@ -185,7 +186,7 @@
             button.setAttribute('aria-expanded', 'false');
             button.setAttribute('aria-pressed', 'false');
             button.addEventListener('click', () => {
-                const values = [...new Set(rows.map(row => cellValue(row.cells[index])))];
+                const values = [...new Set(rows().map(row => cellValue(row.cells[index])))];
                 values.sort(compareValues);
                 open(button, name, values, filters.get(index), selection => {
                     if (selection) filters.set(index, selection);
@@ -203,5 +204,6 @@
             }
         });
         reset.addEventListener('click', () => { filters.clear(); refresh(); });
+        table.addEventListener('icu:rows-updated', refresh);
     });
 })();

@@ -85,7 +85,9 @@ final class PediatricAgents
         $open = ! in_array($order->status, OncologyMixtureBoard::CLOSED, true);
 
         return match ($check) {
-            'nursing', 'pharmacy' => $open && MixtureAuthorizationPolicy::status($order->payload['authorizations'] ?? [], $check, 'npt') === 'pending',
+            'nursing', 'pharmacy' => $open
+                && ! MixtureAuthorizationPolicy::usesDirectPediatricDispatch($order->payload, 'npt')
+                && MixtureAuthorizationPolicy::status($order->payload['authorizations'] ?? [], $check, 'npt') === 'pending',
             'adjustment' => (bool) $order->has_adjustment,
             'reference' => blank($order->external_id),
             'components' => $this->incompleteRecord(data_get($order->payload, 'clinical_format.products', [])),

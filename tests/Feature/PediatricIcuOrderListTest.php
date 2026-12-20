@@ -11,6 +11,7 @@ use App\Models\User;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ class PediatricIcuOrderListTest extends TestCase
     private const HEADERS = [
         'Tipo', 'ID mezcla', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
         'Fecha y hora de solicitud', 'Fecha y hora programada de entrega', 'Lote',
-        'Ver', 'Mensajes', 'Aprobación', 'Ajustes', 'Estado de proceso',
+        'Ver', 'Mensajes', 'Validación / envío', 'Ajustes', 'Estado de proceso',
     ];
 
     private const TABLE = '//table[contains(concat(" ",normalize-space(@class)," "), " icu-orders ")]';
@@ -43,6 +44,28 @@ class PediatricIcuOrderListTest extends TestCase
         $xpath = $this->table(0);
         $this->assertSame(1, $xpath->query(self::TABLE.'/tbody/tr/td[@colspan="14"]')->length);
         $this->assertSame(0, $xpath->query(self::TABLE.'/tbody/tr/td/a')->length);
+    }
+
+    public function test_live_board_reflects_new_status_with_existing_filters_and_without_contacting_mezclaspro(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+        $order = $this->order($this->hospital, 'NPT-LIVE', 'Paciente QA', '09:10', '16:30');
+        $other = MedicalUnit::create(['name' => 'Otro hospital QA']);
+        $this->order($other, 'NPT-HIDDEN', 'Otro paciente QA', '09:10', '16:30');
+        $params = ['unit' => $this->hospital->id, 'q' => 'NPT-LIVE'];
+        $url = route('pediatric-icu.board-status', $params);
+        $this->get(route('pediatric-icu.dashboard', $params))->assertOk()->assertSee('data-icu-live-board', false);
+        $this->getJson($url)->assertOk()->assertJsonPath('counts.pending', 1)->assertJsonPath('total', 1);
+        $order->update(['status' => 'accepted']);
+        $live = $this->getJson($url)->assertOk()->assertJsonPath('total', 1);
+        $this->assertStringContainsString('Aceptada', $live->json('rows'));
+        $this->assertStringNotContainsString('NPT-HIDDEN', $live->json('rows'));
+        $this->getJson(route('pediatric-icu.board-status', ['unit' => $other->id]))->assertForbidden();
+        $order->update(['status' => 'preparing']);
+        $this->getJson(route('pediatric-icu.board-status', $params + ['state' => 'pending']))
+            ->assertOk()->assertJsonPath('counts.preparing', 1)->assertJsonPath('total', 0);
+        Http::assertNothingSent();
     }
 
     public function test_the_board_lists_only_the_selected_hospitals_icu_orders_newest_first_with_row_actions(): void

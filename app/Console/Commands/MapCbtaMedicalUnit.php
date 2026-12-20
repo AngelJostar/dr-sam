@@ -31,6 +31,11 @@ class MapCbtaMedicalUnit extends Command
 
             return self::FAILURE;
         }
+        if ($unit->cbta_npt_link_id || MedicalUnit::where('cbta_npt_external_code', $cbtaCode)->exists()) {
+            $this->error('No se puede sustituir ni duplicar un vínculo NPT aprobado.');
+
+            return self::FAILURE;
+        }
 
         try {
             $npt = $client->nptCatalog($cbtaCode);

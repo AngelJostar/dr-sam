@@ -7,6 +7,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MedicalUnit extends BaseModel
 {
+    public function nptExternalCode(): ?string
+    {
+        return $this->cbta_external_code ?: $this->cbta_npt_external_code;
+    }
+
+    public function nptLinkId(): ?string
+    {
+        return $this->cbta_external_code ? null : $this->cbta_npt_link_id;
+    }
+
     protected function casts(): array
     {
         return [

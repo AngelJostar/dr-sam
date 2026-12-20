@@ -12,6 +12,9 @@
 
     const form = document.querySelector('[data-icu-form]');
     if (!form) return;
+    if (!document.querySelector('dialog[open][aria-labelledby="notice-title"]')) {
+        form.querySelector('[data-icu-review-result]')?.focus();
+    }
     const patient = form.querySelector('[data-icu-patient]');
     function updatePatient(change) {
         const data = patient.selectedOptions[0]?.dataset ?? {};
@@ -35,12 +38,37 @@
     const products = form.querySelector('[data-products]');
     if (!products) return;
     const add = form.querySelector('[data-add-line]');
+    const npt = form.querySelector('[data-npt-mode]');
+    const units = option => option?.dataset[npt.value === 'ADULT' ? 'unitsAdult' : 'unitsInf'] || '';
     function measures(row) {
         const measure = row.querySelector('[data-measure]');
         const previous = measure.value;
-        const values = row.querySelector('[data-component]').selectedOptions[0]?.dataset.units || 'ml';
-        measure.replaceChildren(...values.split('|').map(value => new Option(value === 'ml' ? 'mL' : value, value, false, value === previous)));
+        const component = row.querySelector('[data-component]');
+        Array.from(component.options).forEach(option => {
+            if (!option.value) return;
+            option.disabled = option.hidden = !units(option);
+        });
+        if (component.selectedOptions[0]?.disabled) component.value = '';
+        const values = units(component.selectedOptions[0]).split('|').filter(Boolean);
+        measure.replaceChildren(...values.map(value => new Option(value === 'ml' ? 'mL' : value, value, false, value === previous)));
     }
+    function filterPatients() {
+        patient.querySelectorAll('[data-npt-patient]').forEach(option => {
+            option.disabled = option.hidden = option.dataset.nptPatient !== npt.value;
+        });
+        if (patient.selectedOptions[0]?.disabled) {
+            patient.value = '';
+            updatePatient(true);
+        }
+    }
+    filterPatients();
+    npt.addEventListener('change', () => {
+        filterPatients();
+        Array.from(products.children).forEach(row => {
+            row.querySelector('input').value = '';
+            measures(row);
+        });
+    });
     function renumber() {
         Array.from(products.children).forEach((row, index) => {
             row.querySelectorAll('[name]').forEach(input => {
@@ -63,7 +91,9 @@
         row.querySelector('select').focus();
     });
     products.addEventListener('change', event => {
-        if (event.target.matches('[data-component]')) measures(event.target.closest('.icu-component'));
+        const row = event.target.closest('.icu-component');
+        if (row && event.target.matches('[data-component], [data-measure]')) row.querySelector('input').value = '';
+        if (row && event.target.matches('[data-component]')) measures(row);
     });
     products.addEventListener('click', event => {
         if (event.target.closest('[data-remove-line]') && products.childElementCount > 1) {
@@ -82,10 +112,89 @@
             el.disabled = true;
         });
     }
-    let submitting = false;
-    form.addEventListener('submit', event => {
-        if (submitting) event.preventDefault();
-        submitting = true;
+    const loading = document.querySelector('[data-icu-submit-loading]');
+    const loadingTitle = loading.querySelector('[data-icu-submit-title]');
+    const loadingMessage = loading.querySelector('[data-icu-submit-message]');
+    const waitMessage = loading.querySelector('[data-icu-submit-wait]');
+    const advisory = document.querySelector('[data-icu-advisory-form]');
+    function clearAcceptance() {
+        if (!advisory) return;
+        form.elements.review_acknowledged.disabled = true;
+        form.elements.review_testimony.disabled = true;
+        form.elements.review_testimony.value = '';
+    }
+    advisory?.addEventListener('submit', event => {
+        event.preventDefault();
+        const testimony = advisory.elements.testimony;
+        if (!testimony.value.trim()) {
+            testimony.setCustomValidity('Escribe tu testimonio para continuar.');
+            testimony.reportValidity();
+            return;
+        }
+        advisory.closest('dialog').close();
+        if (!form.reportValidity()) return;
+        form.elements.review_acknowledged.disabled = false;
+        form.elements.review_testimony.disabled = false;
+        form.elements.review_testimony.value = testimony.value.trim();
+        form.requestSubmit(form.querySelector('[data-icu-register]'));
     });
-    window.addEventListener('pageshow', () => { submitting = false; });
+    advisory?.elements.testimony.addEventListener('input', event => event.target.setCustomValidity(''));
+    let submitting = false;
+    let resume = false;
+    let submitTimer;
+    let waitTimer;
+    function resetSubmission() {
+        clearTimeout(submitTimer);
+        clearTimeout(waitTimer);
+        submitting = false;
+        resume = false;
+        form.removeAttribute('aria-busy');
+        clearAcceptance();
+        if (loading.open) loading.close();
+        waitMessage.hidden = true;
+    }
+    loading.addEventListener('cancel', event => event.preventDefault());
+    form.addEventListener('invalid', () => {
+        if (resume) resetSubmission();
+    }, true);
+    form.addEventListener('submit', event => {
+        if (resume) {
+            resume = false;
+            if (event.defaultPrevented) resetSubmission();
+            return;
+        }
+        if (event.defaultPrevented) return;
+        if (submitting) {
+            event.preventDefault();
+            return;
+        }
+        submitting = true;
+        const button = event.submitter;
+        if (button?.name === 'save_draft' || form.elements.mode.value === 'quote') return;
+
+        event.preventDefault();
+        const preview = button?.name === 'preview_review';
+        loadingTitle.textContent = preview ? 'Consultando recomendaciones' : 'Validando y enviando a MezclasPro';
+        loadingMessage.textContent = preview
+            ? 'Estamos consultando a MezclasPro. No se enviará una solicitud con esta consulta.'
+            : 'MezclasPro está revisando la captura. El envío solo continuará si pasa la validación.';
+        form.setAttribute('aria-busy', 'true');
+        loading.showModal();
+        waitTimer = setTimeout(() => { waitMessage.hidden = false; }, 12000);
+
+        // Give the browser a chance to paint the dialog before navigation.
+        let started = false;
+        function submitAfterPaint() {
+            if (started || !submitting) return;
+            started = true;
+            clearTimeout(submitTimer);
+            resume = true;
+            form.requestSubmit(button ?? undefined);
+        }
+        submitTimer = setTimeout(submitAfterPaint, 150);
+        requestAnimationFrame(() => requestAnimationFrame(submitAfterPaint));
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) resetSubmission();
+    });
 })();

@@ -50,6 +50,14 @@
 .icu-dialog h3 { margin-top: 24px; }
 .icu-dialog .icon-button { display: inline-grid; place-items: center; font-size: 22px; }
 .icu-dialog p, .icu .subtle { line-height: 1.55; font-size: 13px; color: var(--muted); }
+.icu-dialog.icu-submit-loading { width: min(410px, calc(100% - 32px)); padding: 30px 24px; text-align: center; }
+.icu-submit-loading::backdrop { background: rgb(12 29 46 / 54%); }
+.icu-submit-loading h2 { margin: 14px 0 0; }
+.icu-submit-loading p { margin: 8px 0 0; }
+.icu-submit-loading .icu-submit-wait { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.icu-submit-spinner { width: 42px; height: 42px; margin-inline: auto; border: 4px solid #dceeee; border-top-color: var(--teal); border-radius: 50%; animation: icu-submit-spin .85s linear infinite; }
+@keyframes icu-submit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icu-submit-spinner { animation: none; } }
 .icu-component { display: grid; grid-template-columns: minmax(0, 3fr) minmax(95px, 1fr) minmax(80px, .8fr) auto; gap: 10px; align-items: end; margin-bottom: 12px; }
 .icu .actions { flex-wrap: wrap; margin-top: 21px; }
 .icu-detail { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; }

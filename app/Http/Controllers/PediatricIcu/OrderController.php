@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\PediatricIcu;
 
 use App\Http\Controllers\Controller;
+use App\Models\MedicalUnit;
 use App\Models\PediatricIcuQuote;
 use App\Models\PediatricNutritionDraft;
+use App\Services\Integrations\Cbta\MixtureIntegrationSyncService;
+use App\Services\Integrations\Cbta\CbtaNptQuoteSync;
 use App\Services\PediatricIcu\NutritionCatalog;
 use App\Services\PediatricIcu\OrderBoard;
 use App\Services\PediatricIcu\OrderInbox;
@@ -13,6 +16,7 @@ use App\Services\PediatricIcu\PediatricWorkspace;
 use App\Services\PediatricIcu\SubmitNutrition;
 use App\Services\Platform\PlatformAuditService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,7 +25,7 @@ class OrderController extends Controller
 {
     private const LIST_RELATIONS = [
         'patient:id,full_name',
-        'mixtureIntegration:id,provider_request_id,cbta_request_id',
+        'mixtureIntegration:id,provider_request_id,cbta_request_id,sync_status,remote_status',
     ];
 
     public function __construct(private PediatricWorkspace $workspace, private OrderBoard $board, private OrderInbox $inbox) {}
@@ -32,6 +36,29 @@ class OrderController extends Controller
         if (! $unit = $context['unit']) {
             return view('pediatric-icu.index', $context);
         }
+        $board = $this->boardData($request, $unit);
+        $drafts = $context['canWrite'] ? PediatricNutritionDraft::pendingFor($unit, $request->user())
+            ->with('patient:id,full_name')->latest('updated_at')->get(['id', 'patient_id', 'updated_at', 'mode']) : collect();
+
+        return view('pediatric-icu.index', $context + $board + compact('drafts'));
+    }
+
+    public function boardStatus(Request $request): JsonResponse
+    {
+        $request->validate(['unit' => 'required|integer|min:1', 'page' => 'nullable|integer|min:1']);
+        $unit = $this->workspace->context($request)['unit'];
+        $board = $this->boardData($request, $unit);
+
+        return response()->json([
+            'counts' => $board['counts'],
+            'total' => $board['orders']->total(),
+            'rows' => view('pediatric-icu.order-rows', $board + compact('unit'))->render(),
+            'pager' => view('pediatric-icu.pager', ['pages' => $board['orders']])->render(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function boardData(Request $request, MedicalUnit $unit): array
+    {
         $unit->loadMissing('institution:id,name');
         $base = $this->board->query($unit, $request);
         $counts = [];
@@ -43,49 +70,75 @@ class OrderController extends Controller
             ->withCount([
                 'interactions as messages_count' => fn ($q) => $q->where('type', 'message'),
                 'interactions as adjustments_count' => fn ($q) => $q->where('type', 'adjustment'),
-            ])->latest('id')->paginate(25)->withQueryString();
+            ])->latest('id')->paginate(25)->withPath(route('pediatric-icu.dashboard'))->withQueryString();
 
-        $drafts = $context['canWrite'] ? PediatricNutritionDraft::pendingFor($unit, $request->user())
-            ->with('patient:id,full_name')->latest('updated_at')->get(['id', 'patient_id', 'updated_at', 'mode']) : collect();
-
-        return view('pediatric-icu.index', $context + compact('counts', 'orders', 'drafts'));
+        return compact('counts', 'orders');
     }
 
-    public function create(Request $request, NutritionCatalog $catalog): View
+    public function create(Request $request, NutritionCatalog $catalog): View|RedirectResponse
     {
         $context = $this->workspace->context($request, true);
         $unit = $context['unit'];
         $request->validate(['draft' => 'nullable|integer|prohibits:quote', 'quote' => 'nullable|integer', 'mode' => 'nullable|in:order,quote', 'patient' => 'nullable|integer']);
         $quote = $request->filled('quote') ? PediatricIcuQuote::where('medical_unit_id', $unit->id)
             ->where('status', 'approved')->whereNull('provider_request_id')->findOrFail($request->integer('quote')) : null;
+        abort_if($quote && ! $quote->hasConvertibleCapture(), 422, 'La cotización debe tener una sola mezcla con presentaciones identificadas y cantidades en mL para convertirla directamente.');
         $draft = $request->filled('draft') ? PediatricNutritionDraft::pendingFor($unit, $request->user())
             ->findOrFail($request->integer('draft')) : null;
+        if (! $quote && ! $draft && $request->input('mode') === 'quote') {
+            return to_route('pediatric-icu.quotes.create', ['unit' => $unit->id, 'patient' => $request->integer('patient') ?: null]);
+        }
         $quotation = ! $quote && ($draft?->mode ?? $request->input('mode')) === 'quote';
-        $patients = $this->workspace->patients($unit)->when($quote || $draft, fn ($q) => $q->whereKey($quote?->patient_id ?? $draft->patient_id))
-            ->orderBy('full_name')->get(['id', 'full_name', 'birth_date', 'sex', 'platform_number', 'metadata']);
         $available = $request->boolean('local_draft') && ! $quote ? ['items' => []] : $catalog->forUnit($unit);
         $offline = ! $available['items'] && ! $quote;
         $catalog = $offline ? $catalog->local() : $available;
+        $patients = $this->workspace->nutritionPatients($unit, $catalog['version'] === 'local' ? 'INF' : null)
+            ->when($quote?->patient_id ?? $draft?->patient_id, fn ($q, $patientId) => $q->whereKey($patientId))
+            ->orderBy('full_name')->get(['id', 'full_name', 'birth_date', 'sex', 'platform_number', 'metadata']);
 
         return view('pediatric-icu.create', $context + compact('quote', 'quotation', 'patients', 'catalog', 'offline', 'draft')
             + ['section' => $quotation || $quote ? 'quotes' : 'dashboard']);
     }
 
-    public function store(Request $request, SubmitNutrition $submit): RedirectResponse
+    public function store(Request $request, SubmitNutrition $submit, MixtureIntegrationSyncService $sync, CbtaNptQuoteSync $quotes): RedirectResponse
     {
         $unit = $this->workspace->context($request, true)['unit'];
         $record = $submit->submit($request, $unit);
+        if (is_array($record)) {
+            return back()->withInput($request->except('preview_review', 'review_receipt', 'review_acknowledged', 'review_testimony'))
+                ->with('pediatric_review', $record);
+        }
         if ($record instanceof PediatricNutritionDraft) {
             return redirect()->route('pediatric-icu.dashboard', ['unit' => $unit->id])
-                ->with('success', 'Borrador privado guardado. Aún no se envió a autorización ni a la central.');
+                ->with('success', 'Borrador privado guardado. Aún no se envió a MezclasPro.');
         }
         if ($record instanceof PediatricIcuQuote) {
-            return redirect()->route('pediatric-icu.quotes.show', ['unit' => $unit->id, 'quote' => $record->id])
-                ->with('success', 'Cotización registrada. Ya puedes agregar el documento de soporte.');
+            $detail = to_route('pediatric-icu.quotes.show', ['unit' => $unit->id, 'quote' => $record->id]);
+            if (! $unit->nptLinkId()) {
+                return $detail->with('success', 'Cotización registrada en Klini. Vincula el hospital para enviarla a MezclasPro.');
+            }
+            try {
+                $quotes->send($record);
+            } catch (\Throwable) {
+                return $detail->withErrors(['quote' => 'La cotización quedó guardada en Klini, pero MezclasPro no confirmó el envío. Puedes reintentarlo desde el detalle.']);
+            }
+
+            return $detail->with('success', 'Cotización enviada a MezclasPro. No se generó un pedido.');
         }
 
+        // SubmitNutrition already committed the local folio and the remote idempotency key.
+        $integration = $record->mixtureIntegration;
+        $sync->sync($integration);
+        $integration->refresh();
+        $message = match (true) {
+            $integration->remote_status === 'materialization_failed' => 'MezclasPro recibió el folio, pero no pudo crear la mezcla operativa. Revisa el detalle.',
+            in_array($integration->remote_status, ['cancelled', 'rejected'], true) => 'MezclasPro no aceptó la solicitud. Revisa el estado en el detalle.',
+            filled($integration->cbta_request_id) => 'Solicitud registrada y recibida en MezclasPro.',
+            default => 'Se guardó el folio en Klini, pero MezclasPro no confirmó el envío. Revisa el detalle antes de volver a intentar.',
+        };
+
         return redirect()->route('pediatric-icu.show', ['unit' => $unit->id, 'order' => $record->id])
-            ->with('success', 'Solicitud registrada. Queda pendiente la autorización de Enfermería y Farmacia.');
+            ->with('success', $message);
     }
 
     public function show(Request $request, int $order): View

@@ -4,6 +4,13 @@ namespace App\Support;
 
 final class MixtureAuthorizationPolicy
 {
+    public static function usesDirectPediatricDispatch(array $payload, string $requestType): bool
+    {
+        return $requestType === 'npt'
+            && ($payload['source'] ?? null) === 'pediatric_icu'
+            && ($payload['dispatch_mode'] ?? null) === 'cbta_direct';
+    }
+
     /** @return list<string> */
     public static function requirements(string $requestType): array
     {

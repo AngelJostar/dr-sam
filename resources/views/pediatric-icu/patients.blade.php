@@ -33,6 +33,7 @@
                         <td class="cluster" data-drsam-table-filter-value="{{ data_get($patient->metadata, 'registration') ?: $patient->platform_number }}">
                             <a class="mini" href="{{ route('pediatric-icu.dashboard', ['unit' => $unit->id, 'patient' => $patient->id]) }}">Historial</a>
                             @if($canWrite)<a class="mini" href="{{ route('pediatric-icu.create', ['unit' => $unit->id, 'patient' => $patient->id]) }}">+ Solicitar nutrición</a>@endif
+                            @if($canWrite && $unit->nptLinkId())<a class="mini" href="{{ route('pediatric-icu.quotes.create', ['unit' => $unit->id, 'patient' => $patient->id]) }}">+ Cotizar NPT</a>@endif
                         </td>
                         <td>{{ $patient->user?->klini_member_id ?? '—' }}</td>
                     </tr>

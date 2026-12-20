@@ -4,6 +4,9 @@
   @php
     $params = ['unit' => $unit->id, 'quote' => $quote];
     $pending = $canWrite && $quote->status === 'pending';
+    $commercial = $quote->payload['commercial_npt'] ?? null;
+    // Una cotización ya generada en MezclasPro solo la autoriza Prodifem desde su listado; aquí se ve el estado.
+    $authorizedInCbta = filled($commercial['quotation_folio'] ?? null);
     $fields = [
       'Servicio' => $clinical['clinical_service'] ?? null,
       'Registro' => $clinical['registration'] ?? null,
@@ -52,8 +55,10 @@
     </div>
     <div class="cluster quote-controls">
       <button class="soft" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
-      @if ($canWrite && $quote->status === 'approved')
+      @if ($canWrite && $quote->status === 'approved' && $quote->hasConvertibleCapture())
         <a class="primary" href="{{ route('pediatric-icu.create', $params) }}">Crear solicitud</a>
+      @elseif ($commercial && $quote->status === 'approved')
+        <p>Para convertir una cotización directamente, debe tener una sola mezcla con presentaciones identificadas y cantidades en mL.</p>
       @elseif ($quote->status === 'converted' && $quote->provider_request_id)
         <a class="primary" href="{{ route('pediatric-icu.show', ['unit' => $unit->id, 'order' => $quote->provider_request_id]) }}">Ver solicitud</a>
       @endif
@@ -68,10 +73,16 @@
       <div><dt>Paciente</dt><dd>{{ $quote->patient?->full_name ?? 'Sin registro' }}</dd></div>
       <div><dt>Capturó</dt><dd>{{ $quote->author?->name ?? 'Sin registro' }}</dd></div>
       <div><dt>Importe total</dt><dd>{{ $quote->amountLabel() }}</dd></div>
+      @if(isset($commercial['pricing_snapshot']['total']))
+        <div><dt>Estimación al cotizar</dt><dd>${{ number_format($commercial['pricing_snapshot']['total'], 2) }} MXN</dd></div>
+      @endif
+      @if($quote->cbta_submission_id)
+        <div><dt>MezclasPro</dt><dd>{{ $quote->cbta_quote_folio ? ($commercial['quotation_folio'] ?? null ? $commercial['quotation_folio'].' · ' : '').$quote->cbta_quote_folio.($quote->total_cents === null ? ' · En espera de importe' : ($commercial['quotation_folio'] ?? null ? ' · Cotización generada' : ' · Importe recibido')) : 'Envío sin confirmar' }}</dd></div>
+      @endif
       @if ($quote->decided_at)
         <div>
           <dt>{{ $quote->status === 'rejected' ? 'Rechazó' : 'Autorizó' }}</dt>
-          <dd>{{ $quote->reviewer?->name ?? 'Sin registro' }} · {{ $quote->decided_at->format('d/m/Y H:i') }}</dd>
+          <dd>{{ $quote->reviewer?->name ?? ($quote->cbta_submission_id ? 'Prodifem, desde MezclasPro' : 'Sin registro') }} · {{ $quote->decided_at->format('d/m/Y H:i') }}</dd>
         </div>
       @endif
       @if ($quote->decision_note)
@@ -86,16 +97,26 @@
           @else
             <button type="button" class="mini" data-icu-open="quote-file">Adjuntar documento</button>
           @endif
-          @if ($pending && $central)
+          @if ($pending && $unit->nptLinkId() && $quote->total_cents === null)
+            <form method="post" action="{{ route('pediatric-icu.quotes.cbta', $params) }}">
+              @csrf
+              <button class="soft" type="submit">{{ $quote->cbta_quote_folio ? 'Consultar importe de MezclasPro' : 'Enviar a MezclasPro' }}</button>
+            </form>
+          @endif
+          @if ($pending && $central && ! $unit->nptLinkId() && ! $quote->cbta_submission_id)
             <button type="button" class="soft" data-icu-open="quote-amount">{{ $quote->total_cents === null ? 'Registrar importe' : 'Editar importe' }}</button>
           @endif
         </div>
-        @if ($pending)
+        @if ($pending && $authorizedInCbta)
+          <div class="cluster"><span>Pendiente de autorización en MezclasPro.</span></div>
+        @elseif ($pending)
           <div class="cluster">
             <button type="button" class="ghost" data-icu-open="quote-reject">Rechazar</button>
             @if ($quote->total_cents !== null)
               <button type="button" class="primary" data-icu-open="quote-approve">Autorizar cotización</button>
-            @elseif (! $central)
+            @elseif ($quote->cbta_submission_id)
+              <span>Pendiente de importe en MezclasPro.</span>
+            @elseif (! $central && ! $unit->nptLinkId())
               <span>Pendiente de importe por el superadministrador.</span>
             @endif
           </div>
@@ -114,16 +135,22 @@
         @endif
       @endforeach
     </dl>
+    @if($commercial && filled($commercial['observations'] ?? null))
+      <dl class="quote-details"><div><dt>Observaciones</dt><dd>{{ $commercial['observations'] }}</dd></div></dl>
+    @endif
+    @foreach($commercial['mixtures'] ?? [($clinical['products'] ?? [])] as $products)
     <div class="tablewrap">
       <table class="quote-products">
+        @if($commercial)<caption>Mezcla {{ $loop->iteration }}</caption>@endif
         <thead><tr><th>Componente</th><th>Cantidad</th><th>Unidad</th></tr></thead>
         <tbody>
-          @foreach ($clinical['products'] ?? [] as $product)
-            <tr><td>{{ $product['name'] }}</td><td>{{ $product['quantity'] }}</td><td>{{ $product['unit'] }}</td></tr>
+          @foreach ($products as $product)
+            <tr><td>{{ $product['name'] }}@if(filled($product['presentation'] ?? null)) · {{ $product['presentation'] }}@endif</td><td>{{ $product['quantity'] }}</td><td>{{ $product['unit'] === 'ml' ? 'mL' : $product['unit'] }}</td></tr>
           @endforeach
         </tbody>
       </table>
     </div>
+    @endforeach
   </section>
 
   @if ($pending)
@@ -160,6 +187,7 @@
       </dialog>
     @endif
     @foreach (['reject' => 'Rechazar', 'approve' => 'Autorizar'] as $action => $label)
+      @continue($authorizedInCbta)
       @continue($action === 'approve' && $quote->total_cents === null)
       <dialog id="quote-{{ $action }}" class="icu-dialog" aria-labelledby="{{ $action }}-title">
         <div class="dialog-head">

@@ -386,6 +386,13 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/superadmin', [SuperAdminDashboardController::class, 'index'])
         ->middleware('role:superadmin')
         ->name('superadmin.dashboard');
+    Route::prefix('/superadmin/vinculos-npt')->name('superadmin.cbta-npt-links.')->middleware('role:superadmin')->group(function (): void {
+        Route::get('/', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'index'])->name('index');
+        Route::get('/hospitales', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'searchHospitals'])->middleware('throttle:60,1')->name('hospitals');
+        Route::post('/unidades/{unit}', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'store'])->whereNumber('unit')->name('store');
+        Route::post('/{invitation}/actualizar', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'refresh'])->whereUuid('invitation')->name('refresh');
+        Route::post('/{invitation}/desvincular', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'revoke'])->whereUuid('invitation')->name('revoke');
+    });
     Route::get('/superadmin/aplicacion-movil', [MobileAppController::class, 'index'])
         ->middleware('role:superadmin')
         ->name('superadmin.mobile-app');

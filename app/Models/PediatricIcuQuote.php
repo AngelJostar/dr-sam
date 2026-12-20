@@ -43,4 +43,12 @@ class PediatricIcuQuote extends BaseModel
     {
         return $this->total_cents === null ? 'Sin cotizar' : '$'.number_format($this->total_cents / 100, 2).' MXN';
     }
+
+    public function hasConvertibleCapture(): bool
+    {
+        $commercial = $this->payload['commercial_npt'] ?? null;
+
+        return ! $commercial || (count($commercial['mixtures']) === 1 && collect($commercial['mixtures'][0])
+            ->every(fn ($item) => $item['unit'] === 'ml' && filled($item['key'] ?? null)));
+    }
 }

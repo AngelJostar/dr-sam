@@ -15,6 +15,7 @@
     ['key' => 'distributors', 'icon' => 'D', 'label' => 'Distribuidores', 'href' => route('superadmin.distributors')],
     ['key' => 'users', 'icon' => 'U', 'label' => 'Usuarios de la plataforma', 'href' => route('superadmin.catalog', 'users')],
     ['key' => 'institutions', 'icon' => 'I', 'label' => 'Instituciones', 'href' => route('superadmin.catalog', 'institutions')],
+    ['key' => 'cbta-npt-links', 'icon' => 'V', 'label' => 'Vínculos hospitalarios', 'href' => route('superadmin.cbta-npt-links.index')],
     ['key' => 'services', 'icon' => 'S', 'label' => 'Servicios integrales', 'href' => route('superadmin.catalog', 'services')],
     ['key' => 'oncology', 'icon' => 'On', 'label' => 'Centro oncológico', 'href' => route('oncology.dashboard')],
     ['key' => 'pediatric_icu', 'icon' => 'UCI', 'label' => 'UCI Pediátrica', 'href' => route('pediatric-icu.dashboard')],

@@ -5,7 +5,7 @@
   @php
     $base = ['unit' => $unit->id, 'agent' => $agent];
     $descriptions = [
-      'validations' => 'Autorizaciones de enfermería y farmacia.',
+      'validations' => 'Autorizaciones de enfermería y farmacia de solicitudes del flujo anterior.',
       'quality' => 'Folios, componentes registrados y ajustes abiertos.',
       'purchases' => 'Fechas de entrega de las solicitudes abiertas.',
     ];

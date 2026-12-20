@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('uci-pediatrica')->middleware('cache.headers:private;no_store')->name('pediatric-icu.')->group(function (): void {
     Route::get('/', [OrderController::class, 'index'])->name('dashboard');
+    Route::get('/estado-del-tablero', [OrderController::class, 'boardStatus'])->name('board-status');
     Route::get('/exportar', [OrderController::class, 'export'])->name('export');
     Route::get('/pacientes', [PatientController::class, 'index'])->name('patients');
     Route::post('/pacientes', [PatientController::class, 'store'])->middleware('throttle:30,1')->name('patients.store');

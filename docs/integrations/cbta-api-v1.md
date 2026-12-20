@@ -11,6 +11,72 @@ Este contrato implementa el primer bloque del plan de integracion. CBTA conserva
 
 ## Configuracion
 
+### Vinculación hospitalaria directa
+
+El vínculo general guarda la unidad de Klini y el ID del hospital de MezclasPro, sin exigir CLUES ni una aceptación. Desde **Superadministrador → Vínculos hospitalarios**, selecciona la unidad de origen, busca el destino por nombre, institución o municipio y confirma que es el mismo hospital. Ambos sistemas conservan el ID del vínculo, el momento y la referencia del superadministrador de Klini.
+
+El vínculo general no concede acceso a pedidos. En esta versión se puede marcar **Habilitar NPT** al crear el vínculo si el hospital de destino tiene su catálogo NPT activo; no habilita oncología ni cambia validaciones o autorizaciones de preparación. Si la opción queda desmarcada, solo se registra la relación. La habilitación posterior de servicios sobre una relación ya creada no forma parte de esta versión.
+
+1. Aplica primero ambas migraciones iniciales, si faltan, y luego las siguientes migraciones aditivas:
+   - MezclasPro: `php artisan migrate --path=database/migrations/2026_12_18_200000_add_direct_activation_to_klini_npt_links.php`.
+   - Klini: `php artisan migrate --path=database/migrations/2026_12_18_200000_add_remote_hospital_to_cbta_npt_invitations.php`.
+2. En MezclasPro emite una credencial administrativa **para la misma identidad técnica propietaria de `CBTA_NPT_LINK_TOKEN`**: `php artisan integration:issue-drsam-token USUARIO_TECNICO_NPT --npt-link-admin --name=klini-vinculos-hospitalarios`. Guárdala en el servidor Klini como `CBTA_NPT_LINK_ADMIN_TOKEN`. No reemplaces `CBTA_NPT_LINK_TOKEN` ni `CBTA_API_TOKEN`; usa HTTPS fuera de local. El token de administración no autoriza catálogo ni pedidos. Si NPT se habilita para un hospital sin código de integración, MezclasPro asigna uno interno; no modifica ni inventa un CLUES.
+3. Prueba de conectividad sin pedidos: en la pantalla administrativa busca un hospital y comprueba que la institución y ubicación coincidan. No confirmes un vínculo real hasta que la unidad de origen esté validada.
+
+Para habilitar **Desvincular hospital**, aplica además en MezclasPro `php artisan migrate --path=database/migrations/2026_12_19_190000_create_klini_hospital_link_revocations.php`. No requiere otro token. Solo se pueden revocar vínculos hospitalarios directos: la acción corta nuevos envíos de ese vínculo, conserva el historial y no cancela pedidos ya recibidos. Permite volver a vincular con un identificador nuevo. Las asignaciones anteriores por código no se cambian desde este botón.
+
+### Invitaciones NPT anteriores
+
+Las invitaciones nuevas habilitan NPT de UCI sin cambiar `cbta_external_code` ni habilitar oncología. Se usan `cbta_npt_external_code` y `cbta_npt_link_id` solo después de la aprobación. No se migran ni reenvían solicitudes antiguas.
+
+1. Aplica en cada repositorio su migración específica de vínculos (no altera registros existentes):
+   - MezclasPro: `php artisan migrate --path=database/migrations/2026_12_18_190000_create_klini_npt_links_table.php`.
+   - Klini: `php artisan migrate --path=database/migrations/2026_12_18_190000_create_cbta_npt_invitations.php`.
+2. En MezclasPro emite una credencial separada con `php artisan integration:issue-drsam-token drsam.klini.npt --npt-links --provision --name=klini-npt-invitaciones`. Usa una identidad técnica distinta por entorno de Klini. Configura el token solo en el servidor de Klini como `CBTA_NPT_LINK_TOKEN`. No reemplaces `CBTA_API_TOKEN` ni uses `--upgrade-existing`. Usa HTTPS fuera de local.
+3. La pantalla de Klini ahora crea vínculos directos. Las invitaciones anteriores siguen en el historial, con sus estados y verificaciones originales.
+4. En MezclasPro, otro superadministrador abre **Superadministrador → Invitaciones NPT de Klini** y acepta o rechaza. Para aceptar se requiere el mismo CLUES, el hospital activo, lista NPT y un usuario activo del hospital. La invitación vence en 72 horas.
+5. Klini aplica la aceptación mediante la tarea programada `cbta:sync-npt-invitations` (cada minuto); en local también puedes pulsar **Actualizar estado**. El catálogo y los envíos nuevos de UCI usan el UUID aceptado. Si se pierde la respuesta al enviar, vuelve a intentar desde la misma invitación.
+
+Prueba entre repositorios: desde Klini, configura `CBTA_TEST_REPO` con la ruta local de MezclasPro y ejecuta `php artisan test --filter CbtaNptInvitationPeerTest` con `APP_ENV=testing`, `DB_CONNECTION=sqlite` y `DB_DATABASE=:memory:`. La prueba usa rutas y autorización de ambas aplicaciones, con un transporte de prueba entre procesos y sin conexión a MySQL.
+
+### UCI Pediátrica → MezclasPro (NPT)
+
+**Cotizaciones NPT de hospitales vinculados.** Klini envía el folio y los renglones de captura por separado de los pedidos, sin nombre del paciente, diagnóstico ni adjuntos. En MezclasPro se reciben en **Solicitudes → Cotización → Solicitudes de hospitales**. Ventas o usuarios con permisos del módulo pueden registrar el importe total una vez; queda auditado. Klini lo consulta cada minuto (`php artisan cbta:sync-npt-quotes`) o desde **Consultar importe de MezclasPro**. El importe no autoriza la cotización ni crea una orden de preparación. Las cotizaciones anteriores sin envío pueden enviarse desde su detalle. Se requiere la migración `2026_12_19_210000_add_klini_fields_to_hospital_quotation_requests.php` en MezclasPro y `2026_12_19_210000_add_cbta_fields_to_pediatric_icu_quotes.php` en Klini; se usa el token NPT existente.
+
+Para la captura nueva, Klini usa `/api/internal/v1/npt-quotes/commercial/catalog`, `/commercial/preview` y `/commercial` (dentro de `npt-quotes`). El catálogo y el desglose usan la lista comercial del hospital vinculado. La vista previa no escribe: devuelve partidas, cargos, subtotales e IVA y una revisión del precio. Al enviar, MezclasPro vuelve a calcular, rechaza cambios de tarifa y registra una sola solicitud de cotización por identificador de envío. La estimación se conserva aparte del importe definitivo registrado por Ventas. Esta ampliación no requiere nuevas migraciones si ya se instalaron las indicadas arriba.
+
+**Captura comercial separada.** En **UCI Pediátrica → Cotizaciones → Nueva cotización**, Klini toma la unidad y su institución del contexto autorizado, usa el catálogo NPT de la unidad vinculada y permite agrupar presentaciones por mezcla con el volumen indicado en mL. El paciente y las observaciones son opcionales y se guardan solo en Klini. La presentación y el volumen se envían a MezclasPro con el número de mezcla. La asignación de vendedor y el importe se gestionan en MezclasPro; Klini no modifica reglas comerciales ni tarifas. La migración `2026_12_20_090000_allow_npt_quotes_without_patient.php` va en Klini. Una cotización de varias mezclas no se convierte en una sola solicitud; para una mezcla, la conversión exige los datos clínicos completos y que coincidan presentaciones y volúmenes.
+
+Mapeo de captura directa (una mezcla pediátrica por solicitud):
+
+| UCI Pediátrica | Formulario nativo de MezclasPro | Tratamiento |
+| --- | --- | --- |
+| Hospital seleccionado | Hospital operativo / hospital destino | Se resuelve por código externo; no se envía el ID interno de Klini como ID remoto. |
+| Paciente seleccionado | Nombre y apellidos, fecha de nacimiento, sexo | Se toman del expediente. A reglas se envían solo fecha y sexo, sin nombre. |
+| Servicio, registro, cama y piso | `servicio`, `registro`, `cama`, `piso` | Datos del envío, no del motor de reglas. |
+| Diagnóstico, observaciones | `diagnostico`, `observaciones` | Datos del envío; no se mandan al motor determinista. |
+| Peso (kg) | `peso` | Misma unidad. |
+| Selector NPT | `npt=INF` o `npt=ADULT` | Se envía como `npt_mode` y selecciona pacientes elegibles, unidades, manual y reglas. Los registros anteriores sin modo conservan su interpretación original. |
+| Vía | `via_administracion` | `Central` o `Periférica`. |
+| Tiempo (h) / velocidad (mL/h) | `tiempo_infusion_min` / `velocidad_infusion` | El nombre del campo de tiempo es histórico: el formulario nativo usa horas. |
+| Volumen total / sobrellenado | `volumen_total` / `sobrellenado_ml` | mL. |
+| Componentes y presentaciones | `i_{id}_{unidad}` y `nutrition_capture_unit` | El catálogo publica `capture_units.INF` / `capture_units.ADULT` por presentación. UCI envía el código, la cantidad y la unidad capturada; `ml` solo donde corresponde. MezclasPro resuelve el volumen para validar y guardar. |
+| Equipo de infusión | Insumo operativo de equipo | Sí/No; si se pide, se verifica disponibilidad. Bolsa EVA se valida aparte. |
+| Médico, cédula, entrega | `nombre_medico`, `cedula`, `fecha_hora_entrega` | Datos del envío. |
+| Sin equivalente en este bloque | Diluyentes explícitos, captura en unidades del catálogo, contexto para agentes y aceptación formal de riesgo | No se simulan ni se autocompletan. Las reglas que requieren autorización médica detienen el envío hasta que exista ese flujo. |
+
+La API de prevalidación acepta `pediatric_format` (nombre histórico) y devuelve `clinical_rules.evaluated`, `clinical_rules.npt_mode` y `clinical_rules.findings`. Los bloqueos se muestran al guardar y las advertencias en el detalle. Una infracción puede incluir `errors[].suggestion`; no cambia el resultado de `valid`. Las reglas se evalúan al confirmar el envío y al recibir la solicitud en MezclasPro. La prevalidación no reserva inventario. Actualiza primero MezclasPro: Klini exige el modo confirmado por la API y las unidades del catálogo.
+
+**Revisión obligatoria al registrar NPT:** Klini solicita `review_context.requested: true` en la prevalidación de MezclasPro. La indicación adicional es opcional; no se envían nombre ni folio del paciente en la revisión y el operador no debe escribir identificadores en el texto. El agente se ejecuta si pasan las reglas e inventario. Si no completa la revisión, hay bloqueos o se requiere valoración/autorización médica, Klini no registra la orden. Las recomendaciones no bloqueantes requieren confirmación de la misma captura; una edición obliga a revisarla de nuevo. La consulta anticipada no crea órdenes.
+
+UCI presenta los avisos informativos sin acción requerida como **Sin bloqueos reportados**. Para advertencias clasificadas como `advisory`, **Enviar de todos modos** requiere testimonio; la aceptación conserva el usuario autenticado y el momento de confirmación. Un cambio en la captura o en los avisos del motor requiere revisar y confirmar de nuevo. No aplica a rechazos ni a reglas que exigen autorización médica.
+
+- En `/uci-pediatrica`, selecciona un hospital con vínculo NPT aceptado o con un `cbta_external_code` anterior y abre **Nueva solicitud**. Elige el tipo de NPT. Cambiar el tipo, el componente o la unidad limpia la cantidad para evitar reinterpretarla. Si el catálogo no está disponible, guarda un borrador y verifica los componentes cuando vuelva la conexión.
+- Al registrar una nueva solicitud válida, Dr. Sam guarda el folio y envía directamente a MezclasPro tras la prevalidación final. No requiere Enfermería ni Farmacia intrahospitalaria. Borradores y cotizaciones sin convertir no se envían; los folios anteriores conservan sus reglas y no se reenvían automáticamente.
+- Si MezclasPro no confirma el envío, el detalle conserva el folio local y los reintentos usan la misma clave de idempotencia. Recibir el folio remoto no autoriza la preparación.
+- Para conciliación y reintentos en local, deja corriendo `php artisan schedule:work` en Dr. Sam. El comando manual `php artisan cbta:sync-mixtures --id=ID` recibe el ID de la integración local, no el folio de la solicitud; puede enviar solicitudes elegibles, así que úsalo solo en el entorno previsto.
+- Para verificar conectividad sin crear una solicitud: `php artisan cbta:check-catalog CODIGO_EXTERNO --type=npt`. Si aún no está vinculado, un administrador debe comprobar ambos identificadores y ejecutar `php artisan cbta:map-unit UNIDAD_DR_SAM CODIGO_MEZCLASPRO`.
+
 En CBTA:
 
 ```powershell

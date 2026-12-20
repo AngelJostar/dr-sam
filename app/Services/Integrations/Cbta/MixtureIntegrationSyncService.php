@@ -20,7 +20,18 @@ class MixtureIntegrationSyncService
     {
         $integration->loadMissing('providerRequest.patient', 'providerRequest.medicalUnit');
 
-        if (! $integration->cbta_request_id && ! $this->hasRequiredAuthorizations($integration)) {
+        $request = $integration->providerRequest;
+        $pediatric = data_get($request?->payload, 'source') === 'pediatric_icu';
+        $nptLink = data_get($integration->metadata, 'npt_link_id');
+        $direct = $request && MixtureAuthorizationPolicy::usesDirectPediatricDispatch($request->payload ?? [], $request->request_type);
+        if (! $integration->cbta_request_id && $pediatric
+            && ($integration->sync_status === 'cancelled'
+                || in_array($request->status, ['cancelled', 'rejected', 'delivered', 'completed'], true)
+                || data_get($request->payload, 'adjustment_hold'))) {
+            return true;
+        }
+
+        if (! $integration->cbta_request_id && ! $direct && ! $this->hasRequiredAuthorizations($integration)) {
             $integration->update([
                 'sync_status' => 'awaiting_authorizations',
                 'last_error' => null,
@@ -33,13 +44,30 @@ class MixtureIntegrationSyncService
 
         try {
             if (! $integration->cbta_request_id) {
+                if ($direct) {
+                    $review = data_get($integration->metadata, 'assisted_review', []);
+                    $status = $review['status'] ?? null;
+                    $cleared = $status === 'no_blockers' || ($status === 'advisory'
+                        && data_get($integration->metadata, 'assisted_review_acknowledged') === true);
+                    if (data_get($request->payload, 'clinical_format.pediatric_rules_required') !== true
+                        || data_get($integration->metadata, 'prevalidation_valid') !== true
+                        || ($review['agent_completed'] ?? null) !== true
+                        || ! $cleared) {
+                        throw new \RuntimeException('Falta una revisión vigente de MezclasPro para el envío directo.');
+                    }
+                }
+                if ($pediatric && (! $request->medicalUnit?->nptExternalCode()
+                    || $request->medicalUnit->nptExternalCode() !== data_get($integration->metadata, 'medical_unit_code')
+                    || $request->medicalUnit->nptLinkId() !== $nptLink)) {
+                    throw new \RuntimeException('La vinculación del hospital cambió desde la captura de la solicitud.');
+                }
                 $this->prevalidateBeforeCreation($integration);
                 $integration->refresh();
             }
 
             $remote = $integration->cbta_request_id
-                ? $this->client->mixtureRequest($integration->cbta_request_id)
-                : $this->client->createMixtureRequest($this->payload($integration));
+                ? $this->client->mixtureRequest($integration->cbta_request_id, $nptLink)
+                : $this->client->createMixtureRequest($this->payload($integration), $nptLink);
             $remote = $this->syncAttachment($integration, $remote);
             $remoteHasError = ($remote['has_error'] ?? false)
                 || in_array($remote['status'] ?? null, ['materialization_failed', 'rejected', 'cancelled'], true);
@@ -106,17 +134,33 @@ class MixtureIntegrationSyncService
         $request = $integration->providerRequest;
         $payload = $request?->payload ?? [];
         $prevalidationPayload = [
-            'medical_unit_code' => $request?->medicalUnit?->cbta_external_code,
+            'medical_unit_code' => $this->externalCode($integration),
             'catalog_type' => $integration->metadata['catalog_type'] ?? null,
             'catalog_version' => $integration->catalog_version,
             'items' => $payload['integration_items'] ?? [],
         ];
+        $requiresRules = data_get($payload, 'clinical_format.pediatric_rules_required') === true;
+        if ($requiresRules) {
+            $prevalidationPayload['pediatric_format'] = \Illuminate\Support\Arr::only(
+                $payload['clinical_format'], \App\Services\PediatricIcu\NutritionCatalog::RULE_FIELDS,
+            );
+        }
 
-        $result = $this->client->prevalidateMixture($prevalidationPayload);
+        $result = $this->client->prevalidateMixture($prevalidationPayload, data_get($integration->metadata, 'npt_link_id'));
         if (! $result['valid']) {
             $message = collect($result['errors'] ?? [])->pluck('message')->filter()->unique()->join(' ');
 
             throw new \RuntimeException($message ?: 'Mezclas rechazo la prevalidacion final antes de crear la solicitud.');
+        }
+        $nptMode = data_get($prevalidationPayload, 'pediatric_format.npt_mode');
+        if ($requiresRules && (data_get($result, 'clinical_rules.evaluated') !== true
+            || ($nptMode !== null && data_get($result, 'clinical_rules.npt_mode') !== $nptMode))) {
+            throw new \RuntimeException('MezclasPro no confirmó la evaluación final del tipo de NPT seleccionado.');
+        }
+        if ($request && MixtureAuthorizationPolicy::usesDirectPediatricDispatch($payload, $request->request_type)
+            && \App\Services\PediatricIcu\NutritionCatalog::ruleAdvisories($result)
+                != data_get($integration->metadata, 'assisted_review.rule_advisories', [])) {
+            throw new \RuntimeException('Las advertencias de MezclasPro cambiaron después de la revisión. El envío no fue confirmado.');
         }
 
         $integration->update([
@@ -126,6 +170,7 @@ class MixtureIntegrationSyncService
             'metadata' => array_merge($integration->metadata ?? [], [
                 'final_prevalidation_at' => now()->toIso8601String(),
                 'final_prevalidation_valid' => true,
+                ...($requiresRules ? ['clinical_rule_findings' => data_get($result, 'clinical_rules.findings', [])] : []),
             ]),
         ]);
     }
@@ -220,11 +265,14 @@ class MixtureIntegrationSyncService
         return [
             'local_external_id' => $integration->local_external_id,
             'external_id' => $request->external_id,
-            'medical_unit_code' => $request->medicalUnit?->cbta_external_code,
+            'medical_unit_code' => $this->externalCode($integration),
             'catalog_type' => $integration->metadata['catalog_type'],
             'catalog_version' => $integration->catalog_version,
             'patient' => [
-                'external_id' => $request->patient?->platform_number,
+                'external_id' => $request->patient?->platform_number
+                    ?: (data_get($payload, 'source') === 'pediatric_icu' && $request->patient
+                        ? 'DRSAM-PATIENT-'.$request->patient->id
+                        : null),
                 'name' => $request->patient?->full_name,
             ],
             'clinical' => [
@@ -248,5 +296,11 @@ class MixtureIntegrationSyncService
                 ->values()
                 ->all(),
         ];
+    }
+
+    private function externalCode(MixtureIntegration $integration): ?string
+    {
+        $unit = $integration->providerRequest?->medicalUnit;
+        return data_get($integration->metadata, 'npt_link_id') ? $unit?->nptExternalCode() : $unit?->cbta_external_code;
     }
 }

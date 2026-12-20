@@ -35,6 +35,14 @@ final class PediatricWorkspace
             ->whereDate('birth_date', '<=', today());
     }
 
+    public function nutritionPatients(MedicalUnit $unit, ?string $mode = null): Builder
+    {
+        return UnitPatientCatalog::query($unit)->without('appointments')
+            ->where('status', 'active')->whereDate('birth_date', '<=', today())
+            ->when($mode === 'INF', fn ($q) => $q->whereDate('birth_date', '>', today()->subYears(18)))
+            ->when($mode === 'ADULT', fn ($q) => $q->whereDate('birth_date', '<=', today()->subYears(18)));
+    }
+
     public function orders(MedicalUnit $unit): Builder
     {
         return ProviderRequest::query()->where('medical_unit_id', $unit->id)

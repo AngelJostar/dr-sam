@@ -11,3 +11,6 @@ AboutCommand::add('Dr. Sam', fn () => [
 Schedule::command('cbta:sync-mixtures --limit=50')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('cbta:sync-npt-invitations')->everyMinute()->withoutOverlapping();
+Schedule::command('cbta:sync-npt-quotes')->everyMinute()->withoutOverlapping();

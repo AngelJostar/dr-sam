@@ -671,6 +671,12 @@ class OperationalDashboardController extends Controller
             'provider_name' => ['nullable', 'string', 'max:160'],
             'operating_area' => ['nullable', Rule::in(['nursing', 'oncology', 'inpatient-pharmacy'])],
         ]);
+        abort_if(
+            in_array($data['status'], ['accepted', 'cancelled'], true)
+                && MixtureAuthorizationPolicy::usesDirectPediatricDispatch($providerRequest->payload ?? [], $providerRequest->request_type),
+            422,
+            'Esta solicitud de UCI se envía automáticamente. Consulta su estado en UCI y gestiona su cancelación en MezclasPro.',
+        );
 
         if ($data['status'] === 'cancelled') {
             $payload = $providerRequest->payload ?? [];
@@ -824,6 +830,11 @@ class OperationalDashboardController extends Controller
             if (($payload['source'] ?? null) === 'pediatric_icu') {
                 $providerRequest = ProviderRequest::whereKey($providerRequest->id)->lockForUpdate()->firstOrFail();
                 $payload = $providerRequest->payload;
+                abort_if(
+                    MixtureAuthorizationPolicy::usesDirectPediatricDispatch($payload, $providerRequest->request_type),
+                    422,
+                    'Esta solicitud de UCI no requiere autorización de Enfermería ni Farmacia.',
+                );
                 abort_if(in_array($providerRequest->status, ['delivered', 'completed', 'cancelled', 'rejected'], true)
                     || ($payload['adjustment_hold'] ?? false), 422, 'La solicitud está cerrada o retenida por un ajuste.');
             }
@@ -900,9 +911,14 @@ class OperationalDashboardController extends Controller
                 ]);
             } elseif ($mixtureSync->hasRequiredAuthorizations($integration)) {
                 $integration->update(['sync_status' => 'prevalidated', 'last_error' => null]);
-                $statusMessage = $mixtureSync->sync($integration->fresh())
-                    ? 'Autorización actualizada. Solicitud creada en Mezclas.'
-                    : 'Autorización actualizada. La prevalidación final o el envío a Mezclas falló y se reintentará.';
+                $synced = $mixtureSync->sync($integration->fresh());
+                $confirmed = $integration->refresh();
+                $statusMessage = match (true) {
+                    ! $synced => 'Autorización actualizada. No se confirmó el envío a MezclasPro. Consulta el estado antes de crear otra solicitud.',
+                    $confirmed->remote_status === 'materialization_failed' => 'MezclasPro recibió la solicitud, pero no pudo crear la mezcla operativa.',
+                    ! $confirmed->cbta_request_id => 'Autorización actualizada. La solicitud sigue sin enviarse a MezclasPro.',
+                    default => 'Autorización actualizada. Solicitud recibida en MezclasPro.',
+                };
             } else {
                 $integration->update(['sync_status' => 'awaiting_authorizations', 'last_error' => null]);
             }

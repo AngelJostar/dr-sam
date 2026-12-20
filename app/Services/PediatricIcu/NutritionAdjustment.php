@@ -5,6 +5,7 @@ namespace App\Services\PediatricIcu;
 use App\Models\ProviderRequest;
 use App\Models\ProviderRequestInteraction;
 use App\Models\User;
+use App\Support\MixtureAuthorizationPolicy;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +21,9 @@ final class NutritionAdjustment
         $before = Arr::only($format, ['products', 'total_volume']);
         $after = $before;
         if (isset($input['quantities'])) {
+            if (MixtureAuthorizationPolicy::usesDirectPediatricDispatch($payload, $order->request_type)) {
+                throw ValidationException::withMessages(['quantities' => 'Para cambiar la fórmula de una solicitud de envío directo, registra una nueva captura para revisión de MezclasPro.']);
+            }
             if (! empty($payload['quotation']) || array_keys($input['quantities']) !== array_keys($before['products'])) {
                 throw ValidationException::withMessages(['quantities' => 'Verifica la cotización y los componentes de la solicitud original.']);
             }

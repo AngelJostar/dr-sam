@@ -1,5 +1,17 @@
 @extends('pediatric-icu.layout')
 
+@push('scripts')
+    <script defer src="{{ asset('js/pediatric-icu-board-refresh.js') }}?v={{ filemtime(public_path('js/pediatric-icu-board-refresh.js')) }}"></script>
+@endpush
+@isset($quoteModal)
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/pediatric-icu-quote.css') }}?v={{ filemtime(public_path('css/pediatric-icu-quote.css')) }}">
+    @endpush
+    @push('scripts')
+        <script defer src="{{ asset('js/pediatric-icu-quote.js') }}?v={{ filemtime(public_path('js/pediatric-icu-quote.js')) }}"></script>
+    @endpush
+@endisset
+
 @section('content')
 @if ($unit)
   <header class="hero">
@@ -9,7 +21,7 @@
       <p class="sub">{{ $unit->name }}</p>
     </div>
     @if ($canWrite)
-      <a class="primary" href="{{ route('pediatric-icu.create', ['unit' => $unit->id, 'mode' => 'quote']) }}"><span class="icu-plus">+</span> Nueva cotización</a>
+      <a class="primary" href="{{ route('pediatric-icu.quotes.create', ['unit' => $unit->id]) }}"><span class="icu-plus">+</span> Nueva cotización</a>
     @endif
   </header>
   <form class="icu-filters" method="get" action="{{ route('pediatric-icu.quotes') }}">
@@ -30,36 +42,42 @@
       <a class="textbtn" href="{{ route('pediatric-icu.quotes', ['unit' => $unit->id]) }}">Limpiar</a>
     @endif
   </form>
-  <section class="surface">
+  {{-- Se actualiza sola, como Preparación: el script consulta la ruta de estado y reemplaza filas y paginación. --}}
+  <section class="surface" data-icu-live-board="{{ route('pediatric-icu.quotes.status', request()->query()) }}">
     <div class="sectionhead">
       <h2>Historial de cotizaciones</h2>
-      <span class="dim">{{ $quotes->total() }} {{ $quotes->total() === 1 ? 'cotización' : 'cotizaciones' }}</span>
+      <span class="dim" data-icu-live-total>{{ $quotes->total() }} {{ $quotes->total() === 1 ? 'cotización' : 'cotizaciones' }}</span>
     </div>
     <div class="tablewrap">
       <table>
         <thead>
           <tr><th>Folio</th><th>Paciente</th><th>Registro</th><th>Estado</th><th>Importe</th><th>Acción</th></tr>
         </thead>
-        <tbody>
-          @forelse ($quotes as $quote)
-            <tr>
-              <td>{{ $quote->folio }}</td>
-              <td class="name">{{ $quote->patient?->full_name ?? 'Sin registro' }}</td>
-              <td>{{ $quote->created_at->format('d/m/Y H:i') }}</td>
-              <td><span @class(['status', 's1' => $quote->status === 'pending', 's2' => $quote->status === 'rejected'])>{{ $states[$quote->status] }}</span></td>
-              <td class="range">{{ $quote->amountLabel() }}</td>
-              <td data-drsam-table-filter-value="{{ $quote->folio }}">
-                <a class="textbtn" href="{{ route('pediatric-icu.quotes.show', ['unit' => $unit->id, 'quote' => $quote]) }}"
-                   aria-label="Ver cotización {{ $quote->folio }}">Ver detalle →</a>
-              </td>
-            </tr>
-          @empty
-            <tr><td class="empty" colspan="6">{{ array_filter($filters) ? 'No hay cotizaciones con estos filtros.' : 'Todavía no hay cotizaciones en este hospital.' }}</td></tr>
-          @endforelse
+        <tbody data-icu-live-rows>
+          @include('pediatric-icu.quotes-rows')
         </tbody>
       </table>
     </div>
-    @include('pediatric-icu.pager', ['pages' => $quotes])
+    <div data-icu-live-pager>@include('pediatric-icu.pager', ['pages' => $quotes])</div>
   </section>
+  @isset($quoteModal)
+    {{-- Mismo formulario de MezclasPro, en un modal sobre el listado. --}}
+    <dialog class="icu-dialog icu-large npt-quote-dialog" id="npt-quote-dialog" data-icu-auto data-quotes-url="{{ route('pediatric-icu.quotes', ['unit' => $unit->id]) }}"
+            aria-labelledby="npt-quote-title">
+      <div class="dialog-head">
+        <div><h2 id="npt-quote-title">Nueva cotización</h2><p>Receta o solicitud de mezcla · {{ $unit->name }}</p></div>
+        <button class="icon-button" type="button" data-icu-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="dialog-body">
+        @include('pediatric-icu.partials.quote-form', $quoteModal)
+      </div>
+    </dialog>
+    <script>
+      // Al cerrar el modal el listado queda en su propia dirección, sin recargar.
+      document.getElementById('npt-quote-dialog')?.addEventListener('close', event => {
+        history.replaceState(null, '', event.target.dataset.quotesUrl);
+      });
+    </script>
+  @endisset
 @endif
 @endsection

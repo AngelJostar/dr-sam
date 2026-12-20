@@ -1,6 +1,8 @@
 @extends('pediatric-icu.layout')
 @use('App\Services\PediatricIcu\OrderBoard')
 @use('App\Support\OncologyMixtureBoard')
+@use('App\Support\MixtureIntegrationStatus')
+@use('App\Support\MixtureAuthorizationPolicy')
 @section('content')
 @php
     $format = $order->payload['clinical_format'] ?? [];
@@ -14,9 +16,20 @@
         'notes' => 'Observaciones',
     ];
     $hold = $order->payload['adjustment_hold'] ?? false;
+    $integration = $order->mixtureIntegration;
+    $direct = MixtureAuthorizationPolicy::usesDirectPediatricDispatch($order->payload, $order->request_type);
+    $centralStatus = match (true) {
+        $integration === null => 'Registro local · No enviado a MezclasPro',
+        $integration->sync_status === 'cancelled' => 'Cancelada antes del envío',
+        $integration->cbta_request_id !== null => MixtureIntegrationStatus::label($integration->remote_status),
+        $hold => 'Envío retenido por ajuste',
+        $integration->sync_status === 'failed' => 'Envío no confirmado',
+        $integration->sync_status === 'awaiting_authorizations' => 'Pendiente de autorización',
+        default => 'Pendiente de envío',
+    };
 @endphp
 <div class="hero">
-    <div><p class="kicker">NPT pediátrica · {{ $order->external_id }}</p>
+    <div><p class="kicker">{{ ($format['npt_mode'] ?? 'INF') === 'ADULT' ? 'NPT adulto' : 'NPT pediátrica' }} · {{ $order->external_id }}</p>
         <h1>Detalle de solicitud<i>.</i></h1>
         <p class="sub">{{ $unit->name }} · {{ $order->patient?->full_name }} · {{ $hold ? 'En ajuste' : OncologyMixtureBoard::statusLabel($order) }}</p>
     </div>
@@ -49,13 +62,43 @@
             </table></div>
         </section>
         <section class="box icu-pad">
-            <h2>Autorizaciones e historial</h2>
+            <h2>{{ $direct ? 'Envío e historial' : 'Autorizaciones e historial' }}</h2>
             <dl class="icu-facts">
+                @unless($direct)
                 @foreach(['nursing' => 'Enfermería', 'pharmacy' => 'Farmacia'] as $area => $title)
                     <div><dt>{{ $title }}</dt><dd>{{ $labels[data_get($order->payload, 'authorizations.'.$area)] ?? 'Pendiente' }}</dd></div>
                 @endforeach
-                <div><dt>Central de mezclas</dt><dd>{{ $order->mixtureIntegration?->cbta_request_id ?? ($order->mixtureIntegration ? 'Pendiente de envío' : 'Registro local') }}</dd></div>
+                @endunless
+                <div><dt>Estado en MezclasPro</dt><dd>{{ $centralStatus }}</dd></div>
+                @if($integration?->cbta_request_id)
+                    <div><dt>Folio de MezclasPro</dt><dd>{{ $integration->cbta_request_id }}</dd></div>
+                @endif
+                @if($integration?->last_synced_at)
+                    <div><dt>Última comprobación</dt><dd>{{ $integration->last_synced_at->format('d/m/Y H:i') }}</dd></div>
+                @endif
             </dl>
+            @if(! data_get($integration?->metadata, 'assisted_review'))
+                @foreach(data_get($integration?->metadata, 'clinical_rule_findings', []) as $finding)
+                    @continue(in_array($finding['severity'] ?? '', ['blocking', 'information'], true))
+                    <p role="status">Advertencia de MezclasPro: {{ $finding['message'] ?? '' }}</p>
+                @endforeach
+            @endif
+            @if($review = data_get($integration?->metadata, 'assisted_review'))
+                <section aria-label="Revisión de la captura original">
+                    @include('pediatric-icu.assisted-review')
+                    @if($acceptance = data_get($integration?->metadata, 'advisory_acceptance'))
+                        <p>Envío con advertencias confirmado por {{ $acceptance['accepted_by'] }} el {{ \Illuminate\Support\Carbon::parse($acceptance['accepted_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') }}.</p>
+                        <p>Testimonio: {{ $acceptance['testimony'] }}</p>
+                    @endif
+                </section>
+            @endif
+            @if($integration?->sync_status === 'failed')
+                <p role="status">No se pudo confirmar la operación con MezclasPro. Consulta con el administrador antes de crear otra solicitud.</p>
+            @elseif($integration?->remote_status === 'materialization_failed')
+                <p role="status">MezclasPro recibió la solicitud, pero no pudo crear la mezcla operativa. Informa a la central usando el folio mostrado.</p>
+            @elseif($direct && $integration?->cbta_request_id)
+                <p>Si necesitas cancelar esta solicitud, comunícate con MezclasPro usando el folio remoto.</p>
+            @endif
             @foreach($order->statusEvents as $event)
                 <div class="icu-entry">
                     <small>{{ $event->occurred_at?->format('d/m/Y H:i') }} · {{ $event->actor }}</small>
