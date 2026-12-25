@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CbtaNptInvitation;
 use App\Models\MedicalUnit;
 use App\Services\Integrations\Cbta\CbtaCatalogClient;
+use App\Services\Integrations\Cbta\CbtaCluesMatcher;
 use App\Services\Integrations\Cbta\CbtaNptInvitationStatus;
 use App\Services\Platform\PlatformAuditService;
 use Illuminate\Http\Request;
@@ -82,14 +83,87 @@ class CbtaNptInvitationController extends Controller
             return $this->refreshLink($existing);
         }
         try {
+            $link = $this->startDirectLink($request, $unit, $hospitalId, $enableNpt);
+        } catch (\DomainException $e) {
+            return $this->backToUnit($unit->id)->withErrors(['hospital_id' => $e->getMessage()]);
+        }
+
+        return $this->refreshLink($link);
+    }
+
+    /**
+     * Pantalla de coincidencias: propone el hospital de MezclasPro para cada unidad según su CLUES.
+     */
+    public function matches(Request $request, CbtaCluesMatcher $matcher)
+    {
+        abort_unless($request->user()->status === 'active', 403);
+        $setupRequired = ! Schema::hasTable('cbta_hospital_links') || blank(config('cbta.npt_link_admin_token'));
+        $result = $setupRequired ? ['error' => false, 'rows' => [], 'skipped' => 0] : $matcher->proposals();
+
+        return view('superadmin.cbta-npt-clues', [
+            'setupRequired' => $setupRequired, 'connectionError' => $result['error'], 'rows' => $result['rows'],
+            'skipped' => $result['skipped'], 'batch' => session('batch'),
+        ]);
+    }
+
+    /**
+     * Vincula en lote las unidades seleccionadas. El hospital se vuelve a calcular aquí por CLUES:
+     * nunca se confía en el destino enviado por el navegador.
+     */
+    public function confirmMatches(Request $request, CbtaCluesMatcher $matcher)
+    {
+        abort_unless($request->user()->status === 'active', 403);
+        abort_unless(Schema::hasTable('cbta_hospital_links') && filled(config('cbta.npt_link_admin_token')),
+            503, 'La vinculación directa todavía no está configurada.');
+        $data = $request->validate(['units' => 'required|array|min:1|max:200', 'units.*' => 'integer|min:1', 'confirm' => 'accepted']);
+        $current = $matcher->proposals();
+        abort_if($current['error'], 502, 'No se pudo consultar MezclasPro.');
+        $ready = collect($current['rows'])->where('state', CbtaCluesMatcher::READY)->keyBy('unit_id');
+        $summary = ['linked' => [], 'pending' => [], 'failed' => [], 'skipped' => []];
+        foreach (array_unique(array_map('intval', $data['units'])) as $unitId) {
+            $row = $ready->get($unitId);
+            if (! $row) {
+                $summary['skipped'][] = ['unit_id' => $unitId, 'message' => 'Ya no cumple las condiciones para vincularse.'];
+                continue;
+            }
+            $unit = MedicalUnit::find($unitId);
+            try {
+                $this->status->assertEligible($unit);
+                $link = $this->startDirectLink($request, $unit, (int) $row['hospital']['id'], true);
+                $error = $this->syncLink($link)['error'];
+                $status = $link->fresh()->status;
+                if ($status === 'accepted') {
+                    $summary['linked'][] = ['unit_id' => $unitId, 'name' => $row['unit_name'], 'hospital' => $row['hospital']['name']];
+                    app(PlatformAuditService::class)->record($request, 'cbta.hospital_link.by_clues', $unit, 'superadmin', [
+                        'link_id' => $link->id, 'remote_hospital_id' => (int) $row['hospital']['id'], 'clues' => $row['clues'],
+                    ]);
+                } elseif ($error === null) {
+                    $summary['pending'][] = ['unit_id' => $unitId, 'name' => $row['unit_name']];
+                } else {
+                    $summary['failed'][] = ['unit_id' => $unitId, 'name' => $row['unit_name'], 'message' => $error];
+                }
+            } catch (\DomainException|\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $summary['failed'][] = ['unit_id' => $unitId, 'name' => $row['unit_name'], 'message' => $e->getMessage() ?: 'No se pudo vincular.'];
+            } catch (Throwable) {
+                $summary['failed'][] = ['unit_id' => $unitId, 'name' => $row['unit_name'], 'message' => 'No se pudo consultar MezclasPro.'];
+            }
+        }
+        return redirect()->route('superadmin.cbta-npt-links.matches')->with('batch', $summary);
+    }
+
+    /** Crea (o reutiliza) la invitación de vínculo directo hacia un hospital de MezclasPro. */
+    private function startDirectLink(Request $request, MedicalUnit $unit, int $hospitalId, bool $enableNpt): CbtaNptInvitation
+    {
+        try {
             $hospital = $this->client->nptLink('GET', '/hospitals/'.$hospitalId, admin: true);
         } catch (Throwable) {
-            return $this->backToUnit($unit->id)->withErrors(['hospital_id' => 'No se pudo consultar el hospital en MezclasPro.']);
+            throw new \DomainException('No se pudo consultar el hospital en MezclasPro.');
         }
         abort_unless((int) ($hospital['id'] ?? 0) === $hospitalId, 502);
         $id = (string) Str::uuid();
         $code = filled($hospital['external_code'] ?? null) ? $hospital['external_code'] : 'KL-NPT-'.strtoupper($id);
-        $link = DB::transaction(function () use ($request, $unit, $code, $hospitalId, $id, $enableNpt) {
+
+        return DB::transaction(function () use ($request, $unit, $code, $hospitalId, $id, $enableNpt) {
             $unit = MedicalUnit::lockForUpdate()->findOrFail($unit->id);
             $this->status->assertEligible($unit);
             // Also protect historical mappings when the new relationship enables no services.
@@ -107,8 +181,6 @@ class CbtaNptInvitationController extends Controller
                 'clues' => '', 'status' => 'sending', 'enable_npt' => $enableNpt,
             ]);
         });
-
-        return $this->refreshLink($link);
     }
 
     public function refresh(Request $request, CbtaNptInvitation $invitation)
@@ -163,6 +235,16 @@ class CbtaNptInvitationController extends Controller
 
     private function refreshLink(CbtaNptInvitation $link)
     {
+        $result = $this->syncLink($link);
+
+        return $result['error'] !== null
+            ? $this->backToUnit($link->medical_unit_id)->withErrors(['hospital_id' => $result['error']])
+            : $this->backToUnit($link->medical_unit_id)->with('status', $result['status']);
+    }
+
+    /** @return array{error: ?string, status: ?string} */
+    private function syncLink(CbtaNptInvitation $link): array
+    {
         $send = $link->status === 'sending';
         $direct = $link->remote_hospital_id !== null;
         try {
@@ -186,27 +268,27 @@ class CbtaNptInvitationController extends Controller
                     }
                 } catch (Throwable) {
                     // MezclasPro may already have committed. Keep the same UUID for a safe retry.
-                    return $this->backToUnit($link->medical_unit_id)->withErrors(['hospital_id' => 'No se pudo confirmar el acceso NPT. Verifica que las dos credenciales pertenezcan al mismo usuario técnico y reintenta el mismo vínculo.']);
+                    return ['error' => 'No se pudo confirmar el acceso NPT. Verifica que las dos credenciales pertenezcan al mismo usuario técnico y reintenta el mismo vínculo.', 'status' => null];
                 }
             }
         } catch (\Illuminate\Http\Client\RequestException $e) {
             if ($send && in_array($e->response->status(), [404, 409, 422], true)) {
                 $link->newQuery()->whereKey($link->id)->where('status', 'sending')->update(['status' => 'failed']);
             }
-            return $this->backToUnit($link->medical_unit_id)->withErrors(['hospital_id' => match ($e->response->status()) {
+            return ['status' => null, 'error' => match ($e->response->status()) {
                 401, 403 => 'MezclasPro no autorizó esta vinculación. Revisa la credencial administrativa de NPT.',
                 409 => 'MezclasPro detectó un vínculo existente, una invitación pendiente o un cambio de código. No se sobrescribió ningún vínculo.',
                 404, 422 => 'El hospital no está disponible para vincular NPT en MezclasPro.',
                 default => 'MezclasPro no confirmó el vínculo. Consulta o reintenta el mismo registro.',
-            }]);
+            }];
         } catch (Throwable) {
-            return $this->backToUnit($link->medical_unit_id)->withErrors(['hospital_id' => 'No se pudo consultar MezclasPro. Reintenta desde el mismo registro.']);
+            return ['error' => 'No se pudo consultar MezclasPro. Reintenta desde el mismo registro.', 'status' => null];
         }
 
         $status = $this->status->apply($link, $remote);
 
-        return $this->backToUnit($link->medical_unit_id)
-            ->with('status', $status === 'accepted' ? ($direct ? 'Vínculo hospitalario activo.' : 'Vínculo NPT activo.') : 'Estado del vínculo actualizado.');
+        return ['error' => null,
+            'status' => $status === 'accepted' ? ($direct ? 'Vínculo hospitalario activo.' : 'Vínculo NPT activo.') : 'Estado del vínculo actualizado.'];
     }
 
     private function backToUnit(int $id)

@@ -181,6 +181,55 @@ body.superadmin-native-body .hospital-links-confirm .hospital-links-check {
 .hospital-links-revoke > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .hospital-links-revoke > form { margin-top: 10px; }
 
+/* Panel de confirmación de desvinculación */
+.hospital-links-current > .hospital-links-revoke { justify-self: end; }
+.hospital-links-current:has(.hospital-links-revoke[open]) > .hospital-links-revoke { justify-self: stretch; }
+.hospital-links .hospital-links-revoke form.hospital-links-confirm {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: min(100%, 640px);
+  margin: 12px 0 0;
+  padding: 16px 18px;
+  border: 1px solid #e6b8bb;
+  border-left: 4px solid #b64d54;
+  border-radius: 8px;
+  background: #fff7f7;
+}
+.hospital-links .hospital-links-revoke form.hospital-links-confirm > p { margin: 0; color: var(--admin-ink, #172b43); line-height: 1.5; }
+.hospital-links .hospital-links-revoke form.hospital-links-confirm .hospital-links-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.hospital-links .hospital-links-revoke form.hospital-links-confirm .hospital-links-check > input[type="checkbox"] {
+  flex: 0 0 18px;
+  inline-size: 18px;
+  block-size: 18px;
+  min-inline-size: 18px;
+  min-block-size: 18px;
+  padding: 0;
+  accent-color: #b64d54;
+}
+.native-shell .hospital-links-revoke form.hospital-links-confirm button[type="submit"] {
+  min-height: var(--admin-control-height, 36px);
+  padding: 8px 16px;
+  border: 1px solid #b64d54;
+  border-radius: 8px;
+  color: #fff;
+  background: #b64d54;
+  font-weight: 700;
+  cursor: pointer;
+}
+.native-shell .hospital-links-revoke form.hospital-links-confirm button[type="submit"]:hover { background: #9d2830; border-color: #9d2830; }
+.native-shell .hospital-links-revoke form.hospital-links-confirm button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
+
 @media (max-width: 680px) {
   .hospital-links-current { grid-template-columns: 1fr; }
 }

@@ -28,6 +28,7 @@
     <section class="superadmin-native-catalog-card">
       <header class="superadmin-native-section-heading">
         <div><h2>Vínculos hospitalarios con MezclasPro</h2><p>Consulta el directorio o vincula la misma unidad entre ambos sistemas.</p></div>
+        <nav class="superadmin-native-heading-actions"><a href="{{ route('superadmin.cbta-npt-links.matches') }}">Vincular por CLUES</a></nav>
       </header>
 
       <form method="get" action="{{ route('superadmin.cbta-npt-links.index') }}" class="superadmin-native-catalog-filters hospital-links-filters">
@@ -60,10 +61,10 @@
           </div>
           <details class="hospital-links-revoke">
             <summary>Desvincular hospital</summary>
-            <form method="post" action="{{ route('superadmin.cbta-npt-links.revoke', $hospitalLink->id) }}" class="superadmin-native-catalog-filters hospital-links-confirm">
+            <form method="post" action="{{ route('superadmin.cbta-npt-links.revoke', $hospitalLink->id) }}" class="hospital-links-confirm">
               @csrf
               <p>Vas a desvincular <strong>{{ $unit->name }}</strong> de la unidad #{{ $hospitalLink->remote_hospital_id }} de MezclasPro. Se bloquearán nuevos envíos por este vínculo; los pedidos ya enviados no se cancelan.</p>
-              <label class="hospital-links-check"><input type="checkbox" name="confirm_revoke" value="1" required> Confirmo la desvinculación de este hospital.</label>
+              <label class="hospital-links-check"><input type="checkbox" name="confirm_revoke" value="1" required> <span>Confirmo la desvinculación de este hospital.</span></label>
               <button type="submit">Confirmar desvinculación</button>
             </form>
           </details>

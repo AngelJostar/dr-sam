@@ -5,6 +5,8 @@ return [
     'token' => env('CBTA_API_TOKEN'),
     'npt_link_token' => env('CBTA_NPT_LINK_TOKEN'),
     'npt_link_admin_token' => env('CBTA_NPT_LINK_ADMIN_TOKEN'),
+    // Alta automática en MezclasPro de instituciones y hospitales creados en Klini.
+    'auto_provision' => (bool) env('CBTA_AUTO_PROVISION', false),
     'timeout' => (int) env('CBTA_API_TIMEOUT', 10),
     'connect_timeout' => (int) env('CBTA_API_CONNECT_TIMEOUT', 3),
     'webhook_secret' => env('CBTA_WEBHOOK_SECRET'),

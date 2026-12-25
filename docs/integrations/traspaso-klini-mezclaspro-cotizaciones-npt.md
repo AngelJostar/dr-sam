@@ -68,3 +68,31 @@ php vendor/phpunit/phpunit/phpunit --no-configuration --bootstrap vendor/autoloa
 ```
 
 Para la interfaz, desde Klini: `node --test tests/Frontend/PediatricIcuQuote.test.mjs`. Si Klini no tiene jsdom, en esta máquina se usó `$env:QUOTE_TEST_DOM = 'C:/laragon/www/klini-mobile/node_modules/jsdom'`, sin instalar dependencias en Klini. Si PHPUnit dice que `vendor/autoload.php` no se puede abrir pero `php artisan --version` funciona, el sandbox de Windows puede estar afectando `is_readable()`; se comprobó que las pruebas arrancan con el permiso adecuado, siempre en SQLite en memoria.
+
+## Vinculación de hospitales por CLUES (lote)
+
+Decisión: la CLUES es la única clave de correspondencia entre una unidad de Klini y un hospital de MezclasPro. No se sincronizan usuarios: Klini habla con MezclasPro con un solo usuario técnico y no necesita cuentas personales allá.
+
+- **Pantalla:** Superadmin de Klini, `Vínculos hospitalarios` → `Vincular por CLUES` (`/superadmin/vinculos-npt/coincidencias`).
+- **Qué hace:** compara la CLUES de cada unidad activa sin vínculo con los hospitales de MezclasPro (una consulta por lote de hasta 50 CLUES) y propone solo coincidencias **exactas, únicas y con NPT habilitado**. El resto queda marcado: sin CLUES, sin pareja, varios hospitales, CLUES repetida en Klini, hospital sin NPT u hospital ya vinculado a otra unidad.
+- **Confirmación:** el superadmin marca la confirmación y vincula las listas de una vez. Al confirmar, el servidor **recalcula** el destino por CLUES; nunca usa el hospital enviado por el navegador. Cada unidad reutiliza el flujo de vínculo directo existente (`activate` con la credencial `npt-links:activate`) y deja un evento de auditoría `cbta.hospital_link.by_clues`.
+- **MezclasPro:** `GET /api/internal/v1/klini-npt-links/hospitals` acepta `clues[]` (hasta 50, comparación exacta sin distinguir mayúsculas ni espacios). Requiere el token `npt-links:activate`.
+- **Orden de despliegue:** primero MezclasPro, después Klini. Si MezclasPro no tiene el filtro, ignora `clues[]` y devuelve la primera página sin filtrar; Klini solo usaría coincidencias exactas dentro de esa página, así que quedaría incompleto pero seguro.
+- **Prerrequisito de datos:** los hospitales de MezclasPro deben tener `clues` capturada, estar activos con acceso activo y tener una lista de NPT activa.
+- **Pruebas:** `CbtaNptCluesMatchTest` (Klini) y `KliniNptLinkTest::test_admin_directory_filters_by_exact_clues_for_batch_linking` (MezclasPro).
+
+## Alta automática desde Klini (institución y hospital)
+
+Klini es el origen: al crear una unidad se crea en MezclasPro el hospital (y su institución), con vínculo
+aceptado. No usa CLUES ni aprobación. Código interno: `KLINI-H-{unidad}` / `KLINI-I-{institución}`.
+
+1. MezclasPro primero: subir código y `php8.3 artisan migrate` (columna `clientes.internal_key`).
+2. Klini: subir código, poner `CBTA_AUTO_PROVISION=true` en `.env`, `config:cache`. Requiere
+   `CBTA_NPT_LINK_ADMIN_TOKEN` y el cron de `schedule:run`.
+3. Reintentos: `cbta:provision-hospitals` (cada minuto). NPT se habilita solo cuando en MezclasPro el
+   hospital ya tiene lista de Nutrición activa.
+
+Se crea una cuenta hospitalaria `klini.h{unidad}` (contraseña visible/editable en MezclasPro). Quedan a mano
+en MezclasPro: central que surte y listas de precios. Editar la unidad en Klini no actualiza el hospital.
+Si MezclasPro ya tiene un hospital sin vincular con la misma CLUES, o el mismo nombre en la misma institución,
+no crea otro (409) y se vincula a mano en `/superadmin/vinculos-npt`. Un nombre escrito distinto no se detecta.

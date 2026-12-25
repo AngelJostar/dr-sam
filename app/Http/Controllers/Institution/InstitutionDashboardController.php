@@ -12,6 +12,7 @@ use App\Models\MedicationCatalogItem;
 use App\Models\ProviderRequest;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\Integrations\Cbta\CbtaHospitalProvisioner;
 use App\Services\Platform\PlatformAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -692,9 +693,18 @@ class InstitutionDashboardController extends Controller
             'clues' => $unit->clues,
         ]);
 
+        $message = 'Unidad y credenciales creadas correctamente.';
+        if (CbtaHospitalProvisioner::enabled()) {
+            // Si MezclasPro no responde, la tarea programada reintenta con el mismo identificador.
+            $error = app(CbtaHospitalProvisioner::class)->provision($unit, $request->user()?->id);
+            $message .= $error === null
+                ? ' El hospital quedó dado de alta y vinculado en MezclasPro.'
+                : ' El alta en MezclasPro quedó pendiente: '.$error;
+        }
+
         return redirect()
             ->route('institution.dashboard', ['institution' => $institution->id])
-            ->with('status', 'Unidad y credenciales creadas correctamente.');
+            ->with('status', $message);
     }
 
     private function authorizeUnitOwnership(Request $request, MedicalUnit $unit): void

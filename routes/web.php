@@ -389,6 +389,8 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('/superadmin/vinculos-npt')->name('superadmin.cbta-npt-links.')->middleware('role:superadmin')->group(function (): void {
         Route::get('/', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'index'])->name('index');
         Route::get('/hospitales', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'searchHospitals'])->middleware('throttle:60,1')->name('hospitals');
+        Route::get('/coincidencias', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'matches'])->middleware('throttle:30,1')->name('matches');
+        Route::post('/coincidencias', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'confirmMatches'])->middleware('throttle:10,1')->name('matches.confirm');
         Route::post('/unidades/{unit}', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'store'])->whereNumber('unit')->name('store');
         Route::post('/{invitation}/actualizar', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'refresh'])->whereUuid('invitation')->name('refresh');
         Route::post('/{invitation}/desvincular', [\App\Http\Controllers\SuperAdmin\CbtaNptInvitationController::class, 'revoke'])->whereUuid('invitation')->name('revoke');
