@@ -37145,6 +37145,10 @@ body.is-register-modal-open {
   border-bottom: 1px solid #e7edf4;
 }
 
+.native-shell .drsam-table-filter-option[hidden] {
+  display: none;
+}
+
 .native-shell .drsam-table-filter-option {
   display: flex;
   min-height: 24px;

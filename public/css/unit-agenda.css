@@ -1,0 +1,621 @@
+/* Consulta externa. La tarjeta se adapta al ancho del panel de la unidad. */
+.unit-native-body .unit-consultation-calendar {
+  --agenda-line: #dce4ef;
+  --agenda-ink: #102044;
+  --agenda-muted: #526582;
+  --agenda-accent: #087e80;
+  --agenda-tint: #ecf8f7;
+  --agenda-inset: clamp(12px, 1.5vw, 22px);
+  container: agenda / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  background: white;
+  border: 1px solid var(--agenda-line);
+  border-radius: 18px;
+  box-shadow: 0 5px 22px #10204406;
+  color: var(--agenda-ink);
+}
+.unit-consultation-calendar .unit-agenda-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px var(--agenda-inset);
+}
+.unit-native-body .unit-consultation-calendar .unit-agenda-title {
+  margin: 0 auto 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  color: var(--agenda-ink);
+}
+.unit-consultation-calendar .unit-agenda-heading button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--agenda-line);
+  border-radius: 999px;
+  color: var(--agenda-ink);
+  background: white;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.unit-consultation-calendar .unit-agenda-heading button:is(:hover, [aria-expanded=true]) { color: var(--agenda-accent); background: var(--agenda-tint); }
+.unit-agenda-room-filter { position: relative; min-width: 0; }
+.unit-agenda-room-filter summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px 0 14px;
+  min-height: 38px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--agenda-line);
+  color: var(--agenda-ink);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+}
+.unit-agenda-room-filter summary::-webkit-details-marker { display: none; }
+.unit-agenda-room-filter summary span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.unit-agenda-room-filter[open] summary { border-color: var(--agenda-accent); }
+.unit-agenda-room-filter[open] summary svg { transform: rotate(180deg); }
+.unit-agenda-room-filter > div {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(285px, 88cqw);
+  max-height: min(375px, 48dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--agenda-line);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px #1020441f;
+}
+.unit-consultation-calendar .unit-agenda-room-filter label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--agenda-ink);
+  cursor: pointer;
+  border-radius: 9px;
+}
+.unit-agenda-room-filter label:hover { background: var(--agenda-tint); }
+.unit-agenda-room-filter label:first-child { position: sticky; top: -6px; background: white; border-bottom: 1px solid var(--agenda-line); border-radius: 0; }
+.unit-agenda-room-filter label small { display: block; color: var(--agenda-muted); font-weight: 400; font-size: 12px; }
+.unit-consultation-calendar .unit-agenda-room-filter input[type=checkbox] {
+  flex: none; width: 17px; min-height: 0; height: 17px; margin: 0; accent-color: var(--agenda-accent);
+}
+.unit-consultation-calendar .unit-consultation-calendar-layout.is-wide { grid-template-columns: minmax(0, 1fr); }
+.unit-consultation-calendar .unit-consultation-calendar-aside[hidden] { display: none; }
+.unit-consultation-calendar .unit-consultation-calendar-toolbar {
+  grid-template-columns: minmax(255px, 1fr) minmax(265px, 1.4fr) minmax(196px, 220px) minmax(180px, 195px);
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--agenda-inset) 14px;
+}
+.unit-native-body .unit-consultation-calendar .unit-consultation-calendar-modes {
+  display: grid;
+  grid-template-columns: .8fr 1.3fr 1fr 1fr;
+  width: min(100%, 340px);
+  gap: 2px;
+  padding: 3px;
+  background: var(--agenda-tint);
+  border: 1px solid #dcefeb;
+  border-radius: 14px;
+}
+.unit-native-body .unit-consultation-calendar .unit-consultation-calendar-modes button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--agenda-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.unit-native-body .unit-consultation-calendar .unit-consultation-calendar-modes button.is-active {
+  color: #006c70;
+  font-weight: 700;
+  background: white;
+  box-shadow: 0 1px 5px #1020441a;
+}
+.unit-consultation-calendar .unit-consultation-calendar-date-nav {
+  grid-template-columns: 38px minmax(0, 180px) 38px;
+  align-items: center;
+  gap: 7px;
+}
+.unit-native-body .unit-consultation-calendar .unit-consultation-calendar-date-nav > :is(button, label),
+body.native-shell.unit-native-body .unit-native-workspace .unit-consultation-calendar .unit-consultation-calendar-toolbar .unit-consultation-calendar-filter select,
+.unit-consultation-calendar .unit-consultation-mini-calendar header button {
+  border: 1px solid var(--agenda-line);
+  border-radius: 12px;
+  box-shadow: none;
+  background: white;
+  color: var(--agenda-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.unit-consultation-calendar .unit-consultation-calendar-date-nav > button { min-height: 38px; padding: 0; }
+.unit-consultation-calendar .unit-consultation-calendar-date-nav label { gap: 5px; }
+body.native-shell.unit-native-body .unit-native-workspace .unit-consultation-calendar .unit-consultation-calendar-toolbar .unit-consultation-calendar-date-nav input[type=date] {
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+}
+.unit-consultation-calendar .unit-consultation-calendar-filter > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.unit-consultation-calendar .unit-consultation-calendar-content {
+  margin-inline: var(--agenda-inset);
+  border: 0;
+  border-radius: 0 0 12px 12px;
+  box-shadow: none;
+}
+.unit-consultation-calendar .unit-consultation-calendar-layout {
+  grid-template-columns: minmax(0, 1fr) 260px;
+  border: 1px solid var(--agenda-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.unit-consultation-calendar .unit-consultation-calendar-stage {
+  min-height: 0;
+  max-height: clamp(548px, 61vh, 740px);
+  scrollbar-color: #b8c8d5 transparent;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+.unit-consultation-calendar .unit-consultation-calendar-stage:has(.unit-consultation-calendar-empty) {
+  display: flex;
+  flex-direction: column;
+}
+.unit-consultation-calendar .unit-consultation-calendar-empty {
+  order: -1;
+  left: 0;
+  max-width: calc(100% - 24px);
+}
+
+/* Día y semana conservan el eje de horas y los encabezados al desplazarse. */
+.unit-consultation-calendar .unit-day-table {
+  --time-width: 66px;
+  table-layout: fixed;
+  width: 100%;
+  min-width: calc(var(--time-width) + var(--room-count) * 124px);
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: 13px;
+  background: white;
+}
+.unit-day-table tr > :is(th, td) {
+  padding: 0;
+  height: 44px;
+  border: 0;
+  border-right: 1px solid var(--agenda-line);
+  border-bottom: 1px solid var(--agenda-line);
+  vertical-align: middle;
+  background: white;
+}
+.unit-day-table tr > :last-child { border-right: 0; }
+.unit-day-table tr > th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  color: var(--agenda-ink);
+  text-transform: none;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.unit-day-table thead tr > th {
+  top: 0;
+  left: auto;
+  z-index: 3;
+  background: var(--agenda-tint);
+  height: 52px;
+  padding: 4px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.unit-day-table thead tr > th:first-child { left: 0; z-index: 4; width: var(--time-width); }
+.unit-day-table th strong { display: block; font-size: 15px; font-weight: 700; }
+.unit-day-table th small { display: block; color: var(--agenda-muted); font-size: 12px; font-weight: 400; }
+.unit-day-table .unit-day-slot {
+  container: slot / inline-size;
+  display: grid;
+  gap: 3px;
+  padding: 3px 4px;
+}
+.unit-day-table tr > td.unit-day-closed {
+  height: 90px;
+  text-align: center;
+  color: var(--agenda-muted);
+}
+.unit-day-table button.unit-agenda-book {
+  min-height: 36px;
+  padding: 4px;
+  color: var(--agenda-accent);
+  background: #f5fcfb;
+  box-shadow: none;
+  border: 1px dashed var(--agenda-accent);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.unit-day-table td:not(:hover) .unit-agenda-book:not(:focus) { opacity: 0; }
+@media (pointer: coarse) {
+  .unit-day-table td:not(:hover) .unit-agenda-book:not(:focus) {
+    opacity: 1;
+    color: #689e9f;
+    background: transparent;
+    border-color: transparent;
+    font-size: 0;
+  }
+  .unit-day-table td:not(:hover) .unit-agenda-book:not(:focus)::before { content: "+"; font-size: 17px; }
+}
+@container slot (width < 315px) {
+  .unit-day-table .unit-day-slot button.unit-consultation-calendar-event {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    gap: 0;
+    line-height: 1.25;
+    padding: 4px;
+    border-left: 0;
+  }
+  .unit-day-table .unit-day-slot button.unit-consultation-calendar-event :is(time, small) { display: none; }
+  .unit-day-table .unit-day-slot button.unit-consultation-calendar-event > span { max-width: 100%; }
+  .unit-day-table .unit-day-slot button.unit-consultation-calendar-event strong { font-size: 12px; }
+  .unit-day-table .unit-day-slot button.unit-consultation-calendar-event .unit-agenda-event-status {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 11px;
+    font-weight: 500;
+  }
+}
+.unit-consultation-calendar .unit-consultation-week-grid {
+  min-width: 0;
+  grid-template-columns: 68px repeat(7, minmax(122px, 1fr));
+}
+.unit-native-body .unit-consultation-week-grid button.unit-consultation-calendar-room {
+  background: var(--agenda-tint);
+  box-shadow: none;
+  color: var(--agenda-ink);
+}
+.unit-native-body .unit-consultation-week-grid button.unit-consultation-calendar-room:is(.is-selected, :hover, :focus-visible) {
+  background: #d6f2ef;
+  color: #005f62;
+  box-shadow: inset 0 -2px var(--agenda-accent);
+}
+.unit-consultation-calendar :is(.unit-consultation-calendar-room, .unit-consultation-calendar-corner, .unit-consultation-month-weekday) {
+  min-height: 44px;
+  padding: 5px;
+  color: var(--agenda-ink);
+  background: var(--agenda-tint);
+  border-color: var(--agenda-line);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.unit-consultation-calendar .unit-consultation-calendar-room strong { font-size: 14px; font-weight: 700; }
+.unit-consultation-calendar .unit-consultation-calendar-room small {
+  margin-top: 1px;
+  color: var(--agenda-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.unit-consultation-calendar :is(.unit-consultation-calendar-time, .unit-consultation-calendar-cell) {
+  min-height: 40px;
+  border-color: var(--agenda-line);
+}
+.unit-consultation-calendar .unit-consultation-calendar-time {
+  padding: 10px 6px;
+  background: white;
+  color: var(--agenda-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.unit-consultation-calendar .unit-consultation-calendar-cell {
+  container: slot / inline-size;
+  padding: 3px 5px;
+}
+.unit-consultation-calendar button.unit-consultation-calendar-event {
+  --status-color: #976200;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 2px 10px;
+  padding: 6px 10px;
+  color: var(--agenda-ink);
+  border-radius: 8px;
+  background: #fff7e2;
+  box-shadow: none;
+}
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-confirmed { --status-color: #087947; background: #e7f8ef; }
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-in-progress { --status-color: #125b9d; background: #ecf5ff; }
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-completed { --status-color: #53647b; background: #f2f4f7; }
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-cancelled { --status-color: #ad233f; background: #fff0f3; }
+.unit-consultation-calendar button.unit-consultation-calendar-event:is(.has-room-number, .is-compact.has-room-number) { padding-right: 8px; }
+.unit-consultation-calendar button.unit-consultation-calendar-event :is(time, strong) { font-size: 13px; font-weight: 700; }
+.unit-consultation-calendar button.unit-consultation-calendar-event small { font-size: 12px; font-weight: 400; }
+.unit-consultation-calendar button.unit-consultation-calendar-event .unit-consultation-calendar-room-number {
+  position: static;
+  align-self: center;
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.unit-consultation-calendar button.unit-consultation-calendar-event .unit-agenda-event-status {
+  grid-column: -2;
+  align-self: center;
+  color: var(--status-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+.unit-consultation-calendar .unit-agenda-event-status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+@container slot (width < 360px) {
+  .unit-consultation-calendar button.unit-consultation-calendar-event .unit-agenda-event-status {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+}
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-compact { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.unit-consultation-calendar button.unit-consultation-calendar-event.is-compact :is(strong, small) { font-size: 11px; }
+.unit-consultation-calendar :is(.unit-consultation-calendar-empty, .unit-consultation-calendar-list-empty) {
+  margin: 12px;
+  color: var(--agenda-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Mes y lista. */
+.unit-consultation-calendar .unit-consultation-month-weekday {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: 12px;
+}
+.unit-consultation-calendar .unit-consultation-month-day { border-color: var(--agenda-line); min-height: 86px; }
+.unit-consultation-calendar .unit-consultation-month-day > button:first-child {
+  min-height: 25px;
+  padding: 0;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.unit-consultation-calendar .unit-consultation-calendar-list {
+  container: appointment-list / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--agenda-ink);
+  & table { width: 100%; border-spacing: 0; border-collapse: separate; table-layout: fixed; }
+  & :is(th, td) {
+    padding: 13px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--agenda-line);
+    text-align: left;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  & thead { position: sticky; top: 0; z-index: 1; background: var(--agenda-tint); }
+  & th { padding-block: 10px; font-weight: 600; color: var(--agenda-ink); text-transform: none; }
+  & tbody tr { cursor: pointer; }
+  & tbody tr:is(:hover, :focus-within) { background: #f6fbfb; }
+  & td { overflow-wrap: anywhere; white-space: normal; }
+  & time { font-size: 13px; font-weight: 600; }
+  & small { font-size: 12px; font-weight: 400; color: var(--agenda-muted); }
+  & em { white-space: nowrap; font-size: 12px; font-weight: 650; }
+  & :is(td, .unit-agenda-list-tools) button {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    color: var(--agenda-accent);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  & td button { color: inherit; }
+  & :is(td, .unit-agenda-list-tools) button:hover { color: var(--agenda-accent); text-decoration: underline; box-shadow: none; }
+  & .unit-agenda-list-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--agenda-muted);
+  }
+  @container appointment-list (width >= 750px) {
+    & th:first-child { width: 90px; }
+    & th:nth-child(2) { width: 23%; }
+    & th:nth-child(4) { width: 17%; }
+    & th:nth-child(5) { width: 18%; }
+    & th:last-child { width: 120px; }
+  }
+  @container appointment-list (width < 750px) {
+    & :is(table, thead, tbody) { display: block; }
+    & thead tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      border-bottom: 1px solid var(--agenda-line);
+    }
+    & th { border: 0; padding: 0; font-size: 12px; }
+    & .drsam-table-filter-head { position: relative; padding: 5px 6px 5px 9px; border-radius: 10px; background: white; }
+    & button.drsam-table-filter-button::after { content: ""; position: absolute; inset: 0; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding: 12px;
+      gap: 4px 10px;
+      border-bottom: 1px solid var(--agenda-line);
+    }
+    & td { border: 0; padding: 0; }
+    & td:first-child { display: flex; align-items: baseline; gap: 4px; }
+    & td:first-child small::before { content: "– "; }
+    & td:last-child { grid-area: 1 / 2; }
+    & td:not(:first-child, :last-child) { grid-column: 1 / -1; }
+    & td:nth-child(n+3):not(:last-child) { color: var(--agenda-muted); font-size: 12px; }
+    & td:nth-child(4)::before { content: "Lugar · "; }
+    & td:nth-child(5)::before { content: "Especialidad · "; }
+  }
+  @container appointment-list (width < 420px) {
+    & thead tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+/* Selector de fecha y resumen del día. */
+.unit-consultation-calendar .unit-consultation-calendar-aside {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-left: 1px solid var(--agenda-line);
+  background: white;
+}
+.unit-consultation-calendar :is(.unit-consultation-mini-calendar, .unit-consultation-calendar-summary) {
+  border: 0;
+  padding: 12px 14px;
+}
+.unit-consultation-calendar .unit-consultation-mini-calendar { border-bottom: 1px solid var(--agenda-line); }
+.unit-consultation-calendar .unit-consultation-mini-calendar header { margin-bottom: 6px; }
+.unit-consultation-calendar .unit-consultation-mini-calendar header button { min-height: 30px; }
+.unit-consultation-calendar .unit-consultation-mini-calendar header strong,
+.unit-consultation-calendar .unit-consultation-calendar-summary h3 {
+  color: var(--agenda-ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.unit-consultation-calendar .unit-consultation-mini-weekdays span { font-size: 11px; font-weight: 600; }
+.unit-consultation-calendar .unit-consultation-mini-days button { min-height: 28px; box-shadow: none; font-size: 12px; font-weight: 500; }
+.unit-consultation-calendar .unit-consultation-mini-days button.is-outside { color: #71819a; }
+body.native-shell.unit-native-body .unit-native-workspace .unit-consultation-calendar .unit-consultation-mini-days button.is-selected {
+  background: #d6f2ef;
+  color: #005f62;
+  box-shadow: none;
+  font-weight: 700;
+}
+.unit-consultation-calendar .unit-consultation-calendar-summary > div {
+  min-height: 28px;
+  border-color: var(--agenda-line);
+  color: var(--agenda-ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+.unit-consultation-calendar .unit-consultation-calendar-summary > div strong { font-size: 13px; font-weight: 700; }
+.unit-consultation-calendar .unit-consultation-calendar-summary > a {
+  min-height: 32px;
+  margin-top: 10px;
+  color: var(--agenda-accent);
+  border-radius: 999px;
+  border-color: var(--agenda-line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.unit-consultation-calendar .unit-consultation-calendar-legend {
+  min-height: 0;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  gap: 8px;
+  background: white;
+}
+.unit-consultation-calendar .unit-consultation-calendar-legend > div { gap: 6px 14px; }
+.unit-consultation-calendar .unit-consultation-calendar-legend :is(span, p) {
+  color: var(--agenda-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.unit-consultation-calendar :is(.unit-consultation-calendar-legend, .unit-consultation-calendar-summary) i {
+  width: 8px;
+  height: 8px;
+  flex-basis: 8px;
+}
+.unit-consultation-calendar :is(.unit-consultation-calendar-toolbar, .unit-consultation-calendar-content) :is(button, select, a):focus-visible,
+.unit-consultation-calendar .unit-consultation-calendar-date-nav label:focus-within {
+  outline: 2px solid var(--agenda-accent);
+  outline-offset: -2px;
+}
+.unit-consultation-calendar .unit-consultation-calendar-date-nav input:focus-visible { outline: none; }
+.unit-native-body .unit-consultation-new-dialog {
+  border-radius: 18px;
+  & .unit-consultation-flow-header h3 { font-size: 19px; font-weight: 700; }
+  & .unit-consultation-flow-header p { font-size: 13px; }
+  & .unit-consultation-booking-section-head h4 { font-size: 15px; font-weight: 650; }
+  & :is(.unit-consultation-patient-search, .unit-consultation-platform-field, .unit-consultation-details-grid label,
+        .unit-consultation-date-field, .unit-consultation-contact-field) {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--agenda-muted);
+  }
+  & .unit-consultation-booking-action-buttons button {
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+}
+.unit-consultation-calendar :is(.unit-consultation-calendar-toolbar, .unit-consultation-calendar-content) :is(button, a):hover {
+  box-shadow: inset 0 0 0 1px var(--agenda-accent);
+}
+
+@container agenda (width < 1000px) {
+  .unit-consultation-calendar .unit-consultation-calendar-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .unit-native-body .unit-consultation-calendar .unit-consultation-calendar-modes { width: 100%; }
+  .unit-consultation-calendar .unit-consultation-calendar-date-nav { grid-template-columns: 38px minmax(0, 1fr) 38px; }
+}
+@container agenda (width < 790px) {
+  .unit-consultation-calendar .unit-consultation-calendar-layout { grid-template-columns: minmax(0, 1fr); }
+  .unit-consultation-calendar .unit-consultation-calendar-stage { max-height: min(60vh, 500px); }
+  .unit-consultation-calendar .unit-consultation-calendar-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 0;
+    border-top: 1px solid var(--agenda-line);
+  }
+  .unit-consultation-calendar .unit-consultation-mini-calendar { border: 0; border-right: 1px solid var(--agenda-line); }
+}
+@container agenda (width < 610px) {
+  .unit-consultation-calendar .unit-agenda-heading button { padding: 6px 9px; }
+  .unit-consultation-calendar .unit-day-table { --time-width: 52px; }
+  .unit-consultation-calendar .unit-consultation-calendar-toolbar,
+  .unit-consultation-calendar .unit-consultation-calendar-aside { grid-template-columns: minmax(0, 1fr); }
+  .unit-consultation-calendar .unit-consultation-mini-calendar { border: 0; border-bottom: 1px solid var(--agenda-line); }
+}

@@ -17,7 +17,7 @@
      data-institution-catalog-plural="{{ $institutionCatalogUi['plural'] }}">
   @include('institution._heading', [
     'heading' => $institutionCatalogUi['title'],
-    'description' => $institutionCatalogUi['description'],
+    'description' => $institutionCatalogUi['description'] ?? null,
   ])
 
   <div @class(['institution-unit-cards' => $isUnits, 'institution-pills' => ! $isUnits])
@@ -39,7 +39,7 @@
   </div>
 
   @if ($isUnits)
-    <div class="institution-pills institution-unit-types" role="group" aria-label="Filtrar por nivel o tipo de unidad">
+    <div class="institution-pills institution-unit-types" role="group" aria-label="Filtrar por nivel de atención">
       @foreach ($institutionCatalogUi['groups'] as $value => $label)
         <button type="button" data-institution-carousel-filter="{{ $value }}"
                 aria-pressed="{{ $value === 'all' ? 'true' : 'false' }}">{{ $label }}</button>

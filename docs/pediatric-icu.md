@@ -6,7 +6,15 @@ En **Superadministrador → Módulos → UCI Pediátrica** se abre el tablero en
 
 El selector superior cambia el hospital. Las áreas de trabajo leen los pacientes de Klini vinculados a la unidad, activos y con fecha de nacimiento que corresponde a una edad menor de 18 años. El alta crea un expediente compartido con la unidad. No se importan pacientes ni usuarios del archivo de referencia.
 
-## Preparación
+## Operación
+
+Al entrar desde **Módulos Klini** se abre **Óxido nítrico**. El menú superior permite elegir **Nutrición parenteral**, **Óxido nítrico**, **Biomédica** o **Laboratorio**. Los enlaces anteriores con hospital y sin servicio abren Nutrición parenteral.
+
+**Solicitudes** muestra el listado del hospital y servicio seleccionados. **Aprobaciones** reúne las solicitudes pendientes de autorización. **Ajustes** muestra las retenidas o con una propuesta abierta. **Seguimiento** permite revisar las solicitudes autorizadas, en preparación o en ruta. **Entregas** muestra las entregadas y **Historial** incluye también las canceladas y rechazadas. Al cambiar de pestaña se conservan la búsqueda, las fechas y el paciente.
+
+En Óxido nítrico, Biomédica y Laboratorio, **Nueva solicitud** crea un registro interno con paciente, motivo y fecha programada. **Borrador local** guarda una versión privada para continuar después. Estos registros no se envían a proveedores ni a la central de mezclas. Las autorizaciones de Enfermería y Farmacia y las propuestas de ajuste de mezclas corresponden a Nutrición parenteral.
+
+### Nutrición parenteral
 
 1. Elige el hospital y abre **Nueva solicitud**. Selecciona el paciente o regístralo en **Nuevo paciente**.
 2. Transcribe la prescripción, los componentes y las unidades. Indica tiempo en horas o velocidad en mL/h, la entrega al menos 210 minutos después de la captura y los datos del médico. Los campos no sugieren dosis.

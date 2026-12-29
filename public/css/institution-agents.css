@@ -1,0 +1,242 @@
+/* Centro de agentes de Institución */
+#institution-agents[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(810px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+#institution-agents > header { flex: none; }
+#institution-agents .ia-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.ia-heading h2 { flex: none; }
+.ia-heading span, .ia-count {
+  padding-left: 16px;
+  border-left: 1px solid var(--institution-border);
+  color: var(--institution-muted);
+  font-size: 13px;
+}
+.ia-heading span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ia-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 18px 22px 22px; }
+.ia-dashboard { min-height: 100%; display: flex; flex-direction: column; }
+.ia-dashboard svg, .ia-templates .ia-controls svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#institution-agents .ia-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 15px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--institution-text);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: none;
+  cursor: pointer;
+}
+#institution-agents .ia-button:disabled { opacity: .45; cursor: default; }
+#institution-agents .ia-button:not(:disabled):hover,
+#institution-agents .ia-button[aria-pressed="true"] {
+  background: var(--institution-tint);
+  border-color: #80c8c6;
+  color: #006f70;
+}
+#institution-agents .ia-button[aria-pressed="true"] { font-weight: 700; }
+.ia-carousel, .ia-track { display: flex; gap: 10px; align-items: center; }
+.ia-carousel { padding-bottom: 15px; border-bottom: 1px solid var(--institution-border); }
+.ia-track {
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.ia-track::-webkit-scrollbar { display: none; }
+#institution-agents .ia-arrow { flex: 0 0 32px; height: 32px; padding: 0; }
+#institution-agents .ia-tile {
+  flex: 0 0 max(112px, (100% - 80px) / 9);
+  flex-direction: column;
+  scroll-snap-align: start;
+  height: 74px;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: 12px;
+  outline-offset: -3px;
+}
+#institution-agents .ia-tile svg { width: 22px; height: 22px; }
+.ia-controls, .ia-result header { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.ia-controls { margin: 16px 0; }
+#institution-agents :is(.ia-dashboard, .ia-controls) :is(h3,h4) {
+  margin: 0;
+  color: var(--institution-text);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+#institution-agents .ia-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(290px, 35%);
+  height: 39px;
+  margin: 0 0 0 auto;
+  padding: 0 15px;
+  border: 1px solid var(--institution-border);
+  border-radius: 999px;
+  color: var(--institution-muted);
+}
+#institution-agents .ia-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: var(--institution-text);
+  font-weight: 400;
+  font-size: 14px;
+}
+#institution-agents .ia-search:focus-within { border-color: var(--institution-accent); }
+#institution-agents .ia-secondary { color: var(--institution-accent); height: 39px; }
+.ia-dashboard [data-overview] { flex: 1; display: flex; flex-direction: column; }
+.ia-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, 1fr);
+  grid-auto-flow: column;
+  gap: 10px 16px;
+}
+#institution-agents .ia-card {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 12px 16px;
+  text-align: left;
+  border-radius: 14px;
+  white-space: normal;
+}
+#institution-agents .ia-card strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+#institution-agents .ia-card small {
+  display: block;
+  margin-top: 3px;
+  color: var(--institution-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ia-chevron { margin-left: auto; color: var(--institution-muted); }
+.ia-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--institution-tint);
+  color: var(--institution-accent);
+}
+#institution-agents .ia-card .ia-icon svg { width: 24px; height: 24px; }
+.ia-card:hover .ia-icon { background: #fff; }
+#institution-agents .ia-back { color: var(--institution-accent); border: 0; padding: 8px; margin: 10px 0 10px -8px; }
+#institution-agents .ia-templates .ia-controls { margin: 0; }
+.ia-info, .ia-result {
+  border: 1px solid var(--institution-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+.ia-info { display: flex; align-items: center; gap: 16px; }
+.ia-info .ia-icon { width: 54px; height: 54px; }
+.ia-info .ia-icon svg { width: 28px; height: 28px; }
+#institution-agents .ia-info h3 { font-size: 24px; }
+#institution-agents .ia-scroll :is(.ia-dashboard, .ia-templates) p {
+  margin: 6px 0 0;
+  color: var(--institution-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#institution-agents .ia-run {
+  flex: none;
+  margin-left: auto;
+  background: var(--institution-accent);
+  border-color: var(--institution-accent);
+  color: white;
+  padding: 12px 21px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#institution-agents .ia-run:not(:disabled):hover { background: #00676a; color: white; }
+.ia-result { margin-top: 16px; }
+.ia-result header { justify-content: space-between; }
+.ia-result time { color: var(--institution-muted); font-size: 13px; }
+.ia-result dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin: 16px 0; }
+.ia-result dl div { padding: 12px 16px; border-radius: 12px; background: var(--institution-tint); }
+.ia-result dt { font-size: 13px; color: var(--institution-muted); }
+.ia-result dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+.ia-recommendation { padding-left: 12px; border-left: 3px solid var(--institution-accent); }
+.ia-table { overflow: auto; margin-top: 18px; max-height: 40dvh; border: 1px solid var(--institution-border); border-radius: 12px; }
+#institution-agents .ia-table table { width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; }
+#institution-agents .ia-table :is(th,td) {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 105px;
+  border: 0;
+  border-bottom: 1px solid var(--institution-border);
+}
+#institution-agents .ia-table th { position: sticky; top: 0; background: #f2f5f9; font-weight: 600; }
+#institution-agents .ia-table tr:last-child td { border-bottom: none; }
+@media (max-width: 800px) {
+  .ia-scroll { padding: 12px; }
+  .ia-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; gap: 8px; }
+  .ia-controls { gap: 10px; }
+  #institution-agents .ia-search { flex: 1; min-width: 160px; }
+  #institution-agents .ia-heading { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .ia-heading span { max-width: 100%; padding-left: 0; border: 0; }
+  .ia-info { flex-wrap: wrap; }
+  .ia-info > div:nth-child(2) { flex: 1; min-width: 0; }
+  #institution-agents .ia-run { flex: 0 0 100%; }
+}
+@media (max-width: 600px) {
+  .institution-native-body dialog#institution-agents[open] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+  #institution-agents > header { padding: 10px 14px; }
+  .ia-carousel { gap: 5px; padding-bottom: 10px; }
+  #institution-agents .ia-tile { height: 62px; gap: 4px; }
+  #institution-agents .ia-card { padding: 12px; gap: 10px; }
+  .ia-count { flex: 1; white-space: nowrap; }
+  .ia-controls { margin: 12px 0; }
+  #institution-agents .ia-search { flex-basis: 50%; }
+  .ia-info, .ia-result { padding: 14px; }
+  .ia-info .ia-icon { display: none; }
+  .ia-result dl { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ia-result dl div { padding: 10px; }
+}

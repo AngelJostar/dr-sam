@@ -30,16 +30,29 @@ class QuotesController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', Rule::in(array_keys(PediatricIcuQuote::LABELS))],
-        ]);
-        $term = $filters['q'] ?? '';
-        $quotes = $context['unit'] ? $this->quotes($context['unit'])->with('patient:id,full_name')
-            ->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('folio', 'like', '%'.$term.'%')
-                ->orWhereHas('patient', fn (Builder $patient) => $patient->where('full_name', 'like', '%'.$term.'%'))))
-            ->when($filters['status'] ?? null, fn (Builder $query, $status) => $query->where('status', $status))
-            ->latest('id')->paginate(25)->withQueryString() : null;
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
+        ], ['to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.']);
+        $counts = array_fill_keys(array_keys(PediatricIcuQuote::LABELS), 0);
+        $quotes = null;
+        if ($unit = $context['unit']) {
+            $term = $filters['q'] ?? '';
+            $query = $this->quotes($unit)
+                ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+                ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
+                ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $match) => $match
+                    ->where('folio', 'like', '%'.$term.'%')
+                    ->orWhereHas('patient', fn (Builder $patient) => $patient->where('full_name', 'like', '%'.$term.'%'))));
 
-        return response()->view('pediatric-icu.quotes', $context + compact('quotes', 'filters') + [
+            $counts = (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')
+                ->pluck('total', 'status')->all() + $counts;
+            $status = $filters['status'] ?? null;
+            $quotes = $query->with('patient:id,full_name')
+                ->when($status, fn (Builder $q) => $q->where('status', $status))
+                ->latest('id')->paginate(25, total: $counts[$status] ?? array_sum($counts))->withQueryString();
+        }
+
+        return response()->view('pediatric-icu.quotes', $context + compact('quotes', 'filters', 'counts') + [
             'section' => 'quotes', 'states' => PediatricIcuQuote::LABELS,
         ])->header('Cache-Control', 'private, no-store');
     }

@@ -11,7 +11,7 @@
         $displayLabel = $carouselShortLabels[$value] ?? $label;
       @endphp
       @if ($carouselParameter)
-        <a href="{{ request()->fullUrlWithQuery(array_merge(['page' => null, 'selected_module' => null, 'selected_institution' => null], $carouselQueries[$value] ?? [$carouselParameter => $value])) }}"
+        <a href="{{ $carouselLinks[$value] ?? request()->fullUrlWithQuery(array_merge(['page' => null, 'selected_module' => null, 'selected_institution' => null], $carouselQueries[$value] ?? [$carouselParameter => $value])) }}"
            @class(['superadmin-filter-tile', 'is-active' => $selected]) data-admin-filter="{{ $value }}"
            @if ($selected) aria-current="true" @endif title="{{ $label }}" aria-label="{{ $label }}">
       @else

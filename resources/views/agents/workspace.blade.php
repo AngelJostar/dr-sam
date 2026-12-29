@@ -35,10 +35,20 @@
         <thead><tr><th>Agente</th><th>Instrucciones del agente</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>
           @foreach ($agents as $agent)
+            @php($active = $agent['status'] === 'active')
             <tr data-agent-row="{{ $agent['id'] }}">
               <td><span class="agent-name"><span aria-hidden="true">@include('unit.agents.icon')</span><strong data-agent-name>{{ $agent['name'] }}</strong></span></td>
-              <td><span data-agent-objective>{{ $agent['objective'] }}</span><small data-agent-updated>{{ $agent['updated_at'] ? 'Instrucciones personalizadas' : 'Instrucciones iniciales' }}</small></td>
-              <td><span class="agent-status"><span aria-hidden="true">●</span> Inactivo</span></td>
+              <td>
+                <span data-agent-objective>{{ $agent['objective'] }}</span>
+                <small data-agent-updated>{{ $agent['updated_at'] ? 'Instrucciones personalizadas' : 'Instrucciones iniciales' }}</small>
+                <small role="alert" data-agent-toggle-error hidden></small>
+              </td>
+              <td>
+                <button type="button" role="switch" data-agent-toggle="{{ $agent['id'] }}"
+                        aria-checked="{{ $active ? 'true' : 'false' }}" aria-label="Estado de {{ $agent['name'] }}">
+                  {{ $active ? 'ON' : 'OFF' }}
+                </button>
+              </td>
               <td><button type="button" data-agent-edit="{{ $agent['id'] }}" aria-label="Editar instrucciones de {{ $agent['name'] }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Z"/></svg>Editar instrucciones</button></td>
             </tr>
           @endforeach
@@ -51,7 +61,7 @@
 
 <dialog class="unit-agent-dialog" data-agent-dialog aria-labelledby="agent-editor-title">
   <form data-agent-form>
-    <header><div><h2 id="agent-editor-title">Editar instrucciones</h2><p data-agent-editor-name></p></div><span class="agent-status">● Inactivo</span><button type="button" class="agent-close" data-agent-close aria-label="Cerrar formulario" title="Cerrar">&times;</button></header>
+    <header><div><h2 id="agent-editor-title">Editar instrucciones</h2><p data-agent-editor-name></p></div><span class="agent-status" data-agent-editor-status></span><button type="button" class="agent-close" data-agent-close aria-label="Cerrar formulario" title="Cerrar">&times;</button></header>
     <div class="agent-dialog-body">
       <div class="agent-errors" data-agent-errors role="alert" hidden></div>
       <label data-agent-name-field>Nombre del agente<input name="name" required maxlength="100" autocomplete="off"></label>
@@ -65,7 +75,7 @@
       <div class="agent-form-grid"><label>Alcance<input value="{{ $agentScope }}" readonly></label><label>Formato de respuesta<input name="response_format" required maxlength="200"></label></div>
       <label>Columnas del reporte<input name="report_columns" required maxlength="500" placeholder="Servicio · Área · Responsable · Fecha · Estado"></label>
       <section class="agent-preview" data-agent-preview hidden aria-live="polite"><h3>Vista previa del reporte</h3><p>Ejemplo de estructura, sin ejecutar el agente ni consultar registros.</p><div class="{{ $agentUiPrefix }}-native-table-scroll"><table><thead><tr data-agent-preview-columns></tr></thead><tbody><tr data-agent-preview-row></tr></tbody></table></div></section>
-      <p class="agent-help">Guardar personaliza las instrucciones. El agente permanece inactivo.</p>
+      <p class="agent-help">Puedes activar o desactivar el agente en la columna Estado.</p>
     </div>
     <footer><button type="button" data-agent-preview-button>Vista previa</button><span class="agent-save-state" data-agent-save-state aria-live="polite"></span><button type="button" data-agent-close>Cancelar</button><button type="submit" class="is-primary" data-agent-save>Guardar instrucciones</button></footer>
   </form>

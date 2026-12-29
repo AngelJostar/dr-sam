@@ -3,11 +3,15 @@
 use App\Http\Controllers\PediatricIcu\InteractionController;
 use App\Http\Controllers\PediatricIcu\OrderController;
 use App\Http\Controllers\PediatricIcu\PatientController;
+use App\Http\Controllers\PediatricIcu\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('uci-pediatrica')->middleware('cache.headers:private;no_store')->name('pediatric-icu.')->group(function (): void {
     Route::get('/', [OrderController::class, 'index'])->name('dashboard');
     Route::get('/exportar', [OrderController::class, 'export'])->name('export');
+    Route::get('/servicios/nueva', [ServiceRequestController::class, 'create'])->name('service.create');
+    Route::post('/servicios', [ServiceRequestController::class, 'store'])->middleware('throttle:20,1')->name('service.store');
+    Route::get('/servicios/{order}', [ServiceRequestController::class, 'show'])->whereNumber('order')->name('service.show');
     Route::get('/pacientes', [PatientController::class, 'index'])->name('patients');
     Route::post('/pacientes', [PatientController::class, 'store'])->middleware('throttle:30,1')->name('patients.store');
     Route::get('/nueva', [OrderController::class, 'create'])->name('create');

@@ -45,7 +45,7 @@
 
   <section class="unit-native-table-card unit-catalog-content-card unit-medication-card" data-unit-catalog-content>
     <div class="unit-native-table-scroll">
-      <table class="unit-native-table unit-medication-catalog-table" data-medication-table>
+      <table class="unit-native-table unit-medication-catalog-table" data-medication-table data-drsam-table-filter-skip>
         <thead>
           <tr>
             @foreach ($medicationColumns as $columnKey => $columnLabel)

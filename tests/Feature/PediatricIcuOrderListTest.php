@@ -19,7 +19,7 @@ class PediatricIcuOrderListTest extends TestCase
     use RefreshDatabase;
 
     private const HEADERS = [
-        'Tipo', 'ID mezcla', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
+        'Tipo', 'ID solicitud', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
         'Fecha y hora de solicitud', 'Fecha y hora programada de entrega', 'Lote',
         'Ver', 'Mensajes', 'Aprobación', 'Ajustes', 'Estado de proceso',
     ];
@@ -43,6 +43,78 @@ class PediatricIcuOrderListTest extends TestCase
         $xpath = $this->table(0);
         $this->assertSame(1, $xpath->query(self::TABLE.'/tbody/tr/td[@colspan="14"]')->length);
         $this->assertSame(0, $xpath->query(self::TABLE.'/tbody/tr/td/a')->length);
+    }
+
+    public function test_module_opens_on_nitric_oxide_and_keeps_the_selected_service_in_the_order_panel(): void
+    {
+        $home = $this->get(route('pediatric-icu.dashboard'))->assertOk()
+            ->assertViewHas('service', 'nitric')
+            ->assertSeeInOrder(['Operación', 'Nutrición parenteral', 'Óxido nítrico', 'Biomédica', 'Laboratorio',
+                'Operación hospitalaria', 'Nueva solicitud', 'Pendientes', 'En preparación', 'Entregadas',
+                'Solicitudes', 'Aprobaciones', 'Ajustes', 'Seguimiento', 'Entregas', 'Historial',
+                'Entrega desde', 'Hasta', 'Buscar solicitud', 'Filtrar', 'Excel', 'Exportar CSV', 'ID solicitud']);
+        $menu = '//nav[@aria-label="Servicios de UCI Pediátrica"]/a';
+        $xpath = $this->xpath($home->getContent());
+        $this->assertCount(4, $xpath->query($menu));
+        $this->assertSame('Óxido nítrico', $xpath->evaluate("normalize-space({$menu}[@aria-current])"));
+        $lab = $this->get($xpath->evaluate("string({$menu}[4]/@href)"))->assertOk()->assertViewHas('service', 'lab');
+        $params = ['unit' => $this->hospital->id, 'service' => 'lab'];
+        $lab->assertSee(route('pediatric-icu.service.create', $params + ['local_draft' => 1]))
+            ->assertSee(route('pediatric-icu.dashboard', $params + ['state' => 'history']))
+            ->assertSee(route('pediatric-icu.export', $params + ['format' => 'xlsx']));
+        $this->get(route('pediatric-icu.dashboard', ['service' => 'invalid']))->assertNotFound();
+    }
+
+    public function test_operation_submenu_opens_the_corresponding_orders_and_marks_one_active_link(): void
+    {
+        $this->order($this->hospital, 'SIN-FIRMA', 'Ana', '08:00', '15:00');
+        $this->order($this->hospital, 'UNA-FIRMA', 'Luis', '08:05', '15:00')
+            ->update(['payload' => ['source' => 'pediatric_icu', 'authorizations' => ['nursing' => 'approved', 'pharmacy' => 'pending']]]);
+        $this->order($this->hospital, 'AUTORIZADA', 'Sofía', '08:10', '15:00')
+            ->update(['payload' => ['source' => 'pediatric_icu', 'authorizations' => ['operational' => 'approved', 'pharmacy' => 'approved']]]);
+        $this->order($this->hospital, 'RETENIDA', 'Mario', '08:15', '15:00')
+            ->update(['payload' => ['source' => 'pediatric_icu', 'adjustment_hold' => true]]);
+        $this->order($this->hospital, 'PROPUESTA', 'Sara', '08:20', '15:00')
+            ->interactions()->create(['type' => 'adjustment', 'status' => 'open', 'body' => 'Revisar']);
+        foreach (['preparing', 'in_route', 'delivered', 'cancelled'] as $status) {
+            $this->order($this->hospital, $status, 'Paciente', '09:00', '16:00')->update(['status' => $status]);
+        }
+
+        $xpath = $this->table(9);
+        $this->assertSame('Operación', $xpath->evaluate('normalize-space(//nav[@aria-label="UCI Pediátrica"]/a[@aria-current])'));
+        $menu = '//nav[@aria-label="Operación"]/a';
+        $active = $menu.'[@aria-current="page"]';
+        $this->assertSame('Solicitudes', $xpath->evaluate("normalize-space($active)"));
+        $links = $xpath->query($menu);
+        $this->assertSame(['Solicitudes', 'Aprobaciones', 'Ajustes', 'Seguimiento', 'Entregas', 'Historial'],
+            array_map(fn ($link) => trim($link->textContent), iterator_to_array($links)));
+        foreach ([
+            1 => ['UNA-FIRMA', 'SIN-FIRMA'],
+            2 => ['PROPUESTA', 'RETENIDA'],
+            3 => ['in_route', 'preparing', 'AUTORIZADA'],
+            4 => ['delivered'],
+            5 => ['cancelled', 'delivered'],
+        ] as $index => $expected) {
+            $link = $links->item($index);
+            $response = $this->get($link->getAttribute('href'))->assertOk();
+            $this->assertSame($expected, $response->viewData('orders')->pluck('external_id')->all());
+            $page = $this->xpath($response->getContent());
+            $this->assertCount(1, $page->query($active));
+            $this->assertSame(trim($link->textContent), $page->evaluate("normalize-space($active)"));
+        }
+    }
+
+    public function test_order_navigation_preserves_filters_and_resets_pagination_when_changing_tabs(): void
+    {
+        $order = $this->order($this->hospital, 'NPT-0021', 'Alicia', '08:00', '16:00');
+        $filters = ['unit' => $this->hospital->id, 'q' => 'NPT', 'from' => today()->toDateString(), 'patient' => $order->patient_id];
+        $approvals = ['unit' => $this->hospital->id, 'state' => 'approvals'] + $filters;
+        $url = route('pediatric-icu.dashboard', $approvals);
+        $this->get(route('pediatric-icu.dashboard', $filters + ['page' => 2]))->assertOk()->assertSee($url);
+
+        $detail = route('pediatric-icu.show', ['order' => $order->id] + $approvals);
+        $this->get($url)->assertOk()->assertSee($detail)->assertSee(route('pediatric-icu.export', $approvals));
+        $this->get($detail)->assertOk()->assertSee('href="'.e($url).'" class="ghost">Volver a solicitudes', false);
     }
 
     public function test_the_board_lists_only_the_selected_hospitals_icu_orders_newest_first_with_row_actions(): void
@@ -79,13 +151,19 @@ class PediatricIcuOrderListTest extends TestCase
         $this->get(route('pediatric-icu.dashboard', ['unit' => $other->id]))->assertForbidden();
     }
 
+    private function xpath(string $html): DOMXPath
+    {
+        $document = new DOMDocument();
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($document);
+    }
+
     private function table(int $expectedCount): DOMXPath
     {
         $response = $this->get(route('pediatric-icu.dashboard', ['unit' => $this->hospital->id]))
             ->assertOk()->assertViewHas('orders', fn ($orders) => $orders->total() === $expectedCount);
-        $document = new DOMDocument();
-        $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-        $xpath = new DOMXPath($document);
+        $xpath = $this->xpath($response->getContent());
         $this->assertCount(1, $xpath->query(self::TABLE.'[@aria-label="Solicitudes de nutrición parenteral" and @data-drsam-table-filter-empty]'));
         $headers = $xpath->query(self::TABLE.'/thead/tr/th');
         $this->assertSame(self::HEADERS, array_map(fn ($th) => $xpath->evaluate('normalize-space(.)', $th), iterator_to_array($headers)));

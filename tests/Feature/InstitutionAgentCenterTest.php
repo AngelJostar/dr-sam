@@ -55,6 +55,10 @@ class InstitutionAgentCenterTest extends TestCase
             ->assertSee('Cerrar centro de ayuda')
             ->assertSee('Cerrar centro de agentes')
             ->assertSee('js/institution-centers.js')
+            ->assertSee('css/institution-agents.css')
+            ->assertSee('Todos los agentes')->assertSee('10 agentes')
+            ->assertSee('Carrusel de agentes')->assertSee('Correr agente')
+            ->assertSee('Volver al inicio')->assertSee('Resultado')
             ->assertDontSee('data-agent-center-config', false);
         $this->get(route('institution.dashboard', ['section' => 'agents', 'institution' => $institution->id, 'popup' => 1]))
             ->assertOk()->assertSee('12 agentes')
@@ -109,6 +113,30 @@ class InstitutionAgentCenterTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 1);
     }
 
+    public function test_institution_can_toggle_templates_and_custom_agents_independently(): void
+    {
+        $institution = $this->institution();
+        $context = ['institution' => $institution->id];
+        $created = $this->postJson(route('institution.agents.store', $context), $this->data($institution))
+            ->assertCreated()->assertJsonPath('agent.status', 'inactive')->json('agent');
+        $custom = route('institution.agents.status', $context + ['agent' => $created['id']]);
+        $template = route('institution.agents.status', $context + ['agent' => 'maintenance']);
+        $this->patchJson($custom, ['status' => 'active', 'version' => 1])
+            ->assertOk()->assertJsonPath('agent.version', 2)->assertJsonPath('agent.status', 'active');
+        $this->assertSame('inactive', $this->data($institution->fresh())['status']);
+        $this->patchJson($template, ['status' => 'active', 'version' => 1])->assertOk();
+        $this->patchJson($custom, ['status' => 'inactive', 'version' => 1])->assertConflict();
+        $this->patchJson($custom, ['status' => 'inactive', 'version' => 2])->assertOk();
+        $institution->refresh();
+        $this->assertSame('active', $this->data($institution)['status']);
+        $this->assertNull($this->data($institution)['updated_at']);
+        $this->assertSame('inactive', InstitutionAgentCenter::agents($institution)->firstWhere('id', $created['id'])['status']);
+
+        $this->get(route('institution.dashboard', $context + ['section' => 'agents', 'popup' => 1]))
+            ->assertOk()->assertSee('role="switch"', false)->assertSee('aria-checked="true"', false)
+            ->assertSee('data-agent-toggle="maintenance"', false)->assertSee('data-agent-toggle="'.$created['id'].'"', false);
+    }
+
     public function test_other_institutions_and_non_institutional_roles_cannot_access_or_modify_agents(): void
     {
         $institution = $this->institution();
@@ -118,11 +146,13 @@ class InstitutionAgentCenterTest extends TestCase
         $this->get(route('institution.dashboard', ['institution' => $other->id, 'section' => 'agents', 'popup' => 1]))->assertForbidden();
         $this->postJson(route('institution.agents.store', ['institution' => $other->id]), $data)->assertForbidden();
         $this->patchJson(route('institution.agents.update', ['institution' => $other->id, 'agent' => 'maintenance']), $data)->assertForbidden();
+        $this->patchJson(route('institution.agents.status', ['institution' => $other->id, 'agent' => 'maintenance']), ['status' => 'active', 'version' => 1])->assertForbidden();
         foreach (['unit', 'operational', 'patient', 'institution'] as $role) {
             $user = User::query()->create(['name' => $role, 'username' => 'agent.'.$role, 'role' => $role, 'status' => 'active']);
             $this->actingAs($user)->get(route('institution.dashboard', ['institution' => $institution->id, 'section' => 'agents']))->assertForbidden();
             $this->postJson(route('institution.agents.store', ['institution' => $institution->id]), $data)->assertForbidden();
             $this->patchJson(route('institution.agents.update', ['institution' => $institution->id, 'agent' => 'maintenance']), $data)->assertForbidden();
+            $this->patchJson(route('institution.agents.status', ['institution' => $institution->id, 'agent' => 'maintenance']), ['status' => 'active', 'version' => 1])->assertForbidden();
         }
         $this->assertDatabaseCount('audit_logs', 0);
     }

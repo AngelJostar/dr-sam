@@ -20,6 +20,7 @@
   }
 
   function getHeaderLabel(th) {
+    if (th.dataset.drsamTableFilterLabel) return normalizeText(th.dataset.drsamTableFilterLabel);
     var clone = th.cloneNode(true);
     clone.querySelectorAll("button, input, select, textarea, script, style").forEach(function (node) {
       node.remove();
@@ -68,11 +69,19 @@
     });
   }
 
-  function getCellValue(row, columnIndex) {
+  function getCellValues(row, columnIndex) {
     var cell = row.cells[columnIndex];
-    if (!cell) return EMPTY_VALUE;
+    if (!cell) return [EMPTY_VALUE];
     if (cell.hasAttribute("data-drsam-table-filter-value")) {
-      return valueKey(cell.getAttribute("data-drsam-table-filter-value"));
+      return [valueKey(cell.getAttribute("data-drsam-table-filter-value"))];
+    }
+    if (cell.hasAttribute("data-drsam-table-filter-multiple")) {
+      var items = cell.querySelectorAll("[data-drsam-table-filter-item]");
+      if (items.length) {
+        return Array.from(items, function (item) {
+          return valueKey(item.dataset.drsamTableFilterItem);
+        });
+      }
     }
 
     var formValues = Array.prototype.map.call(
@@ -89,7 +98,7 @@
     ).filter(Boolean);
 
     var text = formValues.length ? formValues.join(" ") : cell.innerText;
-    return valueKey(text);
+    return [valueKey(text)];
   }
 
   function isFilterableTable(table) {
@@ -130,7 +139,7 @@
   function getColumnValues(table, columnIndex) {
     var seen = new Set();
     getRows(table).forEach(function (row) {
-      seen.add(getCellValue(row, columnIndex));
+      getCellValues(row, columnIndex).forEach(function (value) { seen.add(value); });
     });
 
     return Array.from(seen).sort(function (first, second) {
@@ -152,7 +161,7 @@
     getRows(table).forEach(function (row) {
       var visible = true;
       state.filters.forEach(function (selectedValues, columnIndex) {
-        if (!selectedValues.has(getCellValue(row, columnIndex))) {
+        if (!getCellValues(row, columnIndex).some(function (value) { return selectedValues.has(value); })) {
           visible = false;
         }
       });
@@ -218,7 +227,7 @@
     var menu = document.createElement("div");
     menu.className = "drsam-table-filter-menu";
     menu.setAttribute("role", "dialog");
-    menu.setAttribute("aria-label", "Filtrar columna");
+    menu.setAttribute("aria-label", button.getAttribute("aria-label"));
 
     var search = document.createElement("input");
     search.type = "search";
@@ -270,7 +279,15 @@
     var keyHandler = function (event) {
       if (event.key === "Escape") closeMenu();
     };
-    var closeHandler = function () { closeMenu(); };
+    var anchor = button.getBoundingClientRect();
+    var closeHandler = function (event) {
+      if (event.type === "scroll") {
+        if (event.target === options) return;
+        var current = button.getBoundingClientRect();
+        if (current.top === anchor.top && current.left === anchor.left) return;
+      }
+      closeMenu();
+    };
 
     activeMenu = { node: menu, button: button, outsideHandler: outsideHandler, keyHandler: keyHandler, closeHandler: closeHandler };
     document.addEventListener("pointerdown", outsideHandler, true);
@@ -360,6 +377,12 @@
     hideLegacyFilterRows(table, headerRow);
 
     var state = getTableState(table);
+    table.addEventListener("drsam:reset-filters", function () {
+      if (activeMenu && table.contains(activeMenu.button)) closeMenu();
+      if (!state.filters.size) return;
+      state.filters.clear();
+      applyFilters(table);
+    });
     Array.prototype.forEach.call(headerRow.cells, function (th, index) {
       if (!isHeaderCellFilterable(th)) return;
 

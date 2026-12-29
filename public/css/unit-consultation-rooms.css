@@ -1,0 +1,331 @@
+/* Consulta externa · Consultorios */
+html:has(#ce-room-detail[open]) { overflow: hidden; }
+.unit-native-body .ce-rooms {
+  --room-line: 1px solid #dce5eb;
+  & .ce-room-toolbar { margin-bottom: 20px; }
+  & .ce-room-toolbar h2 { display: flex; align-items: center; gap: 12px; }
+  & :is([data-room-count-visible], [data-unit-room-metric="appointments"]) {
+    padding: 5px 9px;
+    border-radius: 99px;
+    background: #e5f7f2;
+    color: var(--ce-accent);
+    font-size: 14px;
+    letter-spacing: normal;
+  }
+  & #ce-room-options { gap: 14px; flex-wrap: wrap; align-items: end; }
+  & #ce-room-options select { width: 100%; min-width: 150px; }
+  & .ce-room-overview { min-width: 0; container: rooms / inline-size; }
+  & .ce-room-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  & button.ce-room-card {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    grid-template-rows: auto auto auto 1fr auto auto;
+    gap: 3px 16px;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 17px 18px 14px;
+    border: var(--room-line);
+    border-radius: 18px;
+    background: white;
+    box-shadow: 0 3px 10px #10204106;
+    color: var(--ce-ink);
+    text-align: left;
+    font: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: border-color .16s, box-shadow .16s;
+    &:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: #0b9a97; box-shadow: 0 4px 14px #087e8015; }
+    & > * { grid-column: 2; min-width: 0; }
+    & :is(.ce-room-card-title, .ce-room-place, .ce-room-hours, .ce-room-card-bottom, .ce-room-card-bottom strong) {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    & .ce-room-card-title { justify-content: space-between; flex-wrap: wrap; }
+    & .ce-room-card-title strong { font-size: 19px; line-height: 1.22; letter-spacing: -.025em; }
+    & .ce-badge { padding: 4px 9px; font-size: 12px; gap: 5px; }
+    & .ce-room-place { font-size: 13px; color: var(--ce-muted); }
+    & .ce-room-specialty { margin-top: 6px; font-size: 16px; }
+    & .ce-room-doctor { color: var(--ce-muted); }
+    & .ce-room-hours { margin-top: 4px; font-variant-numeric: tabular-nums; }
+    & .ce-room-card-bottom {
+      grid-column: 1 / -1;
+      padding-top: 11px;
+      margin-top: 11px;
+      border-top: var(--room-line);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    & .ce-room-card-bottom strong { margin-left: auto; color: var(--ce-accent); gap: 3px; }
+    & svg { width: 16px; height: 16px; }
+    & .ce-room-symbol { grid-area: 1 / 1 / 6 / 2; }
+  }
+  & .ce-room-symbol {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    background: #e6f8f4;
+    color: #008981;
+    border-radius: 16px;
+    & svg { width: 32px; height: 32px; stroke-width: 1.4; }
+    &[data-symbol="heart"] { background: #ffebee; color: #db3853; }
+    &[data-symbol="baby"] { background: #eaf3ff; color: #3678d6; }
+    &[data-symbol="eye"] { background: #f3eaff; color: #8241c7; }
+    &[data-symbol="bone"] { background: #fff0e5; color: #c8611e; }
+  }
+  @container rooms (width < 810px) {
+    & .ce-room-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @container rooms (width < 550px) {
+    & .ce-room-grid { grid-template-columns: minmax(0,1fr); }
+  }
+  @container rooms (810px <= width < 1060px) or (550px <= width < 710px) or (width < 360px) {
+    & button.ce-room-card {
+      padding: 14px 12px;
+      column-gap: 10px;
+      & .ce-room-symbol { width: 36px; height: 36px; border-radius: 11px; }
+      & .ce-room-symbol svg { width: 23px; height: 23px; }
+      & .ce-room-card-title strong { font-size: 15px; }
+      & .ce-room-specialty { font-size: 14px; }
+      & .ce-badge { font-size: 11px; padding: 3px 6px; }
+    }
+  }
+  & #ce-room-detail {
+    --inset: clamp(17px, 4.5vw, 28px);
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: 590px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 28px);
+    margin: auto;
+    padding: 0 var(--inset);
+    border: 0;
+    border-radius: 26px;
+    background: white;
+    color: var(--ce-ink);
+    box-shadow: 0 24px 90px #10204133;
+    overflow: auto;
+    overscroll-behavior: contain;
+    &:not([open]) { display: none; }
+    &::backdrop { background: #0d1b3c59; backdrop-filter: blur(4px); }
+    & .ce-room-header {
+      position: sticky;
+      z-index: 25;
+      top: 0;
+      padding-block: 23px 20px;
+      margin: 0;
+      background: white;
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    & .ce-room-title h2 { font-size: 23px; }
+    & .ce-room-icon {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: #f2f5f7;
+      color: var(--ce-ink);
+    }
+    & .ce-room-icon:is(:hover, [aria-expanded="true"], .is-filtered) { background: #dff4f0; color: var(--ce-accent); }
+    & .ce-room-icon svg { width: 19px; height: 19px; }
+    & .ce-room-agenda { border-block: var(--room-line); }
+    & .ce-room-no-results {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 20px 10px;
+      margin: 0 0 20px;
+      border: 0;
+      border-radius: 14px;
+      background: #f6f9fa;
+      color: var(--ce-muted);
+    }
+    & .ce-room-no-results svg { color: var(--ce-accent); }
+    & .ce-room-appointments li {
+      display: grid;
+      align-items: center;
+      grid-template-columns: auto minmax(0,1fr) auto;
+      gap: 3px 14px;
+      padding: 14px 0;
+      border-top: var(--room-line);
+      & time { font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+      & .ce-room-patient { grid-area: 1 / 2; }
+      & .ce-room-patient strong { display: block; font-size: 15px; }
+      & .ce-room-patient small { display: block; font-size: 12px; margin-top: 3px; color: var(--ce-muted); }
+      & .ce-room-reason { grid-area: 2 / 2; color: var(--ce-muted); font-size: 13px; }
+      & .ce-badge { grid-area: 1 / 3; font-size: 12px; padding: 4px 9px; justify-self: end; }
+      & .ce-room-actions { grid-area: 2 / 3; gap: 8px; justify-content: end; }
+      & .ce-link { font-size: 14px; gap: 1px; }
+    }
+    & .ce-room-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 19px 22px;
+    }
+    & .ce-room-footer .ce-link { font-size: 14px; }
+    & .ce-room-calendar {
+      min-height: 44px;
+      padding-inline: 22px;
+      font-weight: 650;
+      color: white;
+      background: var(--unit-accent);
+      border: none;
+      &:hover { background: #006d6b; }
+      & svg { color: currentColor; }
+    }
+  }
+  & .ce-room-facts {
+    margin: 0;
+    & > div {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr);
+      gap: 16px;
+      align-items: center;
+      border-top: 1px solid #e9eef2;
+      padding: 14px 0;
+    }
+    & dt { display: flex; align-items: center; gap: 12px; color: var(--ce-muted); }
+    & dt svg { width: 20px; height: 20px; color: var(--ce-accent); }
+    & dd { margin: 0; font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+    & small { display: block; color: var(--ce-muted); font-size: 13px; font-weight: 400; }
+  }
+  & :is(.ce-room-info, .ce-room-title, .ce-room-actions, .ce-room-dates) {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  & .ce-room-info { flex: 1; gap: 14px; }
+  & .ce-room-title { gap: 6px 12px; flex-wrap: wrap; }
+  & .ce-room-actions { gap: 6px; }
+  & .ce-room-info > div { min-width: 0; }
+  & .ce-room-title h2 {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: 6px;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .ce-room-title h2:focus-within { outline: 2px solid var(--unit-accent); outline-offset: 4px; border-radius: 6px; }
+  & .ce-room-title select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  & .ce-room-info p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    color: var(--ce-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  & .ce-room-info p svg { width: 15px; height: 15px; }
+  & .ce-room-new { color: var(--unit-accent); font-weight: 700; border-color: #abdcd8; }
+  & .unit-consultation-room-more { width: auto; }
+  & :is(.ce-room-icon, .ce-room-dates button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 42px;
+    height: 42px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--unit-light-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  & .ce-room-dates button:hover, & .ce-pill.is-filtered { background: var(--unit-light-selected); color: var(--unit-accent); }
+  & :is([data-unit-room-more-menu], [data-unit-room-row-menu]) {
+    border-radius: 14px;
+    border: var(--room-line);
+    box-shadow: 0 8px 30px #10204118;
+    & :is(button, a) { min-height: 42px; padding: 8px 16px; font-size: 14px; font-weight: 500; }
+  }
+  & [data-unit-room-row-menu] { top: auto; bottom: calc(100% + 4px); }
+  & .ce-room-agenda-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 17px;
+    gap: 12px;
+  }
+  & .ce-room-day { display: grid; gap: 3px; }
+  & .ce-room-day h3 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--ce-ink); font-size: 19px; letter-spacing: -.035em; font-weight: 700; }
+  & .ce-room-day time { color: var(--ce-muted); font-size: 13px; }
+  & .ce-room-dates { border: var(--room-line); border-radius: 99px; overflow: hidden; }
+  & .ce-room-dates button {
+    height: 36px;
+    border-radius: 0;
+    font-size: 14px;
+    &:focus-visible { outline-offset: -3px; }
+  }
+  & .ce-room-dates [data-unit-room-date-today] { width: auto; border-inline: var(--room-line); padding: 0 14px; }
+  & [data-unit-room-date-today] svg { color: var(--unit-accent); }
+  & .ce-room-filters { display: flex; justify-content: end; padding-bottom: 18px; }
+  & .ce-room-filters label { display: grid; gap: 5px; color: var(--unit-light-muted); font-size: 13px; max-width: 100%; }
+  & .ce-room-filters select {
+    width: min(280px, 100%);
+    min-width: 0;
+    height: 42px;
+    border-radius: 14px;
+    border: var(--room-line);
+    font-size: 14px;
+    padding-inline: 12px 30px;
+  }
+  & .ce-room-appointments { margin: 0; padding: 0; list-style: none; }
+  & .ce-room-no-results { padding: 24px 0; margin: 0; border-top: var(--room-line); text-align: center; color: var(--unit-light-muted); }
+  & .ce-room-empty { display: grid; justify-items: center; text-align: center; padding: 28px 0; gap: 12px; }
+  & .ce-room-empty :is(h3, p) { margin: 0; }
+  & .ce-room-empty p { color: var(--unit-light-muted); }
+}
+@media (max-width: 540px) {
+  .unit-native-body .ce-rooms #ce-room-detail {
+    border-radius: 21px;
+    & .ce-room-header { padding-block: 17px; align-items: start; gap: 6px; }
+    & .ce-room-info { gap: 10px; align-items: start; }
+    & .ce-room-title { gap: 5px 8px; }
+    & .ce-room-title h2 { font-size: 19px; }
+    & .ce-room-title .ce-badge { padding: 3px 8px; font-size: 11px; }
+    & .ce-room-symbol { width: 40px; height: 40px; border-radius: 12px; }
+    & .ce-room-symbol svg { width: 24px; height: 24px; }
+    & .ce-room-facts dt { gap: 7px; font-size: 13px; }
+    & .ce-room-facts dd { font-size: 14px; }
+    & .ce-room-agenda-header .ce-room-actions { width: 100%; justify-content: space-between; }
+    & .ce-room-footer { flex-direction: column-reverse; gap: 6px; padding-block: 16px 12px; }
+    & .ce-room-calendar { width: 100%; }
+    & .ce-room-appointments li {
+      grid-template-columns: minmax(0,1fr) auto;
+      & .ce-badge { grid-area: 1 / 2; }
+      & .ce-room-patient { grid-area: 2 / 1 / 3 / -1; }
+      & .ce-room-reason { grid-area: 3 / 1; }
+      & .ce-room-actions { grid-area: 3 / 2; }
+    }
+  }
+}
+@media (max-width: 384px) {
+  .unit-native-body .ce-rooms [data-room-detail-symbol] { display: none; }
+}
+@media (max-height: 450px) {
+  .unit-native-body .ce-rooms #ce-room-detail .ce-room-header { position: static; }
+}

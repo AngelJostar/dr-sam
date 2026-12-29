@@ -30,6 +30,7 @@ class OncologyModuleTest extends TestCase
     public function test_module_is_native_registered_and_protected_including_direct_requests(): void
     {
         $this->get(route('oncology.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('superadmin.oncology.access'))->assertRedirect(route('login'));
         $this->postJson(route('oncology.records.store'), $this->payload())->assertUnauthorized();
         foreach (['operational', 'doctor', 'patient'] as $role) {
             $user = $this->user($role);
@@ -47,9 +48,60 @@ class OncologyModuleTest extends TestCase
         $page = $this->get(route('oncology.dashboard'))->assertOk()->assertSee('oncology-context')->assertSee('Datos de demostración')
             ->assertDontSee('oncology-demo-note')->assertDontSee('Tus cambios se guardan en Klini')
             ->assertSee('id="oncology-message"', false)->assertSee('Cerrar aviso')
-            ->assertSee('Administrar accesos')->assertDontSee('demo-andrea')->assertDontSee('<iframe', false)
+            ->assertSee('Administrar accesos')->assertSee(route('superadmin.oncology.access'))
+            ->assertDontSee('demo-andrea')->assertDontSee('<iframe', false)
             ->assertHeader('Cache-Control');
         $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
+    }
+
+    public function test_access_management_uses_the_oncology_workspace_and_filters_assignable_accounts(): void
+    {
+        $admin = $this->user('superadmin');
+        $candidate = $this->user('doctor');
+        $candidate->update(['name' => 'Equipo Infusión Norte']);
+        $this->user('doctor', 'inactive')->update(['name' => 'Equipo Infusión Inactivo']);
+        $operator = $this->user();
+        $access = $this->grant($operator, 'operator');
+
+        $page = $this->actingAs($admin)
+            ->get(route('superadmin.oncology.access', ['q' => 'Equipo Infusión']))
+            ->assertOk()
+            ->assertSee('css/oncology-center.css')
+            ->assertSee('css/oncology-access.css')
+            ->assertDontSee('superadmin-native-screen')
+            ->assertSeeInOrder([
+                'Operación central', route('oncology.dashboard').'#sucursal', 'Mi sucursal', 'class="central-menu"',
+                route('oncology.dashboard').'#administracion', 'Administración', route('superadmin.oncology.access'),
+                'aria-current="page"', 'Usuarios y accesos', 'class="hero"', '<h1>Usuarios y accesos',
+            ], false)
+            ->assertSee('class="infusion-grid access-grid"', false)
+            ->assertSee('name="q"', false)
+            ->assertSee('action="'.route('superadmin.oncology.access.store').'"', false)
+            ->assertSee('name="user_id"', false)
+            ->assertSee('name="profile" form="access-'.$access->id.'"', false)
+            ->assertSee('name="active" form="access-'.$access->id.'"', false)
+            ->assertSee('id="access-'.$access->id.'" method="POST"', false)
+            ->assertSee($candidate->username)
+            ->assertDontSee('Equipo Infusión Inactivo')
+            ->assertSee($operator->username)
+            ->assertViewHas('candidates', fn ($accounts) => $accounts->modelKeys() === [$candidate->id]);
+
+        $this->assertTrue($page->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function test_access_list_combines_account_profile_and_revocation_filters(): void
+    {
+        $revoked = $this->grant($this->user('doctor'), 'operator');
+        $revoked->update(['active' => false]);
+        $this->grant($this->user('doctor'), 'operator');
+        $this->grant($this->user('doctor'), 'read')->update(['active' => false]);
+        $this->grant($this->user('operational'), 'operator')->update(['active' => false]);
+
+        $this->actingAs($this->user('superadmin'))
+            ->get(route('superadmin.oncology.access', ['filter' => 'Usuario doctor', 'profile' => 'operator', 'active' => '0']))
+            ->assertOk()
+            ->assertSee('Limpiar')
+            ->assertViewHas('accesses', fn ($accesses) => $accesses->getCollection()->modelKeys() === [$revoked->id]);
     }
 
     public function test_superadmin_can_assign_change_and_revoke_access_without_changing_the_account_role(): void
@@ -67,6 +119,9 @@ class OncologyModuleTest extends TestCase
         $admin = $this->user('superadmin');
         $this->actingAs($admin)->post(route('superadmin.oncology.access.store'), ['user_id' => $user->id, 'profile' => 'operator', 'active' => true])->assertSessionHasNoErrors();
         $this->actingAs($user)->postJson(route('oncology.records.store'), $this->payload())->assertOk();
+        $this->get(route('oncology.dashboard'))->assertOk()->assertDontSee(route('superadmin.oncology.access'));
+        $this->get(route('superadmin.oncology.access'))->assertForbidden();
+        $this->post(route('superadmin.oncology.access.store'), ['user_id' => $user->id, 'profile' => 'operator', 'active' => false])->assertForbidden();
         $this->actingAs($admin)->post(route('superadmin.oncology.access.store'), ['user_id' => $user->id, 'profile' => 'operator', 'active' => false])->assertSessionHasNoErrors();
         $this->actingAs($user)->get(route('oncology.dashboard'))->assertForbidden();
         $this->postJson(route('oncology.records.store'), $this->payload(['version' => 1]))->assertForbidden();

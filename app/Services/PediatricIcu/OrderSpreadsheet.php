@@ -6,6 +6,7 @@ use App\Models\MedicalUnit;
 use App\Models\ProviderRequest;
 use App\Support\OncologyMixtureBoard;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use ZipArchive;
@@ -13,7 +14,7 @@ use ZipArchive;
 final class OrderSpreadsheet
 {
     public const HEADERS = [
-        'Tipo', 'ID mezcla', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
+        'Tipo', 'ID solicitud', 'No. solicitud', 'Institución', 'Hospital', 'Paciente',
         'Solicitud', 'Entrega programada', 'Lote', 'Aprobación', 'Estado',
     ];
 
@@ -71,15 +72,25 @@ final class OrderSpreadsheet
 
     public static function cells(ProviderRequest $record, MedicalUnit $unit): array
     {
+        $nutrition = $record->request_type === 'npt';
+
         return [
-            'NPT pediátrica', $record->mixtureIntegration?->cbta_request_id, $record->external_id,
+            $nutrition ? 'NPT pediátrica' : OrderBoard::SERVICES[$record->request_type],
+            $nutrition ? $record->mixtureIntegration?->cbta_request_id : $record->id, $record->external_id,
             $unit->institution?->name, $unit->name, $record->patient?->full_name,
             $record->requested_at?->format('d/m/Y H:i'), $record->required_at?->format('d/m/Y H:i'),
             data_get($record->payload, 'lot'), OrderBoard::approval($record), data_get($record->payload, 'adjustment_hold') ? 'En ajuste' : OncologyMixtureBoard::statusLabel($record),
         ];
     }
 
-    public function download(Builder $query, MedicalUnit $unit): StreamedResponse
+    public static function filename(string $service, string $extension): string
+    {
+        $prefix = $service === 'npt' ? 'nutriciones-pediatricas' : 'uci-'.Str::slug(OrderBoard::SERVICES[$service]);
+
+        return $prefix.'-'.today()->format('Ymd').'.'.$extension;
+    }
+
+    public function download(Builder $query, MedicalUnit $unit, string $service = 'npt'): StreamedResponse
     {
         return response()->streamDownload(function () use ($query, $unit) {
             $book = $sheet = false;
@@ -117,7 +128,7 @@ final class OrderSpreadsheet
                     }
                 }
             }
-        }, 'nutriciones-pediatricas-'.today()->format('Ymd').'.xlsx', [
+        }, self::filename($service, 'xlsx'), [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',

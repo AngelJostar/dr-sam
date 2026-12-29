@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Institution;
+use App\Services\Platform\AgentConfiguration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -26,10 +27,6 @@ final class InstitutionAgentCenter
 
     public static function agents(Institution $institution): Collection
     {
-        $defaults = collect(config('institution_agents.agents'))->map(fn (array $agent, string $id) => $agent + [
-            'id' => $id, 'status' => 'inactive', 'version' => 1, 'updated_at' => null,
-        ]);
-
-        return $defaults->replace(data_get($institution->metadata, 'agent_center', []))->values();
+        return AgentConfiguration::agents($institution);
     }
 }

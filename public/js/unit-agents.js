@@ -55,6 +55,45 @@ function initializeAgentCenter() {
   }));
   root.querySelector('[data-agent-search]').addEventListener('input', filter);
   root.querySelector('[data-agent-state]').addEventListener('change', filter);
+  const agentUrl = (id, suffix = '') => `${config.updateBase}/${encodeURIComponent(id)}${suffix}?${new URLSearchParams(config.context)}`;
+  const headers = {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': config.csrf};
+  root.querySelectorAll('[data-agent-toggle]').forEach(button => button.addEventListener('click', async () => {
+    if (button.hasAttribute('aria-busy')) return;
+    const agent = agents.get(button.dataset.agentToggle);
+    const row = button.closest('[data-agent-row]');
+    const edit = row.querySelector('[data-agent-edit]');
+    const error = row.querySelector('[data-agent-toggle-error]');
+    button.setAttribute('aria-busy', 'true');
+    edit.disabled = true;
+    error.hidden = true;
+    try {
+      const response = await fetch(agentUrl(agent.id, '/status'), {
+        method: 'PATCH', headers,
+        body: JSON.stringify({status: agent.status === 'active' ? 'inactive' : 'active', version: agent.version}),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          error.textContent = 'Otra sesión modificó el agente. Actualiza la página para ver los cambios.';
+          error.hidden = false;
+          return;
+        }
+        throw new Error();
+      }
+      const {agent: saved} = await response.json();
+      const active = saved.status === 'active';
+      agents.set(saved.id, saved);
+      button.setAttribute('aria-checked', String(active));
+      button.textContent = active ? 'ON' : 'OFF';
+      filter();
+      if (row.hidden) root.querySelector('[data-agent-state]').focus({preventScroll: true});
+    } catch {
+      error.textContent = 'No se pudo confirmar el cambio de estado. Vuelve a intentarlo.';
+      error.hidden = false;
+    } finally {
+      button.removeAttribute('aria-busy');
+      edit.disabled = false;
+    }
+  }));
   const track = root.querySelector('[data-agent-track]');
   const scroll = direction => track.scrollBy({left: direction * 320, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   root.querySelector('[data-agent-prev]').addEventListener('click', () => scroll(-1));
@@ -80,6 +119,9 @@ function initializeAgentCenter() {
     if (!agent) saveState.textContent = 'Sin guardar';
     dialog.querySelector('h2').textContent = agent ? 'Editar instrucciones' : 'Crear agente';
     dialog.querySelector('[data-agent-editor-name]').textContent = agent ? `Agente: ${agent.name}` : config.createLabel;
+    const badge = dialog.querySelector('[data-agent-editor-status]');
+    badge.dataset.status = agent?.status || 'inactive';
+    badge.textContent = agent?.status === 'active' ? 'Activo' : 'Inactivo';
     dialog.showModal();
     form.elements[agent ? 'objective' : 'name'].focus({preventScroll: true});
   };
@@ -121,8 +163,8 @@ function initializeAgentCenter() {
     form.querySelectorAll('button').forEach(button => { button.disabled = true; });
     saveState.textContent = 'Guardando…';
     try {
-      const url = editing ? `${config.updateBase}/${encodeURIComponent(editing.id)}?${new URLSearchParams(config.context)}` : config.storeUrl;
-      const response = await fetch(url, {method: editing ? 'PATCH' : 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': config.csrf}, body: JSON.stringify(payload)});
+      const url = editing ? agentUrl(editing.id) : config.storeUrl;
+      const response = await fetch(url, {method: editing ? 'PATCH' : 'POST', headers, body: JSON.stringify(payload)});
       const result = await response.json();
       if (!response.ok) throw new Error(result.errors ? Object.values(result.errors).flat().join('\n') : result.message || 'No se pudo guardar. Intenta de nuevo.');
       reloadAfterSuccess = !editing;
@@ -132,6 +174,7 @@ function initializeAgentCenter() {
         row.querySelector('[data-agent-name]').textContent = result.agent.name;
         row.querySelector('[data-agent-objective]').textContent = result.agent.objective;
         row.querySelector('[data-agent-updated]').textContent = 'Instrucciones personalizadas';
+        row.querySelector('[data-agent-toggle]').setAttribute('aria-label', `Estado de ${result.agent.name}`);
         row.querySelector('[data-agent-edit]').setAttribute('aria-label', `Editar instrucciones de ${result.agent.name}`);
         const tile = [...root.querySelectorAll('[data-agent-filter]')].find(item => item.dataset.agentFilter === result.agent.id);
         tile.querySelector('strong').textContent = result.agent.name;
@@ -154,10 +197,74 @@ function initializeAgentCenter() {
   success.querySelector('[data-agent-success-close]').addEventListener('click', () => success.close());
   success.addEventListener('close', () => {
     if (!reloadAfterSuccess) trigger?.focus({preventScroll: true});
-    else if (root.closest('#institution-agents')) root.dispatchEvent(new CustomEvent('agents:refresh', {bubbles: true}));
+    else if (root.closest('#institution-agents, #unit-agents')) root.dispatchEvent(new CustomEvent('agents:refresh', {bubbles: true}));
     else window.location.reload();
   });
   filter();
 }
 document.addEventListener('agents:loaded', initializeAgentCenter);
 initializeAgentCenter();
+
+(() => {
+  'use strict';
+  const dialog = document.getElementById('unit-agents');
+  if (!dialog) return;
+
+  const trigger = document.querySelector('[aria-controls="unit-agents"]');
+  const content = dialog.querySelector('[data-agents-content]');
+  const status = dialog.querySelector('[data-agents-status]');
+  const message = status.querySelector('[role="status"]');
+  const retry = status.querySelector('[data-agents-retry]');
+  const close = dialog.querySelector('[data-agents-close]');
+
+  async function loadAgents() {
+    if (content.hasAttribute('aria-busy')) return;
+    content.setAttribute('aria-busy', 'true');
+    if (dialog.open) close.focus({preventScroll: true});
+    content.replaceChildren();
+    status.hidden = false;
+    retry.hidden = true;
+    message.textContent = 'Cargando agentes…';
+    try {
+      const response = await fetch(dialog.dataset.url, {
+        headers: {'X-Requested-With': 'XMLHttpRequest'},
+        cache: 'no-store',
+      });
+      if (!response.ok || response.redirected) throw new Error();
+      const fragment = document.createElement('template');
+      fragment.innerHTML = await response.text();
+      if (!fragment.content.querySelector('[data-agent-center-config]')) throw new Error();
+      content.replaceChildren(fragment.content);
+      content.dispatchEvent(new CustomEvent('agents:loaded', {bubbles: true}));
+      status.hidden = true;
+    } catch {
+      message.textContent = 'No se pudieron cargar los agentes de esta unidad.';
+      retry.hidden = false;
+    } finally {
+      content.removeAttribute('aria-busy');
+    }
+  }
+
+  function openCenter() {
+    if (dialog.open) return;
+    dialog.showModal();
+    if (!content.querySelector('[data-agent-center]')) loadAgents();
+  }
+
+  trigger.addEventListener('click', openCenter);
+  retry.addEventListener('click', loadAgents);
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('agents:refresh', loadAgents);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    trigger.focus({preventScroll: true});
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('section') === 'agents') {
+      url.searchParams.delete('section');
+      history.replaceState(history.state, '', url);
+    }
+  });
+  if (dialog.hasAttribute('data-open-on-load')) openCenter();
+})();

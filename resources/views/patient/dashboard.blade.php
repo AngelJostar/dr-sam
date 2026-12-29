@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{{ asset('css/community-activities.css') }}?v={{ filemtime(public_path('css/community-activities.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/patient-health-icons.css') }}?v={{ filemtime(public_path('css/patient-health-icons.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/patient-profile-panel.css') }}?v={{ filemtime(public_path('css/patient-profile-panel.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/patient-notifications.css') }}?v={{ filemtime(public_path('css/patient-notifications.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/communities.css') }}?v={{ filemtime(public_path('css/communities.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/patient-stories.css') }}?v={{ filemtime(public_path('css/patient-stories.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/patient-insurance-drawer.css') }}?v={{ filemtime(public_path('css/patient-insurance-drawer.css')) }}">
@@ -26,6 +27,7 @@
   $initials = collect(explode(' ', $patient->full_name))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('');
   $storyDemo = app()->isLocal() && (auth()->user()->is_demo || in_array(auth()->user()->role, ['admin', 'superadmin'], true));
   $supportViews = collect($mobileSupportNavigation)->mapWithKeys(fn ($item) => [$item['view'] => [$item['label'], $item['icon']]])->all();
+  $canViewNotifications = auth()->user()->role === 'patient' && $patient->user_id === auth()->id();
 @endphp
 
 @section('content')
@@ -105,6 +107,13 @@
         </div>
       </section>
 
+      @if ($canViewNotifications)
+        <button class="patient-profile-row" type="button" data-patient-notifications-open aria-haspopup="dialog" aria-controls="patient-notifications">
+          <span class="patient-profile-row-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM9 21h6"/></svg></span>
+          <span class="patient-profile-row-copy"><strong>Notificaciones</strong><small>Citas, pedidos, cirugías y billetera</small></span>
+          <span class="patient-profile-row-action" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+      @endif
       <h2 class="patient-support-medical-heading">{{ $mobileUi['texts']['medical_support'] }}</h2>
       @foreach ($supportViews as $key => [$label, $icon])
         @if ($key === 'insurance')
@@ -1818,6 +1827,10 @@
 </div>
 <input type="file" accept="image/*" data-patient-profile-photo hidden>
 
+@if ($canViewNotifications)
+  @include('patient.partials.notifications')
+  <script src="{{ asset('js/patient-notifications.js') }}?v={{ filemtime(public_path('js/patient-notifications.js')) }}" defer></script>
+@endif
 <script src="{{ asset('js/klini-profiles.js') }}?v={{ filemtime(public_path('js/klini-profiles.js')) }}"></script>
 <script src="{{ asset('js/patient-profile-panel.js') }}?v={{ filemtime(public_path('js/patient-profile-panel.js')) }}"></script>
 <script src="{{ asset('js/patient-social.js') }}?v={{ filemtime(public_path('js/patient-social.js')) }}"></script>
@@ -4599,7 +4612,7 @@
       menu?.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
       return;
     }
-    if (event.target.closest('[data-support-menu] [data-profile-view]')) {
+    if (event.target.closest('[data-support-menu] [data-profile-view], [data-patient-notifications-open]')) {
       portal.classList.remove('is-support-open');
       portal.querySelector('[data-support-toggle]')?.setAttribute('aria-expanded', 'false');
       portal.querySelector('[data-support-menu]')?.setAttribute('aria-hidden', 'true');

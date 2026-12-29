@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Unit;
 
 use App\Http\Controllers\Controller;
 use App\Models\MedicalUnit;
+use App\Services\Platform\AgentConfiguration;
 use App\Services\Platform\PlatformAuditService;
 use App\Support\OperationalUnitContext;
 use App\Support\UnitAgentCenter;
@@ -23,6 +24,14 @@ class AgentCenterController extends Controller
     public function update(Request $request, PlatformAuditService $audit, string $agent): JsonResponse
     {
         return $this->save($request, $audit, $agent);
+    }
+
+    public function status(Request $request, AgentConfiguration $configuration, string $agent): JsonResponse
+    {
+        $unit = OperationalUnitContext::resolve($request);
+        abort_unless($unit, 404);
+
+        return response()->json(['agent' => $configuration->updateStatus($request, $unit, $agent)]);
     }
 
     private function save(Request $request, PlatformAuditService $audit, ?string $id = null): JsonResponse
@@ -48,7 +57,7 @@ class AgentCenterController extends Controller
             abort_if($previous && $previous['version'] !== (int) $data['version'], 409, 'Las instrucciones cambiaron en otra sesión. Cierra el formulario y actualiza la página antes de guardar.');
             abort_if(!$previous && $agents->count() >= 100, 422, 'La unidad puede configurar hasta 100 agentes.');
             $saved = array_merge($data, [
-                'id' => $id ?? (string) Str::uuid(), 'status' => 'inactive',
+                'id' => $id ?? (string) Str::uuid(), 'status' => $previous['status'] ?? 'inactive',
                 'version' => ($previous['version'] ?? 0) + 1,
                 'updated_at' => now()->toISOString(), 'updated_by' => $request->user()->id,
             ]);

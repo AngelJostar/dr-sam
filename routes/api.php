@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Mobile\V1\MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\PasswordController;
 use App\Http\Controllers\Api\Mobile\V1\PatientReadController;
 use App\Http\Controllers\Api\Mobile\V1\WalletController;
+use App\Http\Controllers\Patient\PatientNotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('mobile/v1/patient/wallet')->name('api.mobile.v1.patient.wallet.')
@@ -60,6 +61,7 @@ Route::prefix('mobile/v1')
                 ->name('patient.')
                 ->group(function (): void {
                     Route::get('dashboard', [PatientReadController::class, 'dashboard'])->name('dashboard');
+                    Route::get('notifications', PatientNotificationController::class)->name('notifications.index');
                     Route::get('profile', [PatientReadController::class, 'profile'])->name('profile');
                     Route::get('insurance-plans', [\App\Http\Controllers\Patient\InsurancePlanFeedController::class, 'index'])->name('insurance-plans.index');
                     Route::get('insurance-plan-documents/{document}', [\App\Http\Controllers\Patient\InsurancePlanFeedController::class, 'document'])->whereNumber('document')->name('insurance-plans.documents');

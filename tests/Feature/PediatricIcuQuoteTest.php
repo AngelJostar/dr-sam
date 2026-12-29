@@ -65,6 +65,31 @@ class PediatricIcuQuoteTest extends TestCase
         $this->post(route('pediatric-icu.quotes.attach', $params))->assertForbidden();
     }
 
+    public function test_quote_counts_follow_date_and_search_filters_before_status_and_pagination(): void
+    {
+        $this->freezeTime();
+        $unit = MedicalUnit::create(['name' => 'Hospital norte']);
+        $this->actingAs($this->account('operational', $unit, 'read'));
+        $this->quote(MedicalUnit::create(['name' => 'Hospital sur']));
+        $this->quote($unit, 'Paciente distinto');
+        $this->quote($unit)->update(['created_at' => today()->subDay()]);
+        $this->quote($unit)->update(['created_at' => today()->addDay()]);
+        $this->quote($unit)->update(['status' => 'approved', 'created_at' => today()->endOfDay()]);
+        for ($i = 0; $i < 26; $i++) {
+            $this->quote($unit);
+        }
+
+        $params = ['unit' => $unit->id, 'q' => 'prueba', 'from' => today()->toDateString(), 'to' => today()->toDateString()];
+        $this->get(route('pediatric-icu.quotes', $params + ['status' => 'pending', 'page' => 2]))
+            ->assertOk()->assertViewHas('counts', ['pending' => 26, 'approved' => 1, 'rejected' => 0, 'converted' => 0])
+            ->assertViewHas('quotes', fn ($rows) => $rows->total() === 26 && $rows->sole()->status === 'pending');
+        $this->get(route('pediatric-icu.quotes', ['q' => 'sin coincidencias'] + $params))
+            ->assertOk()->assertViewHas('counts', fn ($counts) => array_sum($counts) === 0)
+            ->assertViewHas('quotes', fn ($rows) => $rows->total() === 0);
+        $this->get(route('pediatric-icu.quotes', ['to' => today()->subDay()->toDateString()] + $params))
+            ->assertSessionHasErrors('to');
+    }
+
     public function test_only_superadmin_sets_the_price_and_operators_must_confirm_the_current_amount(): void
     {
         $unit = MedicalUnit::create(['name' => 'Hospital principal']);

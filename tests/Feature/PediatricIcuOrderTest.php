@@ -78,14 +78,24 @@ class PediatricIcuOrderTest extends TestCase
 
         $this->actingAs($this->operator('operator'));
         $this->get($this->url('patients'))->assertOk()
+            ->assertViewHas('counts', ['all' => 2, 'linked' => 1, 'unlinked' => 1])
             ->assertSeeInOrder(['Paciente', 'Registro', 'Nacimiento', 'Solicitudes', 'Usuario Klini'])
             ->assertSee('<td>'.$numbers[$this->unit->id].'</td>', false)->assertSee('<td>—</td>', false)
             ->assertDontSee('cuenta.uci.')->assertDontSee($numbers[$other->id]);
         $this->get($this->url('patients', ['q' => $numbers[$this->unit->id]]))->assertOk()
+            ->assertViewHas('counts', ['all' => 1, 'linked' => 1, 'unlinked' => 0])
             ->assertSee('Paciente de Hospital prueba')->assertDontSee('Paciente pediátrico');
         $this->get($this->url('patients', ['q' => $numbers[$other->id]]))->assertOk()
+            ->assertViewHas('counts', ['all' => 0, 'linked' => 0, 'unlinked' => 0])
             ->assertSee('colspan="5"', false)->assertSee('No hay pacientes para esta selección.')
             ->assertDontSee('Paciente de Otro hospital');
+        $this->patient->update(['user_id' => $this->superadmin->id]);
+        $this->get($this->url('patients', ['link' => 'linked']))->assertOk()
+            ->assertViewHas('counts', ['all' => 2, 'linked' => 1, 'unlinked' => 1])
+            ->assertSee('Paciente de Hospital prueba')->assertDontSee('Paciente pediátrico');
+        $this->get($this->url('patients', ['link' => 'unlinked']))->assertOk()
+            ->assertViewHas('patients', fn ($rows) => $rows->total() === 1 && $rows->sole()->is($this->patient));
+        $this->get($this->url('patients', ['link' => 'other']))->assertSessionHasErrors('link');
     }
 
     public function test_access_scoping_registration_status_board_and_duplicate_confirmation(): void

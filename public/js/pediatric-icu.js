@@ -2,6 +2,12 @@
     const hospital = document.querySelector('[data-icu-hospital]');
     hospital?.addEventListener('change', () => hospital.form.requestSubmit());
 
+    const tabs = document.querySelector('.icu-order-tabs');
+    const activeTab = tabs?.querySelector('[aria-current="page"]');
+    if (activeTab && tabs.scrollWidth > tabs.clientWidth) {
+        tabs.scrollLeft = activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2;
+    }
+
     document.querySelectorAll('dialog[data-icu-auto]').forEach(dialog => dialog.showModal());
     document.addEventListener('click', event => {
         const opener = event.target.closest('[data-icu-open]');

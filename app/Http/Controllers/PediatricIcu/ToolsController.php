@@ -38,6 +38,7 @@ class ToolsController extends Controller
         ], ['to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.']);
 
         $rows = null;
+        $counts = ['reports' => 0, 'statements' => 0, 'invoices' => 0];
         if ($unit) {
             $query = $this->report->query($unit, $tab, $filters);
             if ($request->boolean('export')) {
@@ -46,9 +47,14 @@ class ToolsController extends Controller
                 return $this->report->download($query, $tab);
             }
             $rows = $query->paginate(25)->withQueryString();
+            foreach (array_keys($counts) as $key) {
+                $counts[$key] = $tab === $key && ! array_filter($filters)
+                    ? $rows->total()
+                    : $this->report->query($unit, $key, [])->count();
+            }
         }
 
-        return response()->view('pediatric-icu.tools', $context + compact('tab', 'states', 'filters', 'rows') + [
+        return response()->view('pediatric-icu.tools', $context + compact('tab', 'states', 'filters', 'rows', 'counts') + [
             'section' => 'tools', 'central' => $request->user()->role === 'superadmin',
         ])->header('Cache-Control', 'private, no-store');
     }

@@ -1,0 +1,99 @@
+#patient-notifications {
+  position: fixed;
+  inset: 0;
+  margin: auto auto 0;
+  width: min(100%, 440px);
+  max-width: 100%;
+  height: min(85%, 820px);
+  max-height: 100%;
+  padding: 0 21px env(safe-area-inset-bottom, 0);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -8px 36px #0a294010;
+  background: #fff;
+  color: #092443;
+  font: inherit;
+}
+#patient-notifications[open] { display: flex; flex-direction: column; }
+#patient-notifications::backdrop { background: rgb(11 36 61 / 29%); }
+body:has(#patient-notifications[open]) { overflow: hidden; }
+#patient-notifications::before {
+  content: "";
+  margin: 9px auto 5px;
+  width: 34px;
+  height: 4px;
+  flex: none;
+  background: #b6c4d0;
+  border-radius: 4px;
+}
+#patient-notifications header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 0 12px;
+}
+#patient-notifications h2 { margin: 0; color: inherit; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+#patient-notifications svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#patient-notifications button {
+  min-height: 37px;
+  border: 0;
+  border-radius: 99px;
+  color: inherit;
+  background: #f0f4f7;
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+}
+#patient-notifications [data-close] { display: grid; place-items: center; width: 37px; padding: 0; }
+#patient-notifications [data-close] svg { width: 20px; height: 20px; stroke-width: 2; }
+#patient-notifications .notice-content { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+#patient-notifications [role="status"] {
+  margin: 40px auto 12px;
+  max-width: 270px;
+  text-align: center;
+  font-size: 14px;
+  color: #50677d;
+  line-height: 1.5;
+}
+#patient-notifications [role="status"]:empty, #patient-notifications [hidden] { display: none; }
+#patient-notifications [data-retry]:not([hidden]) { display: block; padding: 0 16px; margin: auto; background: #007e7b; color: white; font-size: 14px; }
+#patient-notifications :is(ul, li, details) { margin: 0; padding: 0; list-style: none; }
+#patient-notifications li { border-bottom: 1px solid #dfe8ee; }
+#patient-notifications summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 30px 1fr 16px;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 0;
+  line-height: 1.35;
+  list-style: none;
+}
+#patient-notifications summary::-webkit-details-marker { display: none; }
+#patient-notifications :is(summary, button):focus-visible { outline: 2px solid #008580; outline-offset: -2px; }
+#patient-notifications summary strong { display: block; font-weight: 550; font-size: 14px; }
+#patient-notifications time { display: block; margin-top: 3px; font-size: 12px; color: #587089; }
+#patient-notifications .notice-symbol {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 10px;
+  background: #def4f0;
+  color: #007f7d;
+}
+#patient-notifications .notice-symbol svg { width: 18px; height: 18px; }
+#patient-notifications .notice-chevron { width: 16px; height: 16px; color: #007c7a; }
+#patient-notifications details[open] .notice-chevron { transform: rotate(90deg); }
+#patient-notifications details p { margin: -3px 18px 15px 41px; font-size: 14px; line-height: 1.45; color: #39536c; }
+@media (prefers-reduced-motion: no-preference) {
+  #patient-notifications[open] { animation: patient-notification-open .22s ease-out; }
+  @keyframes patient-notification-open { from { transform: translateY(100%); } }
+}

@@ -33,7 +33,8 @@ class OrderController extends Controller
             return view('pediatric-icu.index', $context);
         }
         $unit->loadMissing('institution:id,name');
-        $base = $this->board->query($unit, $request);
+        $service = $this->service($request);
+        $base = $this->board->query($unit, $request, $service);
         $counts = [];
         foreach (['pending', 'preparing', 'delivered'] as $key) {
             $counts[$key] = $this->board->filtered($base, $key)->count();
@@ -46,9 +47,10 @@ class OrderController extends Controller
             ])->latest('id')->paginate(25)->withQueryString();
 
         $drafts = $context['canWrite'] ? PediatricNutritionDraft::pendingFor($unit, $request->user())
+            ->whereIn('mode', $service === 'npt' ? ['order', 'quote'] : [$service])
             ->with('patient:id,full_name')->latest('updated_at')->get(['id', 'patient_id', 'updated_at', 'mode']) : collect();
 
-        return view('pediatric-icu.index', $context + compact('counts', 'orders', 'drafts'));
+        return view('pediatric-icu.index', $context + compact('service', 'counts', 'orders', 'drafts'));
     }
 
     public function create(Request $request, NutritionCatalog $catalog): View
@@ -59,6 +61,7 @@ class OrderController extends Controller
         $quote = $request->filled('quote') ? PediatricIcuQuote::where('medical_unit_id', $unit->id)
             ->where('status', 'approved')->whereNull('provider_request_id')->findOrFail($request->integer('quote')) : null;
         $draft = $request->filled('draft') ? PediatricNutritionDraft::pendingFor($unit, $request->user())
+            ->whereIn('mode', ['order', 'quote'])
             ->findOrFail($request->integer('draft')) : null;
         $quotation = ! $quote && ($draft?->mode ?? $request->input('mode')) === 'quote';
         $patients = $this->workspace->patients($unit)->when($quote || $draft, fn ($q) => $q->whereKey($quote?->patient_id ?? $draft->patient_id))
@@ -106,12 +109,13 @@ class OrderController extends Controller
         $unit = $this->workspace->context($request)['unit'];
         abort_unless($unit, 404);
         $unit->loadMissing('institution:id,name');
-        $query = $this->board->filtered($this->board->query($unit, $request), $request->input('state'))
+        $service = $this->service($request);
+        $query = $this->board->filtered($this->board->query($unit, $request, $service), $request->input('state'))
             ->with(self::LIST_RELATIONS);
         $audit->record($request, 'pediatric_icu.export', $unit, 'pediatric_icu');
 
         if ($request->input('format') === 'xlsx') {
-            return app(OrderSpreadsheet::class)->download($query, $unit);
+            return app(OrderSpreadsheet::class)->download($query, $unit, $service);
         }
 
         return response()->streamDownload(function () use ($query, $unit) {
@@ -123,6 +127,15 @@ class OrderController extends Controller
                 fputcsv($stream, array_map(fn ($s) => preg_match('/^\s*[=+\-@\t\r\n]/u', (string) $s) ? "'".$s : $s, $row), ',', '"', '');
             }
             fclose($stream);
-        }, 'nutriciones-pediatricas-'.today()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, OrderSpreadsheet::filename($service, 'csv'), ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function service(Request $request): string
+    {
+        // La entrada desde Módulos abre Óxido nítrico. Los enlaces anteriores de hospitales corresponden a NPT.
+        $service = $request->query('service', $request->has('unit') ? 'npt' : 'nitric');
+        abort_unless(is_string($service) && isset(OrderBoard::SERVICES[$service]), 404);
+
+        return $service;
     }
 }

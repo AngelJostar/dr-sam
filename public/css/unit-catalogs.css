@@ -1,0 +1,179 @@
+/* Catálogos de la unidad y listado de servicios habilitados. */
+body.native-shell.unit-native-body .unit-native-workspace[data-unit-section]:not([data-unit-section="services"]),
+body.native-shell.unit-native-body .unit-native-workspace [data-unit-service-panel="catalog"] {
+  --unit-content-inset: clamp(12px, 1.6vw, 22px);
+  --unit-card-radius: 18px;
+
+  & :is(.unit-catalog-screen, .unit-agent-center, [data-administration-workspace], .unit-procedure-catalogs) {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--unit-light-text);
+  }
+  &.unit-catalog-screen, & .unit-catalog-screen { grid-template-columns: minmax(0, 1fr); }
+  & .unit-catalog-carousel-card { min-width: 0; background: #fff; }
+  /* Cuando el carrusel repite los mismos estados, mantener la fila con contadores. */
+  & [data-unit-carousel-filter-kind="status"]:has(~ .unit-catalog-screen [data-unit-catalog-status]) {
+    display: none;
+  }
+  & .unit-service-carousel { overflow-x: auto; scrollbar-width: none; }
+  & :is(.unit-service-carousel-button, .unit-service-carousel-arrow) { border-radius: 12px; }
+  & .unit-service-carousel-button.is-active {
+    color: var(--unit-accent);
+    border-color: currentColor;
+    background: var(--unit-light-selected);
+  }
+
+  & :is(.unit-native-header, .unit-catalog-info-card) {
+    min-height: 0;
+    flex-wrap: wrap;
+    padding: 24px 0 22px;
+    background: #fff;
+    border: 0;
+    overflow: visible;
+  }
+  & :is(.unit-native-header h1, .unit-catalog-info-card h2) {
+    margin: 0;
+    color: var(--unit-light-text);
+    font-size: clamp(32px, 4vw, 54px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -.052em;
+    overflow-wrap: anywhere;
+  }
+  & :is(.unit-native-header h1, .unit-catalog-info-card h2)::after { content: "."; color: #009697; }
+  & :is(.unit-native-header, .unit-catalog-info-card) p {
+    margin: 10px 0 0;
+    font-size: clamp(15px, 1.2vw, 17px);
+    font-weight: 400;
+    color: var(--unit-light-muted);
+    overflow-wrap: anywhere;
+  }
+  & .unit-service-panel-badges { flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 13px; }
+  & .unit-native-status { font-size: 12px; }
+  & .unit-native-status.is-inactive { color: var(--unit-light-muted); background: #f1f4f7; }
+  & .unit-native-status.is-inactive::before { background: currentColor; }
+
+  /* Let filter groups and actions wrap before they push the table off screen. */
+  & :is(.unit-catalog-toolbar, .admin-toolbar, .admin-filter-buttons, .unit-area-workspace-switch) {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+    height: auto;
+    padding: 14px var(--unit-content-inset);
+    border: 1px solid var(--unit-light-border);
+    border-radius: var(--unit-card-radius) var(--unit-card-radius) 0 0;
+    box-shadow: none;
+    background: #fff;
+  }
+  & :is(.unit-catalog-toolbar > .unit-nutrition-request-tabs, .unit-catalog-filter-row, .unit-catalog-toolbar > .unit-catalog-toolbar-actions) {
+    flex: 1 1 auto;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    flex-wrap: wrap;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+  & .unit-catalog-filter-row :is(.unit-nutrition-request-tabs, .unit-clinical-catalog-tabs) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  & .unit-catalog-toolbar-actions .unit-catalog-search { flex: 1 1 210px; min-width: 0; max-width: 330px; }
+  & :is(.unit-catalog-toolbar, .unit-native-selector, .unit-validation-filters, .admin-toolbar) :is(input:not([type="checkbox"]), select) {
+    max-width: 100%;
+    border-radius: 999px;
+    font-size: 14px;
+  }
+  & :is(.unit-nutrition-request-tabs button, .unit-area-workspace-switch button, .unit-clinical-catalog-tabs a,
+         .admin-filter-buttons button, .unit-catalog-toolbar-actions > :is(a, button), .admin-toolbar .admin-actions button,
+         .unit-validation-actions button, .unit-profile-form > button) {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: none;
+  }
+  & :is(.unit-nutrition-request-tabs, .unit-area-workspace-switch, .unit-clinical-catalog-tabs, .admin-filter-buttons)
+    :is(.is-active, [aria-selected="true"], button:hover, a:hover) {
+    color: var(--unit-accent);
+    background: var(--unit-light-selected);
+    border-color: var(--unit-accent);
+    box-shadow: none;
+  }
+  & :is(.unit-catalog-primary-action, .unit-nutrition-new-request, .admin-actions button.is-primary, .unit-profile-form > button) {
+    color: #fff;
+    background: var(--unit-accent);
+    border-color: var(--unit-accent);
+  }
+  & :is(.unit-catalog-primary-action, .unit-nutrition-new-request, .admin-actions button.is-primary, .unit-profile-form > button):hover {
+    background: #056366;
+  }
+
+  & :is(.unit-native-table-card, .unit-profile-card, :where([data-admin-content] .admin-section) .admin-table-scroll) {
+    border: 1px solid var(--unit-light-border);
+    border-radius: var(--unit-card-radius);
+    background: #fff;
+    box-shadow: 0 4px 18px #10204106;
+  }
+  & :is(.unit-catalog-toolbar + .unit-catalog-content-card, .unit-procedure-card) {
+    border-top: 0;
+    border-radius: 0 0 var(--unit-card-radius) var(--unit-card-radius);
+  }
+  & .unit-medication-column-heading { overflow-wrap: normal; word-break: normal; }
+  & :is(.unit-native-table-scroll, .admin-table-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-color: #aebdd0 #f5f7fa;
+  }
+  & :is(.unit-native-table, [data-admin-content] table) :is(th, td) {
+    padding: 11px 14px;
+    color: var(--unit-light-text);
+    border-color: var(--unit-light-border);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  & :is(.unit-native-table, [data-admin-content] table) th {
+    height: 46px;
+    color: var(--unit-light-muted);
+    background: #f5f7fa;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+  }
+  & .unit-native-table td :is(button:not([role="switch"]), .unit-native-button, .unit-native-download) {
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  & .unit-native-table .unit-native-empty { height: 148px; color: var(--unit-light-muted); }
+  & .unit-native-table tbody tr:hover { background: #f8fafc; }
+  & .unit-native-table tbody tr:last-child td { border-bottom: 0; }
+  & :is(.unit-agent-table, .unit-catalog-overview-table) td small { font-size: 12px; }
+
+  & :is(.unit-area-workspace-switch, [data-unit-profile-navigation]) { border-radius: var(--unit-card-radius); }
+  & .unit-area-workspace-switch { margin-bottom: 16px; }
+  & .unit-profile-layout { padding: 18px 0 0; }
+  & .unit-profile-card { min-width: 0; color: var(--unit-light-text); }
+  & .unit-profile-form :is(label, input, textarea) { min-width: 0; max-width: 100%; }
+  & .unit-profile-preview { border-color: var(--unit-light-border); border-radius: 12px; }
+  & .unit-profile-cover { background-color: #f5f7fa; }
+  & .admin-toolbar { border-top: 0; border-radius: 0 0 var(--unit-card-radius) var(--unit-card-radius); }
+  & .admin-toolbar .admin-filters { flex: 1 1 400px; min-width: 0; flex-wrap: wrap; }
+  & .admin-toolbar .admin-actions { flex-wrap: wrap; }
+  & [data-admin-content] { min-width: 0; margin-top: 18px; }
+
+  @media (max-width: 760px) {
+    & .unit-native-selector { flex-basis: 100%; min-width: 0; flex-wrap: wrap; }
+    & .unit-catalog-toolbar > .unit-catalog-toolbar-actions { width: 100%; justify-content: flex-start; }
+    & .unit-catalog-toolbar-actions .unit-catalog-search { flex-basis: 100%; max-width: none; }
+    & .unit-catalog-filter-row .unit-clinical-catalog-tabs { border: 0; margin: 0; padding: 0; }
+    & .unit-validation-filters input { min-width: 0; }
+  }
+}

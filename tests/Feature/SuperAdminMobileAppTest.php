@@ -25,10 +25,20 @@ class SuperAdminMobileAppTest extends TestCase
             ->assertOk()
             ->assertSee('superadmin-catalog-body', false)
             ->assertSee('Menú del Superadministrador')
-            ->assertSee(route('superadmin.catalog', 'doctors'))
+            ->assertSeeInOrder([
+                'data-admin-filter="overview"',
+                'href="'.route('superadmin.catalog', 'doctors').'"',
+                'data-admin-filter="doctors"',
+                'class="superadmin-filter-label">Médicos</span>',
+                'data-admin-filter="navigation"',
+            ], false)
+            ->assertSeeInOrder(['mobile-admin-metrics', 'mobile-admin-area-table'], false)
+            ->assertDontSeeText('Administra los controles conectados al portal móvil')
             ->assertSee('Menús y navegación')->assertSee('Botones y textos')
             ->assertSee('Parámetros corporales y Apple Salud')->assertSee('Local')->assertSee('Parcial')
             ->assertDontSee('<iframe', false)->assertDontSee('Vista amplia');
+
+        $this->get(route('superadmin.catalog', 'doctors'))->assertOk();
 
         foreach (['navigation', 'texts', 'forms', 'users', 'catalogs', 'subscriptions', 'advertising', 'notifications', 'health', 'native'] as $section) {
             $this->get(route('superadmin.mobile-app', ['section' => $section]))->assertOk()->assertDontSee('<iframe', false);

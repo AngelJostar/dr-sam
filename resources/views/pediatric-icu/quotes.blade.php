@@ -1,65 +1,74 @@
-@extends('pediatric-icu.layout')
+@extends('pediatric-icu.board')
 
-@section('content')
-@if ($unit)
-  <header class="hero">
-    <div>
-      <p class="kicker">Nutrición parenteral</p>
-      <h1>Cotizaciones<i>.</i></h1>
-      <p class="sub">{{ $unit->name }}</p>
-    </div>
-    @if ($canWrite)
-      <a class="primary" href="{{ route('pediatric-icu.create', ['unit' => $unit->id, 'mode' => 'quote']) }}"><span class="icu-plus">+</span> Nueva cotización</a>
-    @endif
-  </header>
-  <form class="icu-filters" method="get" action="{{ route('pediatric-icu.quotes') }}">
-    <input type="hidden" name="unit" value="{{ $unit->id }}">
-    <label class="icu-field icu-search">Buscar cotización
-      <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="120" placeholder="Folio o paciente">
-    </label>
-    <label class="icu-field">Estado
-      <select name="status">
-        <option value="">Todos los estados</option>
-        @foreach ($states as $value => $label)
-          <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
-        @endforeach
-      </select>
-    </label>
-    <button class="soft" type="submit">Buscar</button>
-    @if (filled($filters['q'] ?? null) || filled($filters['status'] ?? null))
-      <a class="textbtn" href="{{ route('pediatric-icu.quotes', ['unit' => $unit->id]) }}">Limpiar</a>
-    @endif
-  </form>
-  <section class="surface">
-    <div class="sectionhead">
-      <h2>Historial de cotizaciones</h2>
-      <span class="dim">{{ $quotes->total() }} {{ $quotes->total() === 1 ? 'cotización' : 'cotizaciones' }}</span>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr><th>Folio</th><th>Paciente</th><th>Registro</th><th>Estado</th><th>Importe</th><th>Acción</th></tr>
-        </thead>
-        <tbody>
-          @forelse ($quotes as $quote)
+@if($unit)
+    @php
+        $base = ['unit' => $unit->id];
+        $title = 'Cotizaciones';
+        $subtitle = 'Nutrición parenteral · '.$unit->name;
+        $tabLabel = 'Estado de las cotizaciones';
+        $tabs = ['' => 'Todas', 'pending' => 'Pendientes', 'approved' => 'Autorizadas', 'rejected' => 'Rechazadas', 'converted' => 'Convertidas'];
+        $activeTab = $filters['status'] ?? '';
+        $tabParam = 'status';
+        $tabFilters = $filters;
+        $stats = [];
+        foreach (['pending' => 'clock', 'approved' => 'check', 'rejected' => 'cross'] as $key => $icon) {
+            $stats[] = [
+                'label' => $tabs[$key], 'value' => $counts[$key], 'icon' => $icon,
+                'url' => route('pediatric-icu.quotes', $base + ['status' => $key] + $filters),
+                'active' => $activeTab === $key,
+            ];
+        }
+        $panelTitle = 'Cotizaciones';
+        $rows = $quotes;
+        $columns = ['Folio', 'Paciente', 'Registro', 'Estado', 'Importe', 'Acción'];
+        $emptyIcon = 'admin-subscription';
+        $emptyMessage = array_filter($filters) ? 'No hay cotizaciones con estos filtros.' : 'Todavía no hay cotizaciones en este hospital.';
+    @endphp
+
+    @section('board-actions')
+        @if($canWrite)
+            <a class="primary" href="{{ route('pediatric-icu.create', $base + ['mode' => 'quote']) }}"><span class="icu-plus">+</span> Nueva cotización</a>
+        @endif
+    @endsection
+
+    @section('board-filters')
+        <form class="icu-filters" method="get" action="{{ route('pediatric-icu.quotes') }}">
+            <input type="hidden" name="unit" value="{{ $unit->id }}">
+            <label class="icu-field">Registro desde<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
+            <label class="icu-field">Hasta<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
+            <label class="icu-field icu-search">Buscar cotización
+                <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="120" placeholder="Folio o paciente">
+            </label>
+            <label class="icu-field">Estado
+                <select name="status">
+                    <option value="">Todos los estados</option>
+                    @foreach($states as $value => $label)
+                        <option value="{{ $value }}" @selected($activeTab === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button class="soft">Filtrar</button>
+            <a class="ghost" href="{{ route('pediatric-icu.quotes', $base) }}">Limpiar</a>
+        </form>
+    @endsection
+
+    @section('board-rows')
+        @foreach($quotes as $quote)
             <tr>
-              <td>{{ $quote->folio }}</td>
-              <td class="name">{{ $quote->patient?->full_name ?? 'Sin registro' }}</td>
-              <td>{{ $quote->created_at->format('d/m/Y H:i') }}</td>
-              <td><span @class(['status', 's1' => $quote->status === 'pending', 's2' => $quote->status === 'rejected'])>{{ $states[$quote->status] }}</span></td>
-              <td class="range">{{ $quote->amountLabel() }}</td>
-              <td data-drsam-table-filter-value="{{ $quote->folio }}">
-                <a class="textbtn" href="{{ route('pediatric-icu.quotes.show', ['unit' => $unit->id, 'quote' => $quote]) }}"
-                   aria-label="Ver cotización {{ $quote->folio }}">Ver detalle →</a>
-              </td>
+                <td class="name">{{ $quote->folio }}</td>
+                <td class="name">{{ $quote->patient?->full_name ?? 'Sin registro' }}</td>
+                <td>{{ $quote->created_at->format('d/m/Y H:i') }}</td>
+                <td>
+                    <span @class(['icu-order-badge', 'is-pending' => $quote->status === 'pending',
+                        'is-approved' => $quote->status === 'approved', 'is-rejected' => $quote->status === 'rejected',
+                        'is-progress' => $quote->status === 'converted'])>{{ $states[$quote->status] }}</span>
+                </td>
+                <td>{{ $quote->amountLabel() }}</td>
+                <td data-drsam-table-filter-value="{{ $quote->folio }}">
+                    <a class="icu-order-view" href="{{ route('pediatric-icu.quotes.show', $base + ['quote' => $quote]) }}"
+                       aria-label="Ver cotización {{ $quote->folio }}">Ver detalle</a>
+                </td>
             </tr>
-          @empty
-            <tr><td class="empty" colspan="6">{{ array_filter($filters) ? 'No hay cotizaciones con estos filtros.' : 'Todavía no hay cotizaciones en este hospital.' }}</td></tr>
-          @endforelse
-        </tbody>
-      </table>
-    </div>
-    @include('pediatric-icu.pager', ['pages' => $quotes])
-  </section>
+        @endforeach
+    @endsection
 @endif
-@endsection

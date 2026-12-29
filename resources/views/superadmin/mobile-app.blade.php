@@ -14,11 +14,13 @@
     <section class="superadmin-native-workspace mobile-admin" tabindex="0" aria-label="Administración de Klini móvil">
       <h1 class="superadmin-native-page-title">Aplicación Móvil</h1>
       @include('superadmin._filter-carousel', [
-        'carouselOptions' => $sections, 'carouselSelected' => $section, 'carouselParameter' => 'section',
+        'carouselOptions' => ['overview' => $sections['overview'], 'doctors' => 'Médicos'] + $sections,
+        'carouselSelected' => $section, 'carouselParameter' => 'section',
+        'carouselLinks' => ['doctors' => route('superadmin.catalog', 'doctors')],
         'carouselLabel' => 'Administración de la aplicación móvil',
         'carouselQueries' => collect($sections)->mapWithKeys(fn ($label, $key) => [$key => ['section' => $key, 'q' => null]])->all(),
         'carouselShortLabels' => ['navigation' => 'Menús', 'texts' => 'Botones y textos', 'subscriptions' => 'Billetera y planes', 'notifications' => 'Avisos y equipos', 'native' => 'App nativa'],
-        'carouselIcons' => ['overview' => 'dashboard', 'navigation' => 'module', 'texts' => 'admin-document', 'forms' => 'admin-document', 'users' => 'usuarios', 'catalogs' => 'admin-medication', 'communities' => 'usuarios', 'subscriptions' => 'admin-subscription', 'advertising' => 'publicidad', 'notifications' => 'alertas', 'health' => 'insurance-life', 'native' => 'aplicacion movil'],
+        'carouselIcons' => ['overview' => 'dashboard', 'doctors' => 'admin-doctor', 'navigation' => 'module', 'texts' => 'admin-document', 'forms' => 'admin-document', 'users' => 'usuarios', 'catalogs' => 'admin-medication', 'communities' => 'usuarios', 'subscriptions' => 'admin-subscription', 'advertising' => 'publicidad', 'notifications' => 'alertas', 'health' => 'insurance-life', 'native' => 'aplicacion movil'],
       ])
       <section class="superadmin-native-catalog-card">
         <header class="superadmin-native-section-heading">
@@ -34,7 +36,6 @@
           <div class="mobile-admin-metrics">
             @foreach ($metrics as $label => $value)<article><small>{{ $label }}</small><strong>{{ $value }}</strong></article>@endforeach
           </div>
-          <div class="mobile-admin-note">Administra los controles conectados al portal móvil y consulta el alcance de cada sección. Los cambios de navegación y textos se aplican al recargar la aplicación.</div>
         @endif
         @if (in_array($section, ['navigation', 'texts', 'forms'], true))
           @include('superadmin.mobile._editor')
