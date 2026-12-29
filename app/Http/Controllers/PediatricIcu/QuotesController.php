@@ -35,9 +35,9 @@ class QuotesController extends Controller
 
     private function listing(Request $request, array $context, array $extra = []): Response
     {
-        [$filters, $quotes] = $this->quoteList($request, $context['unit']);
+        [$filters, $quotes, $counts] = $this->quoteList($request, $context['unit']);
 
-        return response()->view('pediatric-icu.quotes', $context + compact('quotes', 'filters') + [
+        return response()->view('pediatric-icu.quotes', $context + compact('quotes', 'filters', 'counts') + [
             'section' => 'quotes', 'states' => PediatricIcuQuote::LABELS,
         ] + $extra)->header('Cache-Control', 'private, no-store');
     }
@@ -47,9 +47,10 @@ class QuotesController extends Controller
     {
         $unit = $this->workspace->context($request)['unit'];
         abort_unless($unit, 404);
-        [$filters, $quotes] = $this->quoteList($request, $unit);
+        [$filters, $quotes, $counts] = $this->quoteList($request, $unit);
 
         return response()->json([
+            'counts' => $counts,
             'total' => $quotes->total(),
             'total_label' => $quotes->total().' '.($quotes->total() === 1 ? 'cotización' : 'cotizaciones'),
             'rows' => view('pediatric-icu.quotes-rows', ['quotes' => $quotes, 'filters' => $filters, 'states' => PediatricIcuQuote::LABELS, 'unit' => $unit])->render(),
@@ -57,22 +58,36 @@ class QuotesController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    /** @return array{0: array, 1: ?\Illuminate\Pagination\LengthAwarePaginator} */
+    /** @return array{0: array, 1: ?\Illuminate\Pagination\LengthAwarePaginator, 2: array} */
     private function quoteList(Request $request, ?MedicalUnit $unit): array
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', Rule::in(array_keys(PediatricIcuQuote::LABELS))],
-        ]);
-        $term = $filters['q'] ?? '';
-        $quotes = $unit ? $this->quotes($unit)->with('patient:id,full_name')
-            ->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('folio', 'like', '%'.$term.'%')
-                ->orWhereHas('patient', fn (Builder $patient) => $patient->where('full_name', 'like', '%'.$term.'%'))))
-            ->when($filters['status'] ?? null, fn (Builder $query, $status) => $query->where('status', $status))
-            ->latest('id')->paginate(25)->withPath(route('pediatric-icu.quotes'))->withQueryString() : null;
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
+        ], ['to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.']);
+        $counts = array_fill_keys(array_keys(PediatricIcuQuote::LABELS), 0);
+        $quotes = null;
+        if ($unit) {
+            $term = $filters['q'] ?? '';
+            $query = $this->quotes($unit)
+                ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+                ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
+                ->when($term !== '', fn (Builder $q) => $q->where(fn (Builder $match) => $match
+                    ->where('folio', 'like', '%'.$term.'%')
+                    ->orWhereHas('patient', fn (Builder $patient) => $patient->where('full_name', 'like', '%'.$term.'%'))));
 
-        return [$filters, $quotes];
+            $counts = (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')
+                ->pluck('total', 'status')->all() + $counts;
+            $status = $filters['status'] ?? null;
+            $quotes = $query->with('patient:id,full_name')
+                ->when($status, fn (Builder $q) => $q->where('status', $status))
+                ->latest('id')->paginate(25, total: $counts[$status] ?? array_sum($counts))
+                ->withPath(route('pediatric-icu.quotes'))->withQueryString();
+        }
+
+        return [$filters, $quotes, $counts];
     }
 
     public function show(Request $request, int $quote): Response

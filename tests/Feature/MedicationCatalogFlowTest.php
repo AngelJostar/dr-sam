@@ -35,13 +35,15 @@ class MedicationCatalogFlowTest extends TestCase
         $this->actingAs(User::query()->where('username', 'institucion')->firstOrFail())
             ->get(route('institution.dashboard', ['institution' => $institution->id, 'section' => 'medications']))
             ->assertOk()
-            ->assertSee('Fuente oficial');
+            ->assertSeeText('Catálogo institucional de medicamentos')
+            ->assertSeeText($medication->cnis);
 
         $unitResponse = $this->actingAs(User::query()->where('username', 'unidad.demo')->firstOrFail())
             ->get(route('unit.dashboard', ['unit' => $unit->id, 'section' => 'medications']));
         $unitResponse
             ->assertOk()
             ->assertSee('data-medication-toggle', false)
+            ->assertSee('data-medication-table data-drsam-table-filter-skip', false)
             ->assertSee('data-medication-filter-trigger="product"', false)
             ->assertSee('data-medication-filter-trigger="presentation"', false)
             ->assertSee('data-medication-filter-trigger="group"', false)

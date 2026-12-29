@@ -25,6 +25,7 @@ use App\Http\Controllers\Messenger\MessengerController;
 use App\Http\Controllers\Operational\OperationalDashboardController;
 use App\Http\Controllers\Operational\OutpatientDashboardController;
 use App\Http\Controllers\Orders\PatientOrderController;
+use App\Http\Controllers\Patient\PatientNotificationController;
 use App\Http\Controllers\Patient\PatientPortalController;
 use App\Http\Controllers\Patient\PatientStoryController;
 use App\Http\Controllers\Pharmacy\DigitalPharmacyController;
@@ -99,6 +100,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/patient', PatientPortalController::class)
         ->middleware('role:superadmin,admin,patient')
         ->name('patient.dashboard');
+    Route::get('/patient/notifications', PatientNotificationController::class)
+        ->middleware('role:patient')
+        ->name('patient.notifications.index');
     Route::middleware('role:superadmin,admin,patient')->prefix('patient/stories')->name('patient.stories.')->group(function () {
         Route::get('/', [PatientStoryController::class, 'index'])->name('index');
         Route::post('/', [PatientStoryController::class, 'store'])->middleware('throttle:30,1')->name('store');
@@ -320,6 +324,7 @@ Route::middleware('auth')->group(function (): void {
     });
     Route::prefix('unit/agents')->name('unit.agents.')->middleware(['role:superadmin,admin,institution,unit', 'permission:unit.agents.manage'])->group(function (): void {
         Route::post('/', [AgentCenterController::class, 'store'])->name('store');
+        Route::patch('/{agent}/status', [AgentCenterController::class, 'status'])->name('status');
         Route::patch('/{agent}', [AgentCenterController::class, 'update'])->name('update');
     });
     Route::post('/unit/operational-users', [UnitDashboardController::class, 'storeOperationalUser'])->middleware(['role:superadmin,admin,institution,unit', 'permission:unit.operational_users.manage'])->name('unit.operational-users.store');
@@ -339,6 +344,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('institution.dashboard');
     Route::prefix('institution/agents')->name('institution.agents.')->middleware(['role:superadmin,admin,institution', 'permission:institution.agents.manage'])->group(function (): void {
         Route::post('/', [\App\Http\Controllers\Institution\AgentCenterController::class, 'store'])->name('store');
+        Route::post('/{agent}/run', [\App\Http\Controllers\Institution\AgentCenterController::class, 'run'])->name('run');
+        Route::patch('/{agent}/status', [\App\Http\Controllers\Institution\AgentCenterController::class, 'status'])->name('status');
         Route::patch('/{agent}', [\App\Http\Controllers\Institution\AgentCenterController::class, 'update'])->name('update');
     });
     Route::patch('/institution/units/{unit}/status', [InstitutionDashboardController::class, 'updateUnitStatus'])

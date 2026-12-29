@@ -1,0 +1,224 @@
+/* Consulta externa · Recetas */
+body.native-shell.unit-native-body .unit-native-workspace .ce-view.ce-prescriptions {
+  container: prescriptions / inline-size;
+
+  & .ce-toolbar { margin-bottom: 14px; }
+  & h2 { display: flex; align-items: center; gap: 12px; }
+  & :is([data-rx-count], .ce-rx-extra) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    padding: 5px 9px;
+    border-radius: 99px;
+    background: #e5f7f2;
+    color: var(--ce-accent);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: normal;
+  }
+}
+
+/* Filtros compartidos de recetas y solicitudes de importación. */
+body.native-shell.unit-native-body .unit-native-workspace .ce-view:is(.ce-prescriptions, .unit-imports) {
+  & .ce-rx-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)) repeat(2, minmax(145px, 1fr)) auto;
+    gap: clamp(10px, 1.2vw, 20px);
+    align-items: end;
+    margin: 0 0 24px;
+  }
+  & .ce-rx-filters label {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--ce-ink);
+  }
+  & .ce-rx-control {
+    display: flex;
+    position: relative;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid #d3dfe8;
+    border-radius: 99px;
+    background: #fff;
+    color: var(--ce-ink);
+  }
+  & .ce-rx-control:focus-within {
+    border-color: var(--ce-accent);
+    box-shadow: 0 0 0 3px #087e8015;
+  }
+  & .ce-rx-control svg { pointer-events: none; width: 17px; height: 17px; }
+  & .ce-rx-control svg:first-child { margin-left: 14px; }
+  & .ce-rx-control svg:last-child { position: absolute; right: 12px; }
+  & .ce-rx-filters .ce-rx-control :is(input,select) {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    padding: 0 12px 0 9px;
+    margin: 0;
+    border: none;
+    border-radius: inherit;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+    font-size: 14px;
+    text-overflow: ellipsis;
+  }
+  & .ce-rx-control input::placeholder { color: var(--ce-muted); opacity: 1; }
+  & .ce-rx-control select { appearance: none; cursor: pointer; padding-inline: 14px 34px; }
+  & .ce-rx-control input[type="date"] { position: static; color: var(--ce-muted); }
+  & .ce-rx-control input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  & .ce-rx-filters .ce-pill {
+    min-height: 38px;
+    background: #e2f7ef;
+    color: var(--ce-accent);
+    border-color: #c5efdf;
+    font-weight: 650;
+  }
+  & .ce-rx-filters .ce-pill:hover { background: #d2f2e8; border-color: #97daca; }
+}
+
+body.native-shell.unit-native-body .unit-native-workspace .ce-view.ce-prescriptions {
+  & .ce-rx-list {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--ce-line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  & .ce-rx-list :is(th,td) {
+    vertical-align: middle;
+    text-align: left;
+    background: transparent;
+    color: var(--ce-ink);
+    border: none;
+    padding: 7px clamp(9px, 1.2vw, 18px);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.35;
+    text-transform: none;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  & .ce-rx-list thead th {
+    padding-block: 8px;
+    font-weight: 650;
+    background: #e5f7f2;
+  }
+  & .ce-rx-list thead th:nth-child(1) { width: 17.5%; }
+  & .ce-rx-list thead th:nth-child(2) { width: 13%; }
+  & .ce-rx-list thead th:nth-child(3) { width: 17.5%; }
+  & .ce-rx-list thead th:nth-child(4) { width: 14%; }
+  & .ce-rx-list thead th:nth-child(5) { width: 16%; }
+  & .ce-rx-list thead th:last-child { width: 124px; }
+  & .ce-rx-list tbody :is(th,td) { border-top: 1px solid var(--ce-line); }
+  & .ce-rx-list tbody tr:is(:hover,:focus-within) { background: #f7fcfb; }
+  & .ce-rx-folio { display: flex; gap: 12px; align-items: center; font-weight: 700; font-size: 15px; }
+  & .ce-symbol { width: 34px; height: 34px; border-radius: 10px; }
+  & .ce-symbol svg { width: 21px; height: 21px; }
+  & time { font-size: 13px; display: block; font-variant-numeric: tabular-nums; }
+  & time span { display: block; }
+  & td strong { font-weight: 650; }
+  & .ce-badge { font-size: 13px; padding: 4px 11px; }
+  & .ce-rx-list .ce-link { font-size: 14px; white-space: nowrap; min-height: 32px; }
+  & .ce-rx-list .ce-link svg { width: 14px; height: 14px; color: var(--ce-ink); }
+  & summary { cursor: pointer; list-style: none; }
+  & summary::-webkit-details-marker { display: none; }
+  & .ce-rx-extra { padding: 3px 7px; font-size: 12px; }
+  & summary:hover .ce-rx-extra, & details[open] .ce-rx-extra { color: white; background: var(--ce-accent); }
+  & details ul { margin: 6px 0 0; padding-left: 15px; color: var(--ce-muted); font-size: 13px; }
+  & details li + li { margin-top: 4px; }
+
+  @container prescriptions (width < 1120px) {
+    & .ce-rx-list :is(th,td) { padding-inline: 9px; font-size: 13px; }
+    & .ce-rx-list thead th:nth-child(1) { width: 17%; }
+    & .ce-rx-list thead th:nth-child(2) { width: 14%; }
+    & .ce-rx-list thead th:nth-child(3) { width: 16%; }
+    & .ce-rx-list thead th:nth-child(4) { width: 13%; }
+    & .ce-rx-list thead th:nth-child(5) { width: 16.5%; }
+    & .ce-rx-list thead th:last-child { width: 105px; }
+    & .ce-badge { font-size: 12px; padding-inline: 7px; }
+    & .ce-rx-list .ce-link { font-size: 13px; gap: 3px; }
+    & .ce-rx-folio { font-size: 14px; gap: 7px; }
+    & .ce-symbol { width: 30px; height: 30px; }
+    & .ce-rx-filters { gap: 10px; }
+    & .ce-rx-filters .ce-pill { padding-inline: 12px; gap: 6px; }
+  }
+  @container prescriptions (width < 980px) {
+    & .ce-rx-filters { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    & .ce-rx-filters .ce-pill { justify-self: start; }
+  }
+  @container prescriptions (width < 900px) {
+    & .ce-rx-list, & .ce-rx-list :is(thead,tbody) { display: block; }
+    & .ce-rx-list thead tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 6px;
+      padding: 8px;
+      background: #e5f7f2;
+    }
+    & .ce-rx-list thead th:nth-child(n) { width: auto; padding: 0; font-size: 12px; }
+    & .ce-rx-list thead th:last-child { display: none; }
+    & .drsam-table-filter-head { position: relative; padding: 6px 6px 6px 10px; border-radius: 10px; background: white; }
+    & button.drsam-table-filter-button::after { content: ""; position: absolute; inset: 0; }
+    & .ce-rx-list tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      padding: 14px;
+      gap: 8px;
+      align-items: center;
+      border-top: 1px solid var(--ce-line);
+    }
+    & .ce-rx-list tbody :is(th,td) { padding: 0; border: none; }
+    & .ce-rx-list [data-label] {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: 100px minmax(0,1fr);
+      gap: 6px;
+    }
+    & .ce-rx-list [data-label]::before { content: attr(data-label); color: var(--ce-muted); }
+    & .ce-rx-list td:nth-child(6) { grid-area: 1/2; text-align: right; }
+    & .ce-rx-list td:nth-child(2) { grid-area: 5/1; color: var(--ce-muted); }
+    & .ce-rx-list td:last-child { grid-area: 5/2; text-align: right; }
+    & time span { display: inline; }
+    & time span::before { content: "· "; }
+  }
+  @container prescriptions (width < 655px) {
+    & .ce-toolbar { gap: 6px 12px; }
+    & .ce-toolbar .ce-link { font-size: 13px; }
+    & .ce-rx-filters { grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 16px; }
+    & .ce-rx-filters label:first-child { grid-column: 1/-1; }
+    & .ce-rx-filters .ce-pill { grid-area: 3/2; justify-self: stretch; }
+    & .ce-rx-control svg:first-child { margin-left: 10px; }
+    & .ce-rx-filters .ce-rx-control :is(input,select) { font-size: 13px; padding-right: 6px; }
+    & .ce-rx-control select { padding-right: 30px; }
+  }
+  @container prescriptions (width < 475px) {
+    & .ce-rx-list thead tr { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @container prescriptions (width < 325px) {
+    & .ce-rx-filters { grid-template-columns: minmax(0,1fr); }
+    & .ce-rx-filters .ce-pill { grid-area: auto; }
+    & .ce-rx-folio { font-size: 13px; }
+    & .ce-symbol { display: none; }
+  }
+}

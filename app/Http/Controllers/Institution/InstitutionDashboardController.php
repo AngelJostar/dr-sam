@@ -13,18 +13,22 @@ use App\Models\ProviderRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\Integrations\Cbta\CbtaHospitalProvisioner;
+use App\Services\Platform\ActionPermissionService;
 use App\Services\Platform\PlatformAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InstitutionDashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ActionPermissionService $permissions): View
     {
         $institution = $this->resolveInstitution($request);
 
@@ -68,6 +72,7 @@ class InstitutionDashboardController extends Controller
                 ? Institution::query()->orderBy('name')->get()
                 : collect([$institution]),
             'servicesCatalog' => $this->institutionServiceCatalog($institution),
+            'canAssignUnitServices' => $permissions->can($request->user(), 'institution.services.manage'),
             'appointments' => $appointments,
             'providerRequests' => $providerRequests,
             'inventory' => $inventory,
@@ -151,40 +156,26 @@ class InstitutionDashboardController extends Controller
             ->with('status', 'Contraseña de unidad actualizada.');
     }
 
+    private function authorizeServiceAccess(Institution $institution, Service $service): void
+    {
+        abort_unless($institution->catalogServices()
+            ->whereKey($service->id)->exists(), 403);
+    }
+
     private function institutionServiceCatalog(Institution $institution)
     {
-        $definitions = [
-            'consulta-externa' => ['category' => 'Atencion medica', 'specialty' => 'Consulta Externa', 'name' => 'Consulta externa'],
-            'hemodinamia' => ['category' => 'Atencion medica', 'specialty' => 'Hemodinamia', 'name' => 'Hemodinamia'],
-            'laboratorio' => ['category' => 'Diagnostico', 'specialty' => 'Laboratorio clinico', 'name' => 'Laboratorio'],
-            'nutricion-parenteral' => ['category' => 'Farmaceuticos', 'specialty' => 'Central de Mezclas de Nutricion Parenteral', 'name' => 'Nutricion Parenteral'],
-            'quimioterapias' => ['category' => 'Farmaceuticos', 'specialty' => 'Central de Mezclas Oncologicas', 'name' => 'Quimioterapia'],
-            'central-de-mezclas' => ['category' => 'Farmaceuticos', 'specialty' => 'Central de mezclas', 'name' => 'Central de mezclas'],
-            'mantenimiento-equipo-medico' => ['category' => 'Soporte clinico', 'specialty' => 'Mantenimiento a equipo medico', 'name' => 'Mantenimiento a equipo medico'],
-            'osteosintesis' => ['category' => 'Traumatologia', 'specialty' => 'Osteosintesis', 'name' => 'Osteosintesis'],
-        ];
-
-        if (in_array($institution->external_id, ['inst-portal', 'inst-t2'], true)) {
-            $definitions['farmacia-externa'] = ['category' => 'Farmacia', 'specialty' => 'Farmacia externa', 'name' => 'Farmacia externa'];
-        }
-
+        $definitions = $institution->serviceDefinitions();
         foreach ($definitions as $externalId => $definition) {
-            Service::query()->updateOrCreate(
+            Service::query()->firstOrCreate(
                 ['external_id' => $externalId],
                 $definition + ['status' => 'active'],
             );
         }
 
-        $services = Service::query()
+        $services = $institution->catalogServices()
             ->with(['contractedServices' => fn ($query) => $query
                 ->with('medicalUnit')
                 ->where('institution_id', $institution->id)])
-            ->where(function ($query) use ($definitions, $institution) {
-                $query->whereIn('external_id', array_keys($definitions))
-                    ->orWhereHas('contractedServices', fn ($contractQuery) => $contractQuery
-                        ->where('institution_id', $institution->id))
-                    ->orWhereJsonContains('metadata->institution_ids', $institution->id);
-            })
             ->get();
 
         $servicesByExternalId = $services
@@ -230,6 +221,7 @@ class InstitutionDashboardController extends Controller
     public function syncServiceUnits(Request $request, Service $service, PlatformAuditService $audit): RedirectResponse
     {
         $institution = $this->resolveInstitution($request);
+        $this->authorizeServiceAccess($institution, $service);
         $data = $request->validate([
             'unit_ids' => ['nullable', 'array'],
             'unit_ids.*' => ['integer'],
@@ -244,30 +236,7 @@ class InstitutionDashboardController extends Controller
         $ownedUnitIds = $institution->medicalUnits()->whereIn('id', $unitIds)->pluck('id');
         abort_unless($ownedUnitIds->count() === $unitIds->count(), 403, 'No puedes asignar unidades de otra institucion.');
 
-        ContractedService::query()
-            ->where('institution_id', $institution->id)
-            ->where('service_id', $service->id)
-            ->whereNotIn('medical_unit_id', $unitIds)
-            ->update(['status' => 'inactive']);
-
-        foreach ($unitIds as $unitId) {
-            $contract = ContractedService::query()->firstOrNew(
-                [
-                    'institution_id' => $institution->id,
-                    'medical_unit_id' => $unitId,
-                    'service_id' => $service->id,
-                ],
-            );
-            $metadata = $contract->metadata ?? [];
-            $metadata['sla'] = $data['sla'] ?? null;
-            $metadata['conditions'] = $data['conditions'] ?? null;
-            $contract->fill([
-                'status' => $data['status'] ?? 'active',
-                'starts_at' => $data['starts_at'] ?? null,
-                'ends_at' => $data['ends_at'] ?? null,
-                'metadata' => $metadata,
-            ])->save();
-        }
+        DB::transaction(fn () => $this->syncContracts($institution, $service, $unitIds, $data));
 
         $audit->record($request, 'institution.service.units_synced', $service, 'institution', [
             'institution_id' => $institution->id,
@@ -276,35 +245,32 @@ class InstitutionDashboardController extends Controller
 
         return redirect()
             ->route('institution.dashboard', ['institution' => $institution->id, 'section' => 'services'])
-            ->with('status', 'Servicio habilitado en las unidades seleccionadas.');
+            ->with('service_id', $service->id)
+            ->with('status', 'Asignación de unidades actualizada.');
     }
 
     public function updateService(Request $request, Service $service, PlatformAuditService $audit): RedirectResponse
     {
         $institution = $this->resolveInstitution($request);
+        $this->authorizeServiceAccess($institution, $service);
+        $contractOnly = $request->input('service_dialog') === 'contract';
         $data = $request->validate([
+            'service_dialog' => ['nullable', Rule::in(['edit', 'contract'])],
+            'contract_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+        ] + ($contractOnly ? [
+            'contract_provider' => ['nullable', 'string', 'max:180'],
+            'contract_validity' => ['nullable', 'string', 'max:180'],
+        ] : [
             'status' => ['required', Rule::in(['active', 'inactive'])],
             'summary' => ['nullable', 'string', 'max:5000'],
             'conditions' => ['nullable', 'string', 'max:5000'],
             'sla' => ['nullable', 'string', 'max:120'],
-            'contract_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
-            'contract_provider' => ['nullable', 'string', 'max:180'],
-            'contract_validity' => ['nullable', 'string', 'max:180'],
-            'unit_ids' => ['nullable', 'array'],
-            'unit_ids.*' => ['integer'],
-        ]);
+        ]));
 
-        $unitIds = collect($data['unit_ids'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
-        $ownedUnitIds = $institution->medicalUnits()->whereIn('id', $unitIds)->pluck('id');
-        abort_unless($ownedUnitIds->count() === $unitIds->count(), 403, 'No puedes asignar unidades de otra institucion.');
-
-        DB::transaction(function () use ($request, $data, $institution, $service, $unitIds): void {
-            $metadata = $service->metadata ?? [];
-            $metadata['summary'] = $data['summary'] ?? null;
-            $metadata['conditions'] = $data['conditions'] ?? null;
-            $metadata['sla'] = $data['sla'] ?? null;
-            $metadata['contract_provider'] = $data['contract_provider'] ?? data_get($metadata, 'contract_provider');
-            $metadata['contract_validity'] = $data['contract_validity'] ?? data_get($metadata, 'contract_validity');
+        DB::transaction(function () use ($request, $data, $service, $contractOnly): void {
+            $metadata = array_replace($service->metadata ?? [], Arr::only($data, [
+                'summary', 'conditions', 'sla', 'contract_provider', 'contract_validity',
+            ]));
 
             if ($request->hasFile('contract_pdf')) {
                 $file = $request->file('contract_pdf');
@@ -312,41 +278,43 @@ class InstitutionDashboardController extends Controller
                 $metadata['contract_filename'] = $file->getClientOriginalName();
             }
 
-            $service->update([
-                'status' => $data['status'],
-                'metadata' => $metadata,
-            ]);
-
-            ContractedService::query()
-                ->where('institution_id', $institution->id)
-                ->where('service_id', $service->id)
-                ->whereNotIn('medical_unit_id', $unitIds)
-                ->update(['status' => 'inactive']);
-
-            foreach ($unitIds as $unitId) {
-                $contract = ContractedService::query()->firstOrNew([
-                    'institution_id' => $institution->id,
-                    'medical_unit_id' => $unitId,
-                    'service_id' => $service->id,
-                ]);
-                $contractMetadata = $contract->metadata ?? [];
-                $contractMetadata['sla'] = $data['sla'] ?? null;
-                $contract->fill([
-                    'status' => 'active',
-                    'metadata' => $contractMetadata,
-                ]);
-                $contract->save();
+            $service->metadata = $metadata;
+            if (! $contractOnly) {
+                $service->status = $data['status'];
             }
+            $service->save();
         });
 
         $audit->record($request, 'institution.service.updated', $service, 'institution', [
             'institution_id' => $institution->id,
-            'unit_ids' => $unitIds->all(),
+            'service_dialog' => $contractOnly ? 'contract' : 'edit',
         ]);
 
         return redirect()
             ->route('institution.dashboard', ['institution' => $institution->id, 'section' => 'services'])
-            ->with('status', 'Datos del servicio actualizados.');
+            ->with('service_id', $service->id)
+            ->with('status', $contractOnly ? 'Información del contrato actualizada.' : 'Datos del servicio actualizados.');
+    }
+
+    private function syncContracts(Institution $institution, Service $service, Collection $unitIds, array $terms): void
+    {
+        ContractedService::query()
+            ->where('institution_id', $institution->id)
+            ->where('service_id', $service->id)
+            ->whereNotIn('medical_unit_id', $unitIds)
+            ->update(['status' => 'inactive']);
+
+        foreach ($unitIds as $unitId) {
+            $contract = ContractedService::query()->firstOrNew([
+                'institution_id' => $institution->id,
+                'medical_unit_id' => $unitId,
+                'service_id' => $service->id,
+            ]);
+            $contract->fill(Arr::only($terms, ['starts_at', 'ends_at']));
+            $contract->status = $terms['status'] ?? 'active';
+            $contract->metadata = array_replace($contract->metadata ?? [], Arr::only($terms, ['sla', 'conditions']));
+            $contract->save();
+        }
     }
 
     public function storeService(Request $request, PlatformAuditService $audit): RedirectResponse
@@ -625,27 +593,74 @@ class InstitutionDashboardController extends Controller
             ->with('status', 'Especialidad eliminada.');
     }
 
-    public function storeUnit(Request $request, PlatformAuditService $audit): RedirectResponse
-    {
+    public function storeUnit(
+        Request $request,
+        PlatformAuditService $audit,
+        ActionPermissionService $permissions,
+    ): RedirectResponse {
         $institution = $this->resolveInstitution($request);
+        if ($request->input('service_ids')) {
+            $permissions->assert($request->user(), 'institution.services.manage');
+        }
+        if ($request->boolean('use_institution_tax_data')) {
+            $request->merge($institution->billingDetails());
+        }
+
         $data = $request->validate([
             'clues' => ['required', 'string', 'max:120', Rule::unique('medical_units', 'clues')],
             'name' => ['required', 'string', 'max:255'],
+            'short_name' => ['nullable', 'string', 'max:120'],
+            'code' => ['nullable', 'string', 'max:120'],
+            'type' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'use_institution_tax_data' => ['nullable', 'boolean'],
+            'legal_name' => ['nullable', 'string', 'max:180'],
+            'rfc' => ['nullable', 'string', 'max:13'],
+            'tax_regime' => ['nullable', 'string', 'max:120'],
+            'cfdi_use' => ['nullable', 'string', 'max:120'],
+            'billing_email' => ['nullable', 'email', 'max:180'],
+            'billing_phone' => ['nullable', 'string', 'max:50'],
             'entity' => ['required', 'string', 'max:160'],
             'municipality' => ['required', 'string', 'max:160'],
             'care_level' => ['required', 'string', 'max:160'],
             'typology' => ['required', 'string', 'max:160'],
             'address' => ['required', 'string', 'max:1000'],
+            'maps_url' => ['nullable', 'url:http,https', 'max:2048'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'partida' => ['nullable', 'string', 'max:255'],
             'subpartida' => ['nullable', 'string', 'max:255'],
             'beds' => ['required', 'integer', 'min:0', 'max:100000'],
+            'contact' => ['nullable', 'string', 'max:160'],
+            'contact_position' => ['nullable', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:180'],
+            'reception_hours' => ['nullable', 'string', 'max:120'],
+            'operating_days' => ['nullable', 'array', 'list', 'max:7'],
+            'operating_days.*' => ['string', 'distinct', Rule::in(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])],
+            'service_ids' => ['nullable', 'array', 'list'],
+            'service_ids.*' => ['integer', 'min:1', 'distinct'],
             'unit_username' => ['required', 'string', 'max:80', Rule::unique('users', 'username'), Rule::unique('medical_units', 'unit_username')],
             'unit_password' => ['required', 'string', 'min:6', 'max:255'],
         ]);
 
+        $data['use_institution_tax_data'] = $request->boolean('use_institution_tax_data');
         [$unit, $unitUser] = DB::transaction(function () use ($data, $institution): array {
+            $serviceIds = $data['service_ids'] ?? [];
+            if ($serviceIds) {
+                $activeIds = $institution->catalogServices()
+                    ->where('status', 'active')
+                    ->whereKey($serviceIds)
+                    ->lockForUpdate()
+                    ->pluck('id');
+                if ($activeIds->count() !== count($serviceIds)) {
+                    throw ValidationException::withMessages([
+                        'service_ids' => 'Selecciona únicamente servicios activos del catálogo de la institución.',
+                    ]);
+                }
+            }
+
             $unitUser = User::query()->create([
                 'name' => $data['name'],
                 'username' => $data['unit_username'],
@@ -660,14 +675,14 @@ class InstitutionDashboardController extends Controller
             $unit = MedicalUnit::query()->create([
                 'institution_id' => $institution->id,
                 'external_id' => 'unit-'.str($data['clues'])->slug(),
-                'code' => $data['clues'],
+                'code' => $data['code'] ?? $data['clues'],
                 'clues' => $data['clues'],
                 'name' => $data['name'],
                 'city' => $data['municipality'],
                 'municipality' => $data['municipality'],
                 'state' => $data['entity'],
                 'entity' => $data['entity'],
-                'type' => $data['typology'],
+                'type' => $data['type'] ?? $data['typology'],
                 'typology' => $data['typology'],
                 'care_level' => $data['care_level'],
                 'address' => $data['address'],
@@ -676,13 +691,27 @@ class InstitutionDashboardController extends Controller
                 'partidas' => filled($data['partida'] ?? null) ? [$data['partida']] : [],
                 'subpartidas' => filled($data['subpartida'] ?? null) ? [$data['subpartida']] : [],
                 'beds' => $data['beds'],
+                'contact' => $data['contact'] ?? null,
                 'unit_username' => $data['unit_username'],
-                'status' => 'active',
+                'status' => $data['status'] ?? 'active',
                 'metadata' => [
+                    ...Arr::only($data, [
+                        'short_name', 'notes', 'use_institution_tax_data', 'legal_name', 'rfc',
+                        'tax_regime', 'cfdi_use', 'billing_email', 'billing_phone', 'maps_url',
+                        'contact_position', 'phone', 'email', 'reception_hours', 'operating_days',
+                    ]),
                     'demo_password' => $data['unit_password'],
                     'user_id' => $unitUser->id,
                 ],
             ]);
+
+            foreach ($serviceIds as $serviceId) {
+                $unit->contractedServices()->create([
+                    'institution_id' => $institution->id,
+                    'service_id' => $serviceId,
+                    'status' => 'active',
+                ]);
+            }
 
             return [$unit, $unitUser];
         });
@@ -691,6 +720,7 @@ class InstitutionDashboardController extends Controller
             'institution_id' => $institution->id,
             'user_id' => $unitUser->id,
             'clues' => $unit->clues,
+            'service_ids' => $data['service_ids'] ?? [],
         ]);
 
         $message = 'Unidad y credenciales creadas correctamente.';

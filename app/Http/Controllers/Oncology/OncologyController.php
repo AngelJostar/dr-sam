@@ -57,13 +57,28 @@ class OncologyController extends Controller
     public function access(Request $request)
     {
         $this->authorizeAdmin($request);
-        $query = $request->validate(['q' => 'nullable|string|max:150'])['q'] ?? '';
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:150',
+            'filter' => 'nullable|string|max:150',
+            'profile' => ['nullable', Rule::in(array_keys(OncologyAccess::PROFILES))],
+            'active' => 'nullable|boolean',
+        ]);
+        $query = $filters['q'] ?? '';
+        $accesses = OncologyAccess::with('user:id,name,username,status')
+            ->when($request->filled('filter'), function ($accesses) use ($filters) {
+                $term = '%'.$filters['filter'].'%';
+                $accesses->whereHas('user', fn ($users) => $users->where('name', 'like', $term)->orWhere('username', 'like', $term));
+            })
+            ->when($request->filled('profile'), fn ($accesses) => $accesses->where('profile', $filters['profile']))
+            ->when($request->filled('active'), fn ($accesses) => $accesses->where('active', $request->boolean('active')))
+            ->orderByDesc('id')->paginate(25)->withQueryString();
 
         return response()->view('oncology.access', [
+            'user' => $request->user(),
             'candidates' => User::where('role', '!=', 'superadmin')->where('status', 'active')
                 ->when($query !== '', fn ($users) => $users->where(fn ($users) => $users->where('name', 'like', '%'.$query.'%')->orWhere('username', 'like', '%'.$query.'%')->orWhere('email', 'like', '%'.$query.'%')))
                 ->orderBy('name')->limit(50)->get(['id', 'name', 'username']),
-            'accesses' => OncologyAccess::with('user:id,name,username,status')->orderByDesc('id')->paginate(25)->withQueryString(),
+            'accesses' => $accesses,
             'profiles' => OncologyAccess::PROFILES,
         ])->header('Cache-Control', 'no-store, private');
     }

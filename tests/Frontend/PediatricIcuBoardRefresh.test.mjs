@@ -38,8 +38,8 @@ test('refreshes the current filtered table without navigating or overwriting a f
     await tick();
     assert.equal(rows.innerHTML, 'Aceptada');
     assert.equal(pager.innerHTML, 'Siguiente');
-    assert.equal(counter.textContent, 0);
-    assert.equal(total.textContent, 2);
+    assert.equal(counter.textContent, '0');
+    assert.equal(total.textContent, '2');
     await tick();
     assert.equal(updates, 1);
     document.hidden = true;

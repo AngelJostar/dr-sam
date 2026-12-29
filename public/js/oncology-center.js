@@ -2,17 +2,10 @@
 
 const iconPaths = {
   funnel: 'M3 5h18l-7 8v6l-4 2v-8z',
-  commission: 'M6 18L18 6 M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-  catalogBook: 'M4 5h12.5l3.5 3.5V20H4z M8 5v15 M12 9h3 M12 13h4',
   download: 'M12 3v12m-5-5 5 5 5-5 M4 17v3h16v-3',
   fileFolder: 'M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z',
-  patient: 'M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
-  shield: 'M12 3l8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z M8.5 11.5l2.4 2.4 4.6-4.8',
-  settings: 'M4 7h7m4 0h5 M4 17h3m4 0h9 M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-  users: 'M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7 M20 20v-2a4 4 0 0 0-2-3.5',
   plus: 'M12 5v14M5 12h14',
   calendar: 'M4 7h16v13H4z M4 10h16 M8 4v5 M16 4v5',
-  network: 'M4 20v-7h6v7 M14 20V8h6v12 M7 9V5h9',
   site: 'M5 21V4h11v17 M16 10h4v11 M3 21h18 M8 8h1 M12 8h1 M8 12h1 M12 12h1 M8 16h1 M12 16h1',
   left: 'm14 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
@@ -73,7 +66,7 @@ function readData() {
   }
 }
 let data = readData(),
-  view = 'central',
+  view = location.hash === '#sucursal' ? 'local' : 'central',
   date = DEMO_DATE,
   centralBranch = 'all',
   localBranch = 'valle',
@@ -249,11 +242,13 @@ function adminContent() {
 function render() {
   closeRegisterFilter();
   app.classList.toggle('binder-wide', view === 'central' && centralSection === 'catalogo');
-  document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
+  document.querySelectorAll('[data-view]').forEach(link => link.setAttribute('aria-current', link.dataset.view === view));
+  document.querySelector('.central-menu').hidden = view !== 'central';
+  centralMenus.forEach(link => link.setAttribute('aria-current', link.dataset.centralTab === centralSection ? 'page' : 'false'));
   if (view === 'central') {
     let content;
     if (centralSection === 'agenda') content = hero() + centralContent();else if (centralSection === 'users') content = usersPage();else if (centralSection === 'comisiones') content = comisionesPage();else if (centralSection === 'catalogo') content = binderPage();else content = centralCatalogPage(centralSection);
-    app.innerHTML = centralNav() + content;
+    app.innerHTML = content;
     applyOncologyPermissions();
     return;
   }
@@ -386,9 +381,11 @@ function resetFilters() {
   statusFilter = 'all';
 }
 document.addEventListener('click', async ev => {
-  const b = ev.target.closest('button');
+  const b = ev.target.closest('button, [data-view]');
   if (!b) return;
   if (b.matches('[data-view]')) {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
     view = b.dataset.view;
     tab = 'agenda';
     resetFilters();
@@ -464,41 +461,37 @@ window.addEventListener('storage', ev => {
   }
 });
 document.querySelector('#close-book').innerHTML = icon('x');
-document.querySelectorAll('[data-view]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.view === 'central' ? 'network' : 'site')));
-
-const centralMenus = [
-  {key:'agenda',label:'Agenda',icon:'calendar',hash:''},
-  {key:'pacientes',label:'Pacientes',icon:'patient',hash:'#pacientes'},
-  {key:'aseguradoras',label:'Aseguradoras',icon:'shield',hash:'#aseguradoras'},
-  {key:'administracion',label:'Administración',icon:'settings',hash:'#administracion'},
-  {key:'comisiones',label:'Comisiones',icon:'commission',hash:'#comisiones'},
-  {key:'catalogo',label:'Catálogo y listas de precios',icon:'catalogBook',hash:'#catalogo'},
-  ...(oncologyContext.accessUrl ? [{key:'users',label:'Usuarios y autorizaciones',icon:'users',hash:'#usuarios'}] : [])
-];
-function sectionFromHash() { return centralMenus.find(menu => menu.hash === location.hash)?.key || 'agenda'; }
-let centralSection = sectionFromHash();
-function centralNav() {
-  return '<nav class="central-menu" aria-label="Herramientas de operación central">' + centralMenus.map(menu => '<button type="button" data-central-tab="' + menu.key + '" aria-pressed="' + (centralSection === menu.key) + '">' + icon(menu.icon) + menu.label + '</button>').join('') + '</nav>';
+const centralMenus = [...document.querySelectorAll('[data-central-tab]')];
+function sectionFromHash() {
+  if (location.hash === '#usuarios' && oncologyContext.accessUrl) {
+    window.location.replace(oncologyContext.accessUrl);
+    return 'users';
+  }
+  return centralMenus.find(link => link.hash === location.hash)?.dataset.centralTab || 'agenda';
 }
+let centralSection = sectionFromHash();
 function usersPage() {
-  return '<section class="surface"><div class="sectionhead"><h1>Usuarios y autorizaciones</h1><a class="primary" href="' + escapeHTML(oncologyContext.accessUrl || '#') + '">Administrar accesos de Klini</a></div></section>';
+  return '<div class="hero"><h1>Usuarios y accesos<i>.</i></h1></div>';
 }
 function fold(value) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 function initials(name) { return name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase(); }
-function setCentralSection(section) {
-  if (section === 'users' && oncologyContext.accessUrl) { window.location.assign(oncologyContext.accessUrl); return; }
-  if (!centralMenus.some(menu => menu.key === section)) return;
-  centralSection = section; syncCentralUrl(); render();
-}
 function syncCentralUrl() {
-  const hash = view === 'central' ? centralMenus.find(menu => menu.key === centralSection)?.hash : '';
+  const hash = view === 'central' ? centralMenus.find(link => link.dataset.centralTab === centralSection)?.hash : '#sucursal';
   history.replaceState(null, '', location.href.split('#')[0] + (hash || ''));
 }
 document.addEventListener('click', event => {
-  const button = event.target.closest('[data-central-tab]');
-  if (button) setCentralSection(button.dataset.centralTab);
+  const link = event.target.closest('[data-central-tab]');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  centralSection = link.dataset.centralTab;
+  syncCentralUrl();
+  render();
 });
-window.addEventListener('hashchange', () => { centralSection = sectionFromHash(); view = 'central'; render(); });
+window.addEventListener('hashchange', () => {
+  centralSection = sectionFromHash();
+  view = location.hash === '#sucursal' ? 'local' : 'central';
+  render();
+});
 function centralCatalogPage(section) {
   const titles = {
     pacientes: 'Pacientes',

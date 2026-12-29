@@ -47,10 +47,22 @@ test('read-only access makes no write request, and rejected writes retain server
   assert.equal(JSON.parse(conflict.run(`oncologyStorage.getItem('${priceKey}')`)).cents, 500);
 });
 
+test('legacy user links open the access workspace only for an authorized administrator', () => {
+  for (const authorized of [true, false]) {
+    const {context, run} = runtime({canEdit: authorized});
+    context.location.hash = '#usuarios';
+    let redirect;
+    context.window.location.replace = url => { redirect = url; };
+    run(moduleScript);
+    assert.equal(redirect, authorized ? '/superadmin/centro-oncologico/accesos' : undefined);
+    if (!authorized) assert.equal(run('centralSection'), 'agenda');
+  }
+});
+
 test('all imported sections render with Klini access and without the simulated account editor', () => {
   const {run,element} = runtime();
   run(moduleScript);
-  for (const [section, title] of Object.entries({agenda:'Agenda de infusiones',pacientes:'Pacientes',aseguradoras:'Aseguradoras',administracion:'Administración',comisiones:'Comisiones',catalogo:'Catálogo y listas de precios',users:'Usuarios y autorizaciones'})) {
+  for (const [section, title] of Object.entries({agenda:'Agenda de infusiones',pacientes:'Pacientes',aseguradoras:'Aseguradoras',administracion:'Administración',comisiones:'Comisiones',catalogo:'Catálogo y listas de precios',users:'Usuarios y accesos'})) {
     run(`centralSection='${section}';render()`);
     assert.ok(element('#app').innerHTML.includes(title), section);
   }

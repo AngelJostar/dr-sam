@@ -1,3 +1,4 @@
+@use('App\Services\PediatricIcu\OrderBoard')
 <!doctype html>
 <html lang="es-MX">
 <head>
@@ -16,11 +17,13 @@
 <body class="icu">
 @php
     $navigation = [
-        'dashboard' => ['Preparación', 'pediatric_icu'], 'quotes' => ['Cotizaciones', 'admin-subscription'],
+        'dashboard' => ['Operación', 'pediatric_icu'], 'quotes' => ['Cotizaciones', 'admin-subscription'],
         'patients' => ['Pacientes', 'paciente'], 'tools' => ['Herramientas', 'reportes'],
         'agents' => ['Centro de agentes', 'mensajes'],
     ];
     $base = ['unit' => $unit?->id];
+    $service ??= $section === 'dashboard' ? 'npt' : 'nitric';
+    $navigationQuery = $base + ['service' => $service];
 @endphp
 <header class="top">
     <div class="top-in">
@@ -30,6 +33,12 @@
         </div>
         @if($unit)
             <form class="icu-hospital" action="{{ route('pediatric-icu.'.$section) }}">
+                @if($section === 'dashboard')
+                    <input type="hidden" name="service" value="{{ $service }}">
+                    @if(is_string(request('state')) && isset(OrderBoard::FILTERS[request('state')]))
+                        <input type="hidden" name="state" value="{{ request('state') }}">
+                    @endif
+                @endif
                 <x-klini-icon name="unidad"/>
                 <select name="unit" aria-label="Cambiar hospital" data-icu-hospital>
                     @foreach($units as $option)
@@ -51,14 +60,23 @@
 </header>
 <main>
     @if($unit)
-        <nav class="central-menu" aria-label="UCI Pediátrica">
-            @foreach($navigation as $route => [$label, $icon])
-                <a href="{{ route('pediatric-icu.'.$route, $base) }}" @if($route === $section) aria-current="page" @endif>
-                    <x-klini-icon :name="$icon"/> {{ $label }}
-                </a>
-            @endforeach
-            @unless($canWrite)<span class="icu-chip">Solo consulta</span>@endunless
-        </nav>
+        <div class="icu-navigation">
+            <nav class="central-menu" aria-label="UCI Pediátrica">
+                @foreach($navigation as $route => [$label, $icon])
+                    <a href="{{ route('pediatric-icu.'.$route, $route === 'dashboard' ? $navigationQuery : $base) }}" @if($route === $section) aria-current="page" @endif>
+                        <x-klini-icon :name="$icon"/> {{ $label }}
+                    </a>
+                @endforeach
+                @unless($canWrite)<span class="icu-chip">Solo consulta</span>@endunless
+            </nav>
+            <nav class="icu-submenu" aria-label="Servicios de UCI Pediátrica">
+                @foreach(OrderBoard::SERVICES as $key => $label)
+                    <a href="{{ route('pediatric-icu.dashboard', $base + ['service' => $key] + ($section === 'dashboard' ? request()->only('patient') : [])) }}"
+                       title="Abrir {{ $label }} en Operación"
+                       @if($section === 'dashboard' && $service === $key) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+        </div>
         @yield('content')
     @else
         <section class="hero"><div><p class="kicker">Operación hospitalaria</p>

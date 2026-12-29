@@ -49,11 +49,14 @@ class PediatricIcuToolsTest extends TestCase
         $this->order($unit, 'NPT-AUSENTE', null);
         $this->order($other, 'NPT-EXTERNA')->interactions()->create(['type' => 'adjustment', 'status' => 'open', 'body' => 'Registro externo']);
         $this->order($unit, 'NPT-OTRA')->update(['payload' => ['source' => 'doctor']]);
+        $this->order($unit, 'OTRO-SERVICIO')->update(['request_type' => 'lab']);
         $this->order($unit, 'NPT-ANTERIOR')->update(['requested_at' => now()->subDays(7)]);
         $params = ['unit' => $unit->id, 'from' => today()->toDateString()];
 
         $this->actingAs($this->account('operational', $unit));
         $this->get(route('pediatric-icu.tools', $params))->assertOk()->assertSee('NPT-LOCAL')
+            ->assertViewHas('counts', ['reports' => 3, 'statements' => 0, 'invoices' => 0])
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 2)
             ->assertSee('Sin cotizar')->assertDontSee('NPT-ANTERIOR')->assertDontSee('NPT-EXTERNA')->assertDontSee('NPT-OTRA');
         $this->get(route('pediatric-icu.tools', ['unit' => $other->id, 'export' => 1]))->assertForbidden();
 
@@ -103,6 +106,7 @@ class PediatricIcuToolsTest extends TestCase
         $review = route('pediatric-icu.tools.review', $params);
         $this->actingAs($operator)->get(route('pediatric-icu.tools', ['unit' => $unit->id, 'tab' => 'statements']))
             ->assertOk()->assertSee('COT-NPT-1')->assertSee('126.25')->assertSee('Aceptar conciliación')
+            ->assertViewHas('counts', ['reports' => 2, 'statements' => 1, 'invoices' => 0])
             ->assertSee('js/pediatric-table-filters.js')->assertSee('css/pediatric-table-filters.css')
             ->assertSee('Seleccionar todo')->assertSee('Buscar (Todos)')
             ->assertSeeInOrder(['Folio', 'Fecha de envío', 'Solicitudes', 'Total MXN', 'Estado', 'Factura', 'Detalle'])
@@ -122,8 +126,11 @@ class PediatricIcuToolsTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertCount(5, $statement->fresh()->history);
         $this->get(route('pediatric-icu.tools.document', ['unit' => $other->id] + $params))->assertNotFound();
+        $this->get(route('pediatric-icu.tools', ['unit' => $other->id]))
+            ->assertOk()->assertViewHas('counts', ['reports' => 0, 'statements' => 0, 'invoices' => 0]);
         $this->actingAs($operator)->get(route('pediatric-icu.tools.document', $params))->assertDownload();
-        $this->get(route('pediatric-icu.tools', ['unit' => $unit->id, 'tab' => 'invoices']))->assertOk()->assertSee('F-21');
+        $this->get(route('pediatric-icu.tools', ['unit' => $unit->id, 'tab' => 'invoices']))->assertOk()->assertSee('F-21')
+            ->assertViewHas('counts', ['reports' => 2, 'statements' => 1, 'invoices' => 1]);
         $report = route('pediatric-icu.tools.report', $params);
         $payment = ['reference' => 'REF-12', 'amount' => '100.15', 'payment_date' => today()->toDateString()];
         $this->post($report, $payment)->assertSessionHasNoErrors();

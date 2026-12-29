@@ -34,41 +34,26 @@
     return data_get($unit->metadata, 'review_scope') ? 'Demo2026' : 'No registrada';
   };
   $institutionLabel = $institution->name;
-  $institutionUnitServiceOrder = [
-      'consulta-externa',
-      'hemodinamia',
-      'laboratorio',
-      'nutricion-parenteral',
-      'quimioterapias',
-      'farmacia-externa',
-      'central-de-mezclas',
-      'mantenimiento-equipo-medico',
-      'osteosintesis',
-  ];
-  $institutionUnitServiceOrderIndex = array_flip($institutionUnitServiceOrder);
+  $institutionUnitServiceOrderIndex = $servicesCatalog->pluck('id')->flip();
   $institutionUnitServiceContracts = $institution->medicalUnits
       ->mapWithKeys(function ($unit) use ($institutionUnitServiceOrderIndex) {
           $contracts = $unit->contractedServices
-              ->filter(function ($contract) use ($institutionUnitServiceOrderIndex) {
-                  $externalId = $contract->service?->external_id;
-
-                  return $contract->service
-                      && $contract->status === 'active'
-                      && is_string($externalId)
-                      && array_key_exists($externalId, $institutionUnitServiceOrderIndex);
-              })
-              ->sortBy(fn ($contract) => $institutionUnitServiceOrderIndex[$contract->service?->external_id] ?? PHP_INT_MAX)
+              ->where('institution_id', $unit->institution_id)
+              ->where('status', 'active')
+              ->filter(fn ($contract) => $institutionUnitServiceOrderIndex->has($contract->service_id))
+              ->sortBy(fn ($contract) => $institutionUnitServiceOrderIndex->get($contract->service_id))
               ->values();
 
           return [$unit->id => $contracts];
       });
   $activeSection = in_array(request('section'), ['subunits', 'pharmacies', 'services', 'medications', 'doctors', 'specialties', 'create-unit', 'create-service', 'edit-unit', 'agents'], true) ? request('section') : 'units';
   $openAgentCenter = $activeSection === 'agents';
-  if ($openAgentCenter) {
+  $openUnitDialog = $activeSection === 'create-unit';
+  if ($openAgentCenter || $openUnitDialog) {
     $activeSection = 'units';
   }
   $activeMenu = match ($activeSection) {
-    'create-unit', 'edit-unit', 'pharmacies' => 'units',
+    'edit-unit', 'pharmacies' => 'units',
     'create-service' => 'services',
     default => $activeSection,
   };
@@ -98,8 +83,7 @@
   $institutionCatalogUiBySection = [
     'units' => [
       'key' => 'units',
-      'title' => 'Catálogo de unidades',
-      'description' => 'Administra las unidades médicas de tu institución.',
+      'title' => 'Catálogo de Hospitales',
       'count' => $institution->medicalUnits->count(),
       'singular' => 'unidad registrada',
       'plural' => 'unidades registradas',
@@ -108,8 +92,6 @@
         'third-level' => 'Hospitales de tercer nivel',
         'second-level' => 'Hospitales de segundo nivel',
         'first-level' => 'Hospitales de primer nivel',
-        'clinics' => 'Clínicas y centros médicos',
-        'pharmacies' => 'Farmacias',
       ],
       'filters' => ['all' => 'Todas las unidades', 'active' => 'Activas', 'maintenance' => 'En mantenimiento', 'inactive' => 'Inactivas'],
       'counts' => [
@@ -122,8 +104,7 @@
     ],
     'subunits' => [
       'key' => 'subunits',
-      'title' => 'Catálogo de subunidades',
-      'description' => 'Consultorios, salas y áreas asistenciales de las unidades adscritas',
+      'title' => 'Catálogo de centros de atención y servicios',
       'count' => $institutionSubunitCount,
       'singular' => 'subunidad en catálogo',
       'plural' => 'subunidades en catálogo',
@@ -151,7 +132,6 @@
     'medications' => [
       'key' => 'medications',
       'title' => 'Catálogo institucional de medicamentos',
-      'description' => 'Medicamentos institucionales disponibles para las unidades adscritas. Fuente oficial: listado esencial de primer nivel 2026',
       'count' => $catalogItems->count(),
       'singular' => 'medicamento registrado',
       'plural' => 'medicamentos registrados',
@@ -166,7 +146,6 @@
     'doctors' => [
       'key' => 'doctors',
       'title' => 'Catálogo de médicos',
-      'description' => 'Personal médico adscrito a las unidades de '.$institutionLabel,
       'count' => $institutionDoctorRows->count(),
       'singular' => 'médico adscrito',
       'plural' => 'médicos adscritos',
@@ -182,7 +161,6 @@
     'specialties' => [
       'key' => 'specialties',
       'title' => 'Catálogo institucional de especialidades',
-      'description' => 'Especialidades institucionales disponibles para las unidades de '.$institutionLabel,
       'count' => $institutionSpecialtyItems->count(),
       'singular' => 'especialidad registrada',
       'plural' => 'especialidades registradas',
@@ -196,6 +174,21 @@
     ],
   ];
   $institutionCatalogUi = $institutionCatalogUiBySection[$activeSection] ?? null;
+  $catalogDialog = match ($activeSection) {
+    'units' => 'unit',
+    'medications' => 'medication',
+    default => null,
+  };
+  $retryCatalogDialog = $catalogDialog && $errors->any() && old('form_context') === $catalogDialog
+      && (int) old('institution') === $institution->id;
+  $editingMedication = null;
+  if ($retryCatalogDialog && $catalogDialog === 'medication' && old('form_mode') === 'edit') {
+    $editingMedication = $catalogItems->firstWhere('id', (int) old('medication_id'));
+    $retryCatalogDialog = $editingMedication !== null;
+  }
+  $retryServiceDialog = $activeSection === 'services' && $errors->any()
+      && in_array(old('service_dialog'), ['units', 'edit', 'contract'], true)
+      && $servicesCatalog->contains('id', old('service_id'));
 @endphp
 
 @section('content')
@@ -215,7 +208,7 @@
         <div class="notice success">{{ session('status') }}</div>
       @endif
 
-      @if ($errors->any())
+      @if ($errors->any() && ! $retryServiceDialog && ! $retryCatalogDialog)
         <div class="notice danger">
           <strong>No se pudo actualizar.</strong>
           <ul>
@@ -231,16 +224,12 @@
       @elseif ($institutionCatalogUi)
         @include('institution._catalog_workspace_header', ['institutionCatalogUi' => $institutionCatalogUi])
       @elseif ($activeSection !== 'services')
-        @include('institution._heading', ['heading' => match ($activeSection) {
-          'create-service' => 'Alta de servicios',
-          'edit-unit' => 'Editar unidad',
-          default => 'Alta de unidad',
-        }])
+        @include('institution._heading', ['heading' => $activeSection === 'edit-unit' ? 'Editar unidad' : 'Alta de servicios'])
 
-        @if (in_array($activeSection, ['create-unit', 'edit-unit'], true))
+        @if ($activeSection === 'edit-unit')
           <nav class="institution-native-tabs" aria-label="Acciones de unidades">
-            <a @class(['is-active' => $activeSection === 'edit-unit']) href="{{ route('institution.dashboard', ['institution' => $institution->id]) }}">Ver unidades</a>
-            <a @class(['is-active' => $activeSection === 'create-unit']) href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'create-unit']) }}">Alta de unidad</a>
+            <a class="is-active" href="{{ route('institution.dashboard', ['institution' => $institution->id]) }}">Ver unidades</a>
+            <a href="{{ route('institution.dashboard', ['institution' => $institution->id, 'section' => 'create-unit']) }}">Alta de unidad</a>
           </nav>
         @endif
       @endif
@@ -286,13 +275,10 @@
                   $unitActiveServiceCount = $unitActiveServiceContracts->count();
                   $unitPassword = $unitPasswordText($unit);
                   $unitLevelText = str($unit->care_level ?? '')->lower()->ascii()->toString();
-                  $unitTypeText = str(($unit->type ?? '').' '.($unit->typology ?? ''))->lower()->ascii()->toString();
                   $unitCarouselGroups = collect();
                   if (str_contains($unitLevelText, 'tercer')) $unitCarouselGroups->push('third-level');
                   if (str_contains($unitLevelText, 'segundo')) $unitCarouselGroups->push('second-level');
                   if (str_contains($unitLevelText, 'primer')) $unitCarouselGroups->push('first-level');
-                  if (str_contains($unitTypeText, 'clinica') || str_contains($unitTypeText, 'centro') || str_contains($unitTypeText, 'medicina familiar')) $unitCarouselGroups->push('clinics');
-                  if (data_get($unit->metadata, 'pharmacy_status', 'active') !== 'inactive') $unitCarouselGroups->push('pharmacies');
                 @endphp
                 <tr data-unit-row
                     data-institution-catalog-row="units"
@@ -694,7 +680,6 @@
           @include('institution._heading', [
             'heading' => 'Servicios',
             'headingAction' => 'create-service',
-            'description' => 'Administra los servicios y las unidades donde están habilitados.',
           ])
           <dialog class="institution-service-create-dialog" data-service-create-dialog @if ($errors->any() && old('form_context') === 'service') data-open-on-load="true" @endif>
             <header>
@@ -844,9 +829,9 @@
                       </div>
                     </div>
                     <div class="institution-service-actions">
-                      <button type="button" data-service-units-toggle="{{ $service->id }}">+&nbsp; Habilitar servicio a unidades</button>
-                      <button type="button" data-service-edit="{{ $service->id }}">Editar</button>
-                      <button type="button" class="is-info" data-service-contract="{{ $service->id }}">Información del contrato</button>
+                      <button type="button" data-service-units-toggle="{{ $service->id }}" aria-haspopup="dialog" aria-controls="institution-service-units-{{ $service->id }}">+&nbsp; Habilitar servicio a unidades</button>
+                      <button type="button" data-service-edit="{{ $service->id }}" aria-haspopup="dialog" aria-controls="institution-service-edit-{{ $service->id }}">Editar</button>
+                      <button type="button" class="is-info" data-service-contract="{{ $service->id }}" aria-haspopup="dialog" aria-controls="institution-service-contract-{{ $service->id }}">Información del contrato</button>
                     </div>
                   </header>
 
@@ -913,42 +898,6 @@
                     </table>
                   </div>
 
-                  <form class="institution-service-unit-panel"
-                        data-service-units-panel="{{ $service->id }}"
-                        method="post"
-                        action="{{ route('institution.services.units.sync', $service) }}"
-                        hidden>
-                    @csrf
-                    <input type="hidden" name="institution" value="{{ $institution->id }}">
-                    <header>
-                      <h3>Habilitar servicio a unidades</h3>
-                      <strong><span data-service-selected-count>0</span> seleccionadas de {{ $institution->medicalUnits->count() }} hospitales</strong>
-                    </header>
-                    <label class="institution-service-unit-search">
-                      <span aria-hidden="true">&#128269;</span>
-                      <input type="search" data-service-unit-search placeholder="Buscar unidad, CLUES o ubicacion">
-                    </label>
-                    <label class="institution-service-select-all">
-                      <input type="checkbox" data-service-select-all>
-                      <strong>Seleccionar todo</strong>
-                    </label>
-                    <div class="institution-service-unit-list">
-                      @foreach ($institution->medicalUnits as $unit)
-                        <label data-service-unit-option data-search="{{ str($unit->name.' '.$unit->clues.' '.$unit->code.' '.$unit->city.' '.$unit->state)->lower() }}">
-                          <input type="checkbox" name="unit_ids[]" value="{{ $unit->id }}"
-                                 data-service-unit-checkbox @checked($activeContracts->contains('medical_unit_id', $unit->id))>
-                          <span>
-                            <strong>{{ $unit->name }}</strong>
-                            <small>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }} - {{ $unit->city ?? $unit->state ?? 'Sin ubicacion' }}</small>
-                          </span>
-                        </label>
-                      @endforeach
-                    </div>
-                    <footer>
-                      <button type="submit" class="is-primary">Aceptar</button>
-                      <button type="button" data-service-units-cancel>Cancelar</button>
-                    </footer>
-                  </form>
                 </article>
               @endforeach
             </div>
@@ -959,11 +908,11 @@
           @endif
         </div>
         @include('institution._service_details', ['services' => $servicesCatalog])
+        @push('scripts')
+          <script defer src="{{ asset('js/institution-service-dialogs.js') }}?v={{ filemtime(public_path('js/institution-service-dialogs.js')) }}"></script>
+        @endpush
         <script>
           (() => {
-            const serviceSummary = document.querySelector('.institution-native-table-card-summary');
-            const serviceCatalog = document.querySelector('.institution-service-catalog');
-            const detailPanels = [...document.querySelectorAll('[data-service-detail-panel]')];
             const serviceCarousel = document.querySelector('[data-service-carousel]');
             const serviceCreateDialog = document.querySelector('[data-service-create-dialog]');
             const serviceCarouselButtons = [...document.querySelectorAll('[data-service-carousel-button]')];
@@ -975,12 +924,6 @@
                 button.setAttribute('aria-pressed', String(active));
               });
               servicePanels.forEach((panel) => panel.hidden = panel.dataset.servicePanel !== id);
-            };
-            const showDetail = (id, mode) => {
-              if (serviceSummary) serviceSummary.hidden = true;
-              serviceCatalog.hidden = true;
-              detailPanels.forEach((panel) => panel.hidden = !(panel.dataset.serviceDetailPanel === id && panel.dataset.serviceDetailMode === mode));
-              window.scrollTo({ top: 0, behavior: 'smooth' });
             };
             serviceCarouselButtons.forEach((button) => button.addEventListener('click', () => showServicePanel(button.dataset.serviceCarouselButton)));
             document.querySelectorAll('[data-service-select]').forEach((button) => button.addEventListener('click', () => showServicePanel(button.dataset.serviceSelect)));
@@ -1023,102 +966,12 @@
               }));
               search.addEventListener('input', apply);
             });
-            document.querySelectorAll('[data-service-edit]').forEach((button) => button.addEventListener('click', () => showDetail(button.dataset.serviceEdit, 'edit')));
-            document.querySelectorAll('[data-service-contract]').forEach((button) => button.addEventListener('click', () => showDetail(button.dataset.serviceContract, 'contract')));
-            document.querySelectorAll('[data-service-detail-back]').forEach((button) => button.addEventListener('click', () => {
-              detailPanels.forEach((panel) => panel.hidden = true);
-              if (serviceSummary) serviceSummary.hidden = false;
-              serviceCatalog.hidden = false;
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }));
-            detailPanels.filter((panel) => panel.dataset.serviceDetailMode === 'edit').forEach((panel) => {
-              const tabs = [...panel.querySelectorAll('[data-service-tab]')];
-              const tabPanels = [...panel.querySelectorAll('[data-service-tab-panel]')];
-              tabs.forEach((tab) => tab.addEventListener('click', () => {
-                tabs.forEach((item) => item.classList.toggle('is-active', item === tab));
-                tabPanels.forEach((item) => item.hidden = item.dataset.serviceTabPanel !== tab.dataset.serviceTab);
-              }));
-              const search = panel.querySelector('[data-detail-unit-search]');
-              const units = [...panel.querySelectorAll('[data-detail-unit]')];
-              const checks = [...panel.querySelectorAll('[data-detail-unit-checkbox]')];
-              const count = panel.querySelector('[data-detail-selected-count]');
-              const updateCount = () => count.textContent = checks.filter((check) => check.checked).length;
-              search.addEventListener('input', () => { const term = search.value.toLocaleLowerCase('es').trim(); units.forEach((unit) => unit.hidden = !unit.dataset.search.includes(term)); });
-              panel.querySelector('[data-detail-select-visible]').addEventListener('click', () => { units.filter((unit) => !unit.hidden).forEach((unit) => unit.querySelector('[data-detail-unit-checkbox]').checked = true); updateCount(); });
-              panel.querySelector('[data-detail-clear]').addEventListener('click', () => { checks.forEach((check) => check.checked = false); updateCount(); });
-              checks.forEach((check) => check.addEventListener('change', updateCount));
-
-              const editSearch = panel.querySelector('[data-edit-unit-search]');
-              const editUnits = [...panel.querySelectorAll('[data-edit-unit]')];
-              const editChecks = [...panel.querySelectorAll('[data-edit-unit-checkbox]')];
-              const editSelectedCount = panel.querySelector('[data-edit-selected-count]');
-              const editVisibleCount = panel.querySelector('[data-edit-visible-count]');
-              const visibleEditUnits = () => editUnits.filter((unit) => !unit.hidden);
-              const updateEditCounts = () => {
-                editSelectedCount.textContent = editChecks.filter((check) => check.checked).length;
-                editVisibleCount.textContent = visibleEditUnits().length;
-              };
-              editSearch.addEventListener('input', () => {
-                const term = editSearch.value.toLocaleLowerCase('es').trim();
-                editUnits.forEach((unit) => unit.hidden = !unit.dataset.search.includes(term));
-                updateEditCounts();
-              });
-              panel.querySelector('[data-edit-select-visible]').addEventListener('click', () => {
-                visibleEditUnits().forEach((unit) => unit.querySelector('[data-edit-unit-checkbox]').checked = true);
-                updateEditCounts();
-              });
-              panel.querySelector('[data-edit-clear-visible]').addEventListener('click', () => {
-                visibleEditUnits().forEach((unit) => unit.querySelector('[data-edit-unit-checkbox]').checked = false);
-                updateEditCounts();
-              });
-              editChecks.forEach((check) => check.addEventListener('change', updateEditCounts));
-              const statusInput = panel.querySelector('[data-service-status-input]');
-              const statusToggle = panel.querySelector('[data-service-status-toggle]');
-              if (statusInput && statusToggle) {
-                const statusLabel = panel.querySelector('[data-service-status-label]');
-                const statusAction = panel.querySelector('[data-service-status-action]');
-                statusToggle.addEventListener('click', () => {
-                  const isActive = statusInput.value === 'active';
-                  statusInput.value = isActive ? 'inactive' : 'active';
-                  statusLabel.textContent = isActive ? 'Inactivo' : 'Activo';
-                  statusAction.textContent = isActive ? 'Activar servicio' : 'Inactivar servicio';
-                });
-              }
-              updateEditCounts();
-            });
-            document.querySelectorAll('[data-service-units-panel]').forEach((panel) => {
-              const id = panel.dataset.serviceUnitsPanel;
-              const toggle = document.querySelector(`[data-service-units-toggle="${id}"]`);
-              const search = panel.querySelector('[data-service-unit-search]');
-              const selectAll = panel.querySelector('[data-service-select-all]');
-              const checkboxes = [...panel.querySelectorAll('[data-service-unit-checkbox]')];
-              const options = [...panel.querySelectorAll('[data-service-unit-option]')];
-              const count = panel.querySelector('[data-service-selected-count]');
-
-              const updateCount = () => {
-                count.textContent = checkboxes.filter((checkbox) => checkbox.checked).length;
-                selectAll.checked = checkboxes.length > 0 && checkboxes.every((checkbox) => checkbox.checked);
-                selectAll.indeterminate = checkboxes.some((checkbox) => checkbox.checked) && !selectAll.checked;
-              };
-
-              toggle.addEventListener('click', () => {
-                panel.hidden = !panel.hidden;
-                if (!panel.hidden) search.focus();
-              });
-              panel.querySelector('[data-service-units-cancel]').addEventListener('click', () => panel.hidden = true);
-              search.addEventListener('input', () => {
-                const term = search.value.toLocaleLowerCase('es').trim();
-                options.forEach((option) => option.hidden = !option.dataset.search.includes(term));
-              });
-              selectAll.addEventListener('change', () => {
-                options.filter((option) => !option.hidden).forEach((option) => {
-                  option.querySelector('[data-service-unit-checkbox]').checked = selectAll.checked;
-                });
-                updateCount();
-              });
-              checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateCount));
-              updateCount();
-            });
+            const selected = @js((string) old('service_id', session('service_id', '')));
+            const selectedButton = serviceCarouselButtons.find(button => button.dataset.serviceCarouselButton === selected);
+            if (selectedButton) {
+              showServicePanel(selected);
+              selectedButton.scrollIntoView({block: 'nearest', inline: 'nearest'});
+            }
           })();
         </script>
       @elseif ($activeSection === 'medications')
@@ -1209,7 +1062,7 @@
                     <td>
                       <div class="institution-native-actions institution-medication-actions">
                         <button type="button" class="institution-medication-edit"
-                                    data-edit-medication
+                                    data-edit-medication="{{ $item->id }}" aria-haspopup="dialog" aria-controls="institution-medication-dialog"
                                     data-update-url="{{ route('institution.medications.update', $item) }}"
                                     data-cnis="{{ $item->cnis }}"
                                     data-group="{{ $itemGroup }}"
@@ -1240,109 +1093,8 @@
           </footer>
         </section>
 
-        <section class="institution-native-table-card institution-native-table-card-wide institution-medication-form-card"
-                 data-medication-form-panel hidden>
-          <div class="institution-native-table-heading">
-            <div>
-              <h2 data-medication-form-title>Alta de medicamento</h2>
-              <p>Captura o actualiza medicamentos del catalogo institucional.</p>
-            </div>
-            <button type="button" data-hide-medication-form>Regresar</button>
-          </div>
-          <form method="post" action="{{ route('institution.medications.store') }}"
-                data-store-action="{{ route('institution.medications.store') }}"
-                class="institution-medication-form" data-medication-form>
-            @csrf
-            <input type="hidden" name="_method" value="patch" data-medication-method disabled>
-            <input type="hidden" name="form_mode" value="create" data-medication-form-mode>
-            <input type="hidden" name="institution" value="{{ $institution->id }}">
-            <label>Clave (CNIS)
-              <input name="cnis" value="{{ old('cnis') }}" placeholder="Ej. 010.000.0104.00" required>
-            </label>
-            <label>Grupo
-              <textarea name="therapeutic_group" rows="3" placeholder="Ej. GRUPO No. 1: ANALGESIA" required>{{ old('therapeutic_group') }}</textarea>
-            </label>
-            <label>Insumo
-              <textarea name="name" rows="3" required>{{ old('name') }}</textarea>
-            </label>
-            <label>Descripcion
-              <textarea name="description" rows="3" required>{{ old('description') }}</textarea>
-            </label>
-            @foreach ([
-              'mobile_units' => 'Unidades moviles',
-              'basic_units' => 'Unidades nucleos basicos',
-              'cessa' => 'CESSA',
-            ] as $field => $label)
-              <label>{{ $label }}
-                <select name="{{ $field }}" required>
-                  <option value="undefined" @selected(old($field, 'undefined') === 'undefined')>Sin definir</option>
-                  <option value="yes" @selected(old($field) === 'yes')>Si</option>
-                  <option value="no" @selected(old($field) === 'no')>No</option>
-                </select>
-              </label>
-            @endforeach
-            <label>Estatus
-              <select name="status" required>
-                <option value="active" @selected(old('status', 'active') === 'active')>Activo</option>
-                <option value="inactive" @selected(old('status') === 'inactive')>Inactivo</option>
-              </select>
-            </label>
-            <button type="submit">Guardar medicamento</button>
-          </form>
-        </section>
-
         <script>
           (() => {
-            const listPanel = document.querySelector('[data-medication-list-panel]');
-            const formPanel = document.querySelector('[data-medication-form-panel]');
-            const medicationForm = document.querySelector('[data-medication-form]');
-            const methodField = document.querySelector('[data-medication-method]');
-            const modeField = document.querySelector('[data-medication-form-mode]');
-            const formTitle = document.querySelector('[data-medication-form-title]');
-            const setField = (name, value) => medicationForm.elements.namedItem(name).value = value ?? '';
-            const listTab = document.querySelector('[data-show-medication-list]');
-            const formTabs = [...document.querySelectorAll('[data-show-medication-form]')];
-            const activateTabs = (mode) => {
-              listTab?.classList.toggle('is-active', mode === 'list');
-              formTabs.forEach((button) => button.classList.toggle('is-active', mode === 'form'));
-            };
-            const showList = () => {
-              formPanel.hidden = true;
-              listPanel.hidden = false;
-              activateTabs('list');
-            };
-            const showForm = () => {
-              listPanel.hidden = true;
-              formPanel.hidden = false;
-              activateTabs('form');
-              formPanel.querySelector('input, textarea, select')?.focus();
-            };
-            listTab?.addEventListener('click', showList);
-            formTabs.forEach((button) => button.addEventListener('click', () => {
-              medicationForm.reset();
-              medicationForm.action = medicationForm.dataset.storeAction;
-              methodField.disabled = true;
-              modeField.value = 'create';
-              formTitle.textContent = 'Alta de medicamento';
-              showForm();
-            }));
-            document.querySelectorAll('[data-edit-medication]').forEach((button) => {
-              button.addEventListener('click', () => {
-                medicationForm.action = button.dataset.updateUrl;
-                methodField.disabled = false;
-                modeField.value = 'edit';
-                formTitle.textContent = 'Editar medicamento';
-                setField('cnis', button.dataset.cnis);
-                setField('therapeutic_group', button.dataset.group);
-                setField('name', button.dataset.name);
-                setField('description', button.dataset.description);
-                setField('mobile_units', button.dataset.mobileUnits);
-                setField('basic_units', button.dataset.basicUnits);
-                setField('cessa', button.dataset.cessa);
-                setField('status', button.dataset.status);
-                showForm();
-              });
-            });
             const updateMedicationCounts = () => {
               const rows = [...document.querySelectorAll('[data-institution-catalog-row="medications"]')];
               const counts = rows.reduce((totals, row) => {
@@ -1410,13 +1162,6 @@
                 }
               });
             });
-            document.querySelector('[data-hide-medication-form]').addEventListener('click', () => {
-              showList();
-            });
-
-            @if ($errors->any() && old('cnis'))
-              showForm();
-            @endif
           })();
         </script>
       @elseif ($activeSection === 'doctors')
@@ -1473,29 +1218,39 @@
                       data-name="{{ str($specialty->name)->lower() }}"
                       data-status="{{ $specialty->status }}">
                     <td>{{ $loop->iteration }}</td>
-                    <td><strong>{{ $specialty->name }}</strong><span>Catalogo institucional</span></td>
+                    <td><strong>{{ $specialty->name }}</strong><span>Catálogo institucional</span></td>
                     <td><span class="institution-native-status">{{ $statusText($specialty->status) }}</span></td>
                     <td>
-                      <div class="institution-specialty-actions">
-                        <button type="button" data-edit-specialty
+                      <div class="institution-native-actions institution-specialty-actions" role="group" aria-label="Acciones de {{ $specialty->name }}">
+                        <button type="button" class="institution-specialty-action" data-edit-specialty
                                 data-update-url="{{ route('institution.specialties.update', $specialty->id) }}"
                                 data-name="{{ $specialty->name }}"
-                                data-status="{{ $specialty->status }}">Editar</button>
+                                data-status="{{ $specialty->status }}">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5l4 4L8 20H4v-4Z"/></svg>
+                          Editar
+                        </button>
                         <form method="post" action="{{ route('institution.specialties.status', $specialty->id) }}">
                           @csrf
                           @method('patch')
                           <input type="hidden" name="institution" value="{{ $institution->id }}">
                           <input type="hidden" name="status" value="{{ $specialty->status === 'active' ? 'inactive' : 'active' }}">
-                          <button type="submit" class="status-action">
+                          <button type="submit" class="institution-specialty-action status-action">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <circle cx="12" cy="12" r="9"/>
+                              <path d="{{ $specialty->status === 'active' ? 'M9.5 9v6M14.5 9v6' : 'M10 8.5v7l5-3.5Z' }}"/>
+                            </svg>
                             {{ $specialty->status === 'active' ? 'Inactivar' : 'Activar' }}
                           </button>
                         </form>
                         <form method="post" action="{{ route('institution.specialties.destroy', $specialty->id) }}"
-                              onsubmit="return confirm('Â¿Deseas eliminar definitivamente esta especialidad? Esta accion no se puede deshacer.')">
+                              onsubmit="return confirm('¿Deseas eliminar definitivamente esta especialidad? Esta acción no se puede deshacer.')">
                           @csrf
                           @method('delete')
                           <input type="hidden" name="institution" value="{{ $institution->id }}">
-                          <button type="submit" class="danger">Eliminar</button>
+                          <button type="submit" class="institution-specialty-action danger">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>
+                            Eliminar
+                          </button>
                         </form>
                       </div>
                     </td>
@@ -1580,197 +1335,6 @@
             @endif
           })();
         </script>
-      @elseif ($activeSection === 'create-unit')
-        @php
-          $hasUnitFormValues = old('form_context') === 'unit';
-          $unitEntityOptions = [
-            'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua',
-            'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero',
-            'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos', 'Nayarit', 'Nuevo León', 'Oaxaca', 'Puebla',
-            'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas',
-            'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas',
-          ];
-          $unitMunicipalityOptions = $institution->medicalUnits
-            ->map(fn ($unit) => $unit->municipality ?? $unit->city)
-            ->filter()
-            ->unique()
-            ->sort()
-            ->values();
-        @endphp
-        <section class="institution-unit-create-card institution-unit-registration-card">
-          <header class="institution-unit-registration-header">
-            <span aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
-            </span>
-            <div><h2>Nueva unidad</h2><p>Completa la información de la unidad de salud</p></div>
-          </header>
-          <form method="post" action="{{ route('institution.units.store') }}" class="institution-unit-create-form institution-unit-registration-form" data-unit-create-form>
-            @csrf
-            <input type="hidden" name="institution" value="{{ $institution->id }}">
-            <input type="hidden" name="form_context" value="unit">
-
-            <section class="institution-unit-form-section" aria-labelledby="unit-general-title">
-              <header class="institution-unit-form-section-header">
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span>
-                <div><h3 id="unit-general-title">Datos generales</h3><p>Información básica de la unidad</p></div>
-              </header>
-              <div class="institution-unit-form-grid">
-                <label>CLUES
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M21 5v14M18 5v14"/></svg>
-                    <input name="clues" value="{{ $hasUnitFormValues ? old('clues') : '' }}" placeholder="Ingresa la CLUES" autocomplete="off" required>
-                  </span>
-                </label>
-                <label>Nombre de la unidad
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-5h4v5"/></svg>
-                    <input name="name" value="{{ $hasUnitFormValues ? old('name') : '' }}" placeholder="Nombre oficial de la unidad" autocomplete="organization" required>
-                  </span>
-                </label>
-                <label>Entidad
-                  <span class="institution-unit-field-control has-indicator">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>
-                    <input name="entity" list="unit-entity-options" value="{{ $hasUnitFormValues ? old('entity') : '' }}" placeholder="Selecciona una entidad" autocomplete="address-level1" required>
-                    <svg class="institution-unit-field-indicator" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-                  </span>
-                </label>
-                <label>Municipio
-                  <span class="institution-unit-field-control has-indicator">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></svg>
-                    <input name="municipality" list="unit-municipality-options" value="{{ $hasUnitFormValues ? old('municipality') : '' }}" placeholder="Selecciona un municipio" autocomplete="address-level2" required>
-                    <svg class="institution-unit-field-indicator" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-                  </span>
-                </label>
-                <label>Nivel de atención
-                  <span class="institution-unit-field-control has-indicator">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-                    <input name="care_level" list="unit-care-level-options" value="{{ $hasUnitFormValues ? old('care_level') : '' }}" placeholder="Selecciona el nivel de atención" required>
-                    <svg class="institution-unit-field-indicator" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-                  </span>
-                </label>
-                <label>Tipología
-                  <span class="institution-unit-field-control has-indicator">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h6M9 14h6M10 21v-3h4v3"/></svg>
-                    <input name="typology" list="unit-typology-options" value="{{ $hasUnitFormValues ? old('typology') : '' }}" placeholder="Selecciona la tipología" required>
-                    <svg class="institution-unit-field-indicator" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-                  </span>
-                </label>
-              </div>
-            </section>
-
-            <section class="institution-unit-form-section" aria-labelledby="unit-location-title">
-              <header class="institution-unit-form-section-header">
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></svg></span>
-                <div><h3 id="unit-location-title">Ubicación</h3><p>Datos de localización de la unidad</p></div>
-              </header>
-              <div class="institution-unit-form-grid">
-                <label class="is-wide">Domicilio
-                  <span class="institution-unit-field-control is-textarea">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-6h6v6"/></svg>
-                    <textarea name="address" rows="3" maxlength="500" placeholder="Ingresa el domicilio completo de la unidad" autocomplete="street-address" data-unit-address required>{{ $hasUnitFormValues ? old('address') : '' }}</textarea>
-                    <small><span data-unit-address-count>0</span>/500</small>
-                  </span>
-                </label>
-                <label>Latitud
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-                    <input name="latitude" type="number" step="any" min="-90" max="90" value="{{ $hasUnitFormValues ? old('latitude') : '' }}" placeholder="Ej. 19.432608">
-                  </span>
-                </label>
-                <label>Longitud
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-                    <input name="longitude" type="number" step="any" min="-180" max="180" value="{{ $hasUnitFormValues ? old('longitude') : '' }}" placeholder="Ej. -99.133209">
-                  </span>
-                </label>
-                <label>Partida
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-                    <input name="partida" value="{{ $hasUnitFormValues ? old('partida') : '' }}" placeholder="Ingresa la partida">
-                  </span>
-                </label>
-                <label>Subpartida
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-                    <input name="subpartida" value="{{ $hasUnitFormValues ? old('subpartida') : '' }}" placeholder="Ingresa la subpartida">
-                  </span>
-                </label>
-                <label>Camas
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20v-8M22 20v-5a3 3 0 0 0-3-3H2v5h20M6 12V7h5a3 3 0 0 1 3 3v2"/></svg>
-                    <input name="beds" type="number" min="0" max="100000" value="{{ $hasUnitFormValues ? old('beds', 0) : 0 }}" required>
-                  </span>
-                </label>
-              </div>
-            </section>
-
-            <section class="institution-unit-form-section" aria-labelledby="unit-access-title">
-              <header class="institution-unit-form-section-header">
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="16" height="12" x="4" y="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg></span>
-                <div><h3 id="unit-access-title">Acceso al sistema</h3><p>Credenciales de acceso para la unidad</p></div>
-              </header>
-              <div class="institution-unit-form-grid">
-                <label>Usuario de unidad
-                  <span class="institution-unit-field-control">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
-                    <input name="unit_username" value="{{ $hasUnitFormValues ? old('unit_username') : '' }}" placeholder="Ej. unidad.hospital" autocomplete="username" required>
-                  </span>
-                </label>
-                <label>Contraseña de unidad
-                  <span class="institution-unit-field-control has-action">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="12" x="4" y="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                    <input id="institution-unit-password" name="unit_password" type="password" minlength="6" maxlength="255" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required>
-                    <button type="button" data-unit-password-toggle aria-label="Mostrar contraseña" aria-controls="institution-unit-password" aria-pressed="false" title="Mostrar contraseña">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>
-                  </span>
-                </label>
-              </div>
-            </section>
-
-            <datalist id="unit-entity-options">@foreach ($unitEntityOptions as $entity)<option value="{{ $entity }}">@endforeach</datalist>
-            <datalist id="unit-municipality-options">@foreach ($unitMunicipalityOptions as $municipality)<option value="{{ $municipality }}">@endforeach</datalist>
-            <datalist id="unit-care-level-options"><option value="Primer Nivel"><option value="Segundo Nivel"><option value="Tercer Nivel"><option value="Alta Especialidad"></datalist>
-            <datalist id="unit-typology-options"><option value="Centro de Salud"><option value="Clínica"><option value="Hospital Comunitario"><option value="Hospital General"><option value="Hospital de Especialidades"><option value="Unidad de Medicina Familiar"></datalist>
-
-            <footer class="institution-unit-form-actions">
-              <a href="{{ route('institution.dashboard', ['institution' => $institution->id]) }}">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>Cancelar
-              </a>
-              <button type="submit">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-                <span>Guardar unidad</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
-            </footer>
-          </form>
-        </section>
-        <script>
-          (() => {
-            const form = document.querySelector('[data-unit-create-form]');
-            if (!form) return;
-
-            const address = form.querySelector('[data-unit-address]');
-            const addressCount = form.querySelector('[data-unit-address-count]');
-            const syncAddressCount = () => {
-              if (addressCount) addressCount.textContent = String(address?.value.length || 0);
-            };
-            address?.addEventListener('input', syncAddressCount);
-            syncAddressCount();
-
-            const password = form.querySelector('#institution-unit-password');
-            const passwordToggle = form.querySelector('[data-unit-password-toggle]');
-            passwordToggle?.addEventListener('click', event => {
-              event.preventDefault();
-              const shouldShow = password?.type === 'password';
-              if (password) password.type = shouldShow ? 'text' : 'password';
-              passwordToggle.setAttribute('aria-pressed', shouldShow ? 'true' : 'false');
-              passwordToggle.setAttribute('aria-label', shouldShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
-              passwordToggle.setAttribute('title', shouldShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
-              password?.focus({ preventScroll: true });
-            });
-          })();
-        </script>
 
       @elseif ($activeSection === 'create-service')
         <section class="institution-unit-create-card institution-service-create-card">
@@ -1780,6 +1344,9 @@
 
       @endif
 
+      @if ($catalogDialog)
+        @include('institution._catalog_dialog')
+      @endif
     </section>
 
     <footer class="institution-footer">

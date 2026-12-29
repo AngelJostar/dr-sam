@@ -34,7 +34,7 @@
         <p class="sub">{{ $unit->name }} · {{ $order->patient?->full_name }} · {{ $hold ? 'En ajuste' : OncologyMixtureBoard::statusLabel($order) }}</p>
     </div>
     <div class="cluster no-print">
-        <a href="{{ route('pediatric-icu.dashboard', ['unit' => $unit->id]) }}" class="ghost">Volver a solicitudes</a>
+        <a href="{{ route('pediatric-icu.dashboard', ['unit' => $unit->id] + request()->only(OrderBoard::FILTER_KEYS)) }}" class="ghost">Volver a solicitudes</a>
         <button class="primary" data-icu-print>Imprimir / PDF</button>
     </div>
 </div>

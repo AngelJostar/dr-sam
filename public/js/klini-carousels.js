@@ -113,5 +113,6 @@
       sync();
     });
   });
+  document.getElementById('unit-agents')?.addEventListener('agents:loaded', decorate);
   decorate();
 })();

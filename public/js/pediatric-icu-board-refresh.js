@@ -30,7 +30,7 @@
 
             for (const counter of document.querySelectorAll('[data-icu-live-count]')) {
                 const count = data.counts?.[counter.dataset.icuLiveCount];
-                if (Number.isInteger(count) && counter.textContent !== String(count)) counter.textContent = count;
+                if (Number.isInteger(count) && counter.textContent !== String(count)) counter.textContent = String(count);
             }
             // Algunos tableros muestran un texto ("3 cotizaciones") en lugar del número solo.
             const totalText = typeof data.total_label === 'string' ? data.total_label : String(data.total);

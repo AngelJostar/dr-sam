@@ -1,6 +1,62 @@
 <?php
 
+use App\Services\Institution\NetworkReports;
+use App\Services\Institution\OperationsReports;
+
 return [
+    // Informes de solo lectura. Las plantillas editables no definen métodos ejecutables.
+    'reports' => [
+        'units' => [
+            'handler' => NetworkReports::class, 'label' => 'Hospitales', 'name' => 'Red de hospitales',
+            'description' => 'Detecta registros incompletos y CLUES repetidas.',
+            'scope' => 'Revisa la CLUES, la entidad, el municipio, el nivel de atención y la tipología de cada hospital. Prioriza los registros con más datos por revisar.',
+        ],
+        'capacity' => [
+            'handler' => NetworkReports::class, 'label' => 'Capacidad', 'name' => 'Capacidad instalada',
+            'description' => 'Compara camas y áreas de atención por hospital.',
+            'scope' => 'Suma las camas registradas y distingue las áreas activas del total de áreas. La capacidad registrada puede diferir de la disponibilidad actual.',
+        ],
+        'services' => [
+            'handler' => NetworkReports::class, 'label' => 'Servicios', 'name' => 'Servicios integrales',
+            'description' => 'Identifica hospitales sin servicios habilitados.',
+            'scope' => 'Cruza los hospitales activos con sus servicios activos y las fechas de sus asignaciones. Muestra primero los hospitales con menos servicios vigentes.',
+        ],
+        'contracts' => [
+            'handler' => NetworkReports::class, 'label' => 'Contratos', 'name' => 'Vigencia de contratos',
+            'description' => 'Anticipa vencimientos en los próximos 30 días.',
+            'scope' => 'Revisa las fechas de fin de los contratos activos y señala los vencidos, los que vencen en 30 días o menos y los que aún no tienen fecha de fin.',
+        ],
+        'maintenance' => [
+            'handler' => NetworkReports::class, 'label' => 'Mantenimiento', 'name' => 'Mantenimiento',
+            'description' => 'Localiza áreas en mantenimiento y solicitudes abiertas.',
+            'scope' => 'Agrupa los hospitales y áreas en mantenimiento junto con sus solicitudes de servicio pendientes. Identifica las que superaron la fecha requerida.',
+        ],
+        'medications' => [
+            'handler' => OperationsReports::class, 'label' => 'Medicamentos', 'name' => 'Catálogo de medicamentos',
+            'description' => 'Compara los medicamentos habilitados por hospital.',
+            'scope' => 'Contrasta las claves activas del catálogo institucional con las desactivaciones de cada hospital. El informe muestra la configuración del catálogo, sin estimar existencias.',
+        ],
+        'doctors' => [
+            'handler' => OperationsReports::class, 'label' => 'Médicos', 'name' => 'Cobertura médica',
+            'description' => 'Revisa adscripciones activas y pendientes.',
+            'scope' => 'Cuenta las adscripciones médicas por hospital y destaca los hospitales sin personal médico activo registrado.',
+        ],
+        'specialties' => [
+            'handler' => OperationsReports::class, 'label' => 'Especialidades', 'name' => 'Especialidades',
+            'description' => 'Identifica especialidades sin médicos asociados.',
+            'scope' => 'Compara los nombres de las especialidades activas con las de los médicos activos. Las diferencias de nomenclatura pueden afectar las coincidencias.',
+        ],
+        'requests' => [
+            'handler' => OperationsReports::class, 'label' => 'Proveedores', 'name' => 'Solicitudes a proveedores',
+            'description' => 'Distingue entregas pendientes, vencidas y recibidas.',
+            'scope' => 'Revisa el estado y la fecha requerida de las solicitudes a proveedores. Ordena los hospitales por cantidad de entregas vencidas y pendientes.',
+        ],
+        'appointments' => [
+            'handler' => OperationsReports::class, 'label' => 'Agenda', 'name' => 'Agenda de citas',
+            'description' => 'Consulta citas por confirmar y cancelaciones.',
+            'scope' => 'Agrupa las citas de toda la red por fecha y hospital, empezando por las próximas. Los resultados incluyen únicamente conteos, sin nombres de pacientes.',
+        ],
+    ],
     'sources' => [
         'units' => 'Unidades adscritas', 'subunits' => 'Subunidades', 'capacity' => 'Camas y capacidad',
         'services' => 'Servicios institucionales', 'contracts' => 'Servicios contratados',

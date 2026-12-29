@@ -1,12 +1,22 @@
-@extends('layouts.app', ['title' => 'Unidad medica'])
+@extends('layouts.app', ['title' => 'Unidad médica'])
 
 @section('body_class', 'unit-native-body')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/unit-workspace.css') }}?v={{ filemtime(public_path('css/unit-workspace.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/unit-catalogs.css') }}?v={{ filemtime(public_path('css/unit-catalogs.css')) }}">
+  @if ($section === 'services')
+    <link rel="stylesheet" href="{{ asset('css/unit-agenda.css') }}?v={{ filemtime(public_path('css/unit-agenda.css')) }}">
+    @foreach (['unit-consultation', 'unit-consultation-rooms', 'unit-consultation-home', 'unit-consultation-prescriptions', 'unit-import-requests'] as $sheet)
+      <link rel="stylesheet" href="{{ asset("css/{$sheet}.css") }}?v={{ filemtime(public_path("css/{$sheet}.css")) }}">
+    @endforeach
+  @endif
 @endpush
 
 @push('scripts')
+  @if ($section === 'services')
+    <script src="{{ asset('js/unit-import-requests.js') }}?v={{ filemtime(public_path('js/unit-import-requests.js')) }}" defer></script>
+  @endif
   <script src="{{ asset('js/unit-request-interactions.js') }}?v={{ filemtime(public_path('js/unit-request-interactions.js')) }}" defer></script>
 @endpush
 
@@ -40,24 +50,12 @@
     'medications' => 'Medicamentos',
     'administration' => 'Administración',
     'personnel-services' => 'Personal, mantenimientos y servicios',
-    'agents' => 'Centro de agentes',
   ];
   $sectionEyebrow = strtoupper($sectionLabels[$section] ?? 'Servicios integrales');
-  $menu = [
-    'profile' => ['user', 'Perfil'],
-    'services' => ['minus', 'Servicios integrales'],
-    'users' => ['users', 'Usuarios'],
-    'patients' => ['patient', 'Pacientes'],
-    'doctors' => ['stethoscope', 'Médicos y Especialidades'],
-    'procedure-areas' => ['areas', 'Áreas operativas y equipamiento'],
-    'medications' => ['pill', 'Medicamentos'],
-    'administration' => ['administration', 'Administración'],
-    'personnel-services' => ['users', 'Personal, mantenimientos y servicios'],
-    'agents' => ['agent', 'Centro de agentes'],
-  ];
   $catalogSections = ['catalog', 'users', 'patients', 'doctors', 'specialties', 'external-pharmacy', 'procedure-areas', 'medications'];
   $unitFeedbackStatus = $section !== 'medications' ? session('status') : null;
-  $unitFeedbackErrors = $section !== 'medications' && !($section === 'patients' && old('_patient_form')) && !($section === 'doctors' && old('_doctor_form')) && !old('_validation_form') && !($section === 'users' && old('_operational_user_form')) && $errors->any();
+  $roomFormErrors = old('_consulting_room_form') && $errors->any();
+  $unitFeedbackErrors = $section !== 'medications' && !($section === 'patients' && old('_patient_form')) && !($section === 'doctors' && old('_doctor_form')) && !old('_validation_form') && !($section === 'users' && old('_operational_user_form')) && !$roomFormErrors && $errors->any();
   $serviceChoices = ['Nutricion enteral', 'Nutricion parenteral', 'Quimioterapias', 'Hemodinamia', 'Analisis Clinicos', 'Histopatologia', 'Tomografia y resonancia', 'Hemodialisis', 'Mantenimiento', 'RPBI', 'Limpieza', 'Lavanderia', 'Dietas', 'Traslado terrestre y aereo'];
   $areaChoices = [
     'Enfermeria' => 'Seguimiento clinico y operativo del servicio.',
@@ -70,67 +68,9 @@
 
 @section('content')
   <div class="unit-native-screen">
-    <aside class="unit-native-sidebar" aria-label="Navegacion unidad">
-      <nav class="unit-native-menu">
-        @foreach ($menu as $key => [$icon, $label])
-          <a @class(['is-active' => $section === $key || ($key === 'doctors' && $section === 'specialties'), 'unit-agent-menu-link' => $key === 'agents']) href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => $key]) }}">
-            <span aria-hidden="true">
-              @switch($icon)
-                @case('user')
-                  <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
-                  @break
-                @case('minus')
-                  <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
-                  @break
-                @case('users')
-                  <svg viewBox="0 0 24 24"><path d="M16 21a6 6 0 0 0-12 0"/><circle cx="10" cy="8" r="4"/><path d="M22 21a5 5 0 0 0-4-4.9"/><path d="M17 4.3a4 4 0 0 1 0 7.4"/></svg>
-                  @break
-                @case('patient')
-                  <svg viewBox="0 0 24 24"><path d="M19 21a7 7 0 0 0-14 0"/><circle cx="12" cy="8" r="4"/><path d="M12 14v4M10 16h4"/></svg>
-                  @break
-                @case('stethoscope')
-                  <svg viewBox="0 0 24 24"><path d="M6 4v5a4 4 0 0 0 8 0V4"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="10" r="2"/><path d="M4 4h4M12 4h4"/></svg>
-                  @break
-                @case('star')
-                  <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 18.2l-5.6 3 1.1-6.2L3 10.6l6.2-.9Z"/></svg>
-                  @break
-                @case('rx')
-                  <svg viewBox="0 0 24 24"><path d="M5 4h6a4 4 0 0 1 0 8H5V4Z"/><path d="M5 20V4M10 12l7 8M18 14l-6 6"/></svg>
-                  @break
-                @case('pill')
-                  <svg viewBox="0 0 24 24"><path d="m10.5 20.5-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7Z"/><path d="m8.5 11.5 7-7a5 5 0 0 1 7 7l-7 7"/><path d="m7 17 10-10"/></svg>
-                  @break
-                @case('administration')
-                  <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3M14 15h2M8 18h3M14 18h2"/></svg>
-                  @break
-                @case('agent')
-                  <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M1 12v4M23 12v4M8 16h8"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/></svg>
-                  @break
-                @default
-                  <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20V8h4v12M13 20V4h4v16"/><path d="M9 12h.01M15 8h.01"/></svg>
-              @endswitch
-            </span>
-            {{ $label }}
-          </a>
-        @endforeach
-      </nav>
-    </aside>
-
-    <header class="unit-native-topbar">
-      <x-klini-brand label="Unidad" />
-      <div class="unit-workspace-context">
-        <strong>{{ $unit->institution?->name ?? 'IMSS Bienestar Estado de Mexico' }}</strong>
-        <small>{{ $unit->name }}</small>
-      </div>
-      <div class="unit-workspace-session">
-        <x-klini-session-menu :show-profile="true" />
-      </div>
-    </header>
+    @include('unit._navigation')
 
     <section class="unit-native-workspace" data-unit-section="{{ $section }}">
-      @if ($section === 'agents')
-        @include('unit.agents.workspace')
-      @endif
       @if ($section === 'profile')
         @php
           $profileSections = [
@@ -247,7 +187,6 @@
               'nutricion-parenteral',
               'quimioterapias',
               'medicamentos-importacion',
-              'farmacia-digital',
               'farmacia-externa',
               'central-de-mezclas',
               'mantenimiento-equipo-medico',
@@ -269,6 +208,7 @@
 
               return match (true) {
                   str_contains($serviceText, 'consulta') => 'consulta-externa',
+                  str_contains($serviceText, 'importaci') && str_contains($serviceText, 'medicamento') => 'medicamentos-importacion',
                   str_contains($serviceText, 'hemodinam') => 'hemodinamia',
                   str_contains($serviceText, 'laboratorio') || str_contains($serviceText, 'analisis') => 'laboratorio',
                   str_contains($serviceText, 'nutricion') => 'nutricion-parenteral',
@@ -281,6 +221,8 @@
           };
           $unitServiceContracts = $unit->contractedServices
               ->filter(fn ($contract) => $contract->service && $contract->status === 'active')
+              ->reject(fn ($contract) => str($contract->service->external_id ?? '')->slug()->is(['farmacia-digital', 'pedido-y-entrega-de-medicamentos'])
+                  || str($contract->service->name)->slug()->is('pedido-y-entrega-de-medicamentos'))
               ->sortBy(function ($contract) use ($institutionServiceOrderIndex, $unitServiceKey) {
                   $serviceKey = $unitServiceKey($contract);
 
@@ -288,40 +230,20 @@
                       .'|'.str($contract->service?->name ?? '')->lower()->toString();
               })
               ->values();
-          $unitServiceIcon = function ($contract) {
-            $serviceText = str(($contract->service?->name ?? '').' '.($contract->service?->category ?? '').' '.($contract->service?->specialty ?? ''))->lower()->toString();
-
-            return match (true) {
-              str_contains($serviceText, 'consulta') => 'consultation',
-              str_contains($serviceText, 'hemodinam') || str_contains($serviceText, 'cardio') => 'heart',
-              str_contains($serviceText, 'laboratorio') || str_contains($serviceText, 'analisis') => 'microscope',
-              str_contains($serviceText, 'mezcla') => 'mixtures',
-              str_contains($serviceText, 'nutricion') => 'nutrition',
-              str_contains($serviceText, 'quimio') || str_contains($serviceText, 'oncolo') => 'infusion',
-              str_contains($serviceText, 'mantenimiento') || str_contains($serviceText, 'equipo') => 'maintenance',
-              str_contains($serviceText, 'osteo') => 'osteosynthesis',
-              str_contains($serviceText, 'farmacia externa') => 'pharmacy',
-              default => 'service',
-            };
-          };
           $consultationAppointments = $appointments->values();
           $consultationContract = $unitServiceContracts->first(fn ($contract) => $unitServiceKey($contract) === 'consulta-externa');
-          $requestedServiceContractId = (string) request('service', '');
+          $showConsultationRooms = $consultationContract && (session('created_consultation_room') || $roomFormErrors);
+          $requestedServiceContractId = $showConsultationRooms ? (string) $consultationContract->id : (string) request('service', '');
           $activeServiceContract = $unitServiceContracts->first(
               fn ($contract) => (string) $contract->id === $requestedServiceContractId
           ) ?? $unitServiceContracts->first();
           $activeServiceContractId = $requestedServiceContractId === 'catalog'
               ? 'catalog'
               : (string) ($activeServiceContract?->id ?? '');
-          $activeServiceIsConsultation = $activeServiceContract
-              && $unitServiceKey($activeServiceContract) === 'consulta-externa';
           $consultationMenu = [
               'home' => ['Inicio', 'home'],
               'agenda' => ['Agenda', 'calendar'],
               'rooms' => ['Consultorios', 'room'],
-              'doctors' => ['Medicos', 'doctor'],
-              'specialties' => ['Especialidades', 'specialty'],
-              'patients' => ['Pacientes', 'patients'],
               'prescriptions' => ['Recetas', 'prescription'],
           ];
           $consultationSpecialties = $consultationAppointments->pluck('specialty')
@@ -365,12 +287,13 @@
                   'capacity' => max(1, (int) ($room->simultaneous_capacity ?: 1)),
                   'responsible' => $room->responsible_name ?: 'Sin responsable asignado',
                   'doctor_id' => $assignedDoctor ? (string) $assignedDoctor->id : null,
-                  'doctor_name' => $assignedDoctor?->full_name ?: 'Sin medico asignado',
-                  'doctor_license' => $assignedDoctor?->professional_license ?: 'Sin cedula registrada',
+                  'doctor_name' => $assignedDoctor?->full_name ?: 'Sin médico asignado',
+                  'doctor_license' => $assignedDoctor?->professional_license,
                   'status' => $room->status ?: 'inactive',
                   'status_label' => $room->status === 'active' ? 'Activo' : 'Inactivo',
                   'registered' => true,
                   'schedulable' => $room->status === 'active',
+                  'has_schedule' => $room->schedules->isNotEmpty(),
                   'edit_url' => $editId
                       ? route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'edit' => $editId])
                       : route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'catalog' => 'consulting']),
@@ -436,17 +359,15 @@
                   'license' => $doctor->professional_license ?: 'Sin cedula registrada',
               ])
               ->values();
-          $consultationCalendarRoomIds = $consultationCalendarRooms->pluck('id');
+          $consultationCalendarRoomIndex = $registeredConsultationRooms->keyBy('id');
           $consultationCalendarAppointments = $consultationAppointments
               ->filter(fn ($appointment) => $appointment->starts_at)
-              ->map(function ($appointment) use ($consultationCalendarRooms, $consultationCalendarRoomIds) {
+              ->map(function ($appointment) use ($consultationCalendarRoomIndex) {
                   $requestedRoomId = (string) ($appointment->procedure_area_id
                       ?? data_get($appointment->metadata, 'procedure_area_id')
                       ?? '');
-                  $roomId = $consultationCalendarRoomIds->contains($requestedRoomId)
-                      ? $requestedRoomId
-                      : (string) $consultationCalendarRooms->first()['id'];
-                  $assignedRoom = $consultationCalendarRooms->firstWhere('id', $requestedRoomId);
+                  $assignedRoom = $consultationCalendarRoomIndex->get($requestedRoomId);
+                  $roomId = $assignedRoom['id'] ?? 'unassigned';
                   [$calendarStatusLabel, $calendarStatusKey] = match ($appointment->status) {
                       'confirmed' => ['Confirmada', 'confirmed'],
                       'in_progress' => ['En consulta', 'in-progress'],
@@ -475,7 +396,7 @@
                       'patient_phone' => $appointment->patient?->phone ?: 'Sin telefono',
                       'doctor_id' => (string) $appointment->doctor_id,
                       'doctor' => $appointment->doctor?->full_name ?: 'Medico por asignar',
-                      'doctor_license' => $appointment->doctor?->professional_license ?: 'Sin cedula registrada',
+                      'doctor_license' => $appointment->doctor?->professional_license,
                       'specialty' => $appointment->specialty ?: 'Consulta externa',
                       'reason' => $appointment->reason ?: 'Consulta medica',
                       'notes' => data_get($appointment->metadata, 'notes')
@@ -499,7 +420,7 @@
           $consultationCalendarDefaultDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $requestedCalendarDate)
               ? $requestedCalendarDate
               : now()->toDateString();
-          if (! $consultationCalendarAppointments->contains('date', $consultationCalendarDefaultDate)
+          if (! $requestedCalendarDate && ! $consultationCalendarAppointments->contains('date', $consultationCalendarDefaultDate)
               && $consultationCalendarAppointments->isNotEmpty()) {
               $consultationCalendarDefaultDate = $consultationCalendarAppointments->sortByDesc('date')->first()['date'];
           }
@@ -508,7 +429,7 @@
 
             return match (true) {
               str_contains($requestText, 'seguimiento') => 'Seguimiento',
-              str_contains($requestText, 'control') => 'Control cronico',
+              str_contains($requestText, 'control') => 'Control crónico',
               str_contains($requestText, 'estudio') => 'Estudios complementarios',
               default => 'Primera vez',
             };
@@ -524,8 +445,8 @@
           };
           $consultationStatus = function (?string $status) {
             return match ($status) {
-              'in_progress' => ['En atencion', 'attention'],
-              'confirmed' => ['En validacion', 'validation'],
+              'in_progress' => ['En atención', 'attention'],
+              'confirmed' => ['En validación', 'validation'],
               'pending', 'requested' => ['Pendiente', 'pending'],
               'completed' => ['Completada', 'completed'],
               'cancelled', 'no_show' => ['Cancelada', 'cancelled'],
@@ -613,66 +534,15 @@
 
         <div class="unit-service-dashboard" data-unit-service-dashboard>
           @if ($unitServiceContracts->isNotEmpty())
-            <section class="unit-service-carousel-card" data-carousel-style="compact">
-              <button type="button" class="unit-service-carousel-arrow" data-unit-service-carousel-prev aria-label="Servicio anterior">&lsaquo;</button>
-              <div class="unit-service-carousel" data-unit-service-carousel aria-label="Servicios integrales">
-                <button type="button"
-                        @class(['unit-service-carousel-button', 'unit-service-catalog-link', 'is-active' => $activeServiceContractId === 'catalog'])
-                        data-unit-service-tab="catalog"
-                        data-unit-service-catalog-link>
-                  <span class="unit-service-carousel-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                  </span>
-                  <strong>Catalogo</strong>
-                </button>
+            <label class="unit-service-picker">
+              Servicios integrales
+              <select data-unit-service-select>
+                <option value="catalog" data-unit-service-tab="catalog" data-unit-service-catalog-link @selected($activeServiceContractId === 'catalog')>Catálogo</option>
                 @foreach ($unitServiceContracts as $contract)
-                  @php
-                    $serviceIcon = $unitServiceIcon($contract);
-                    $serviceName = $contract->service?->name ?? 'Servicio sin nombre';
-                  @endphp
-                  <button type="button"
-                          @class(['unit-service-carousel-button', 'is-active' => (string) $contract->id === $activeServiceContractId])
-                          data-unit-service-tab="{{ $contract->id }}"
-                          data-unit-service-key="{{ $unitServiceKey($contract) }}">
-                    <span class="unit-service-carousel-icon is-{{ $serviceIcon }}" aria-hidden="true">
-                      @switch($serviceIcon)
-                        @case('consultation')
-                          <svg viewBox="0 0 24 24"><path d="M6 4v5a4 4 0 0 0 8 0V4"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="10" r="2"/><path d="M4 4h4M12 4h4"/></svg>
-                          @break
-                        @case('heart')
-                          <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 4 8 2-4h6"/></svg>
-                          @break
-                        @case('microscope')
-                          <svg viewBox="0 0 24 24"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 0 0 7-7h-4a3 3 0 0 1-3 3"/><path d="m9 14 6-6"/><path d="m7 12 4 4"/><path d="M10 5 7 8l6 6 3-3Z"/></svg>
-                          @break
-                        @case('nutrition')
-                          <svg viewBox="0 0 24 24"><path d="M8 2h8"/><path d="M9 2v6l-4 9a4 4 0 0 0 3.7 5h6.6A4 4 0 0 0 19 17l-4-9V2"/><path d="M8 14h8"/></svg>
-                          @break
-                        @case('infusion')
-                          <svg viewBox="0 0 24 24"><path d="M9 2h6v9a3 3 0 0 1-6 0V2Z"/><path d="M12 14v8"/><path d="M8 22h8"/><path d="M9 6h6"/></svg>
-                          @break
-                        @case('mixtures')
-                          <svg viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6l-4.5 8.5A3 3 0 0 0 8.2 22h7.6a3 3 0 0 0 2.7-4.5L14 9V3"/><path d="M8 16h8"/></svg>
-                          @break
-                        @case('maintenance')
-                          <svg viewBox="0 0 24 24"><path d="m14.7 6.3 3-3a4 4 0 0 1-5 5l-7 7a2 2 0 0 0 2.8 2.8l7-7a4 4 0 0 1 5-5l-3 3"/></svg>
-                          @break
-                        @case('osteosynthesis')
-                          <svg viewBox="0 0 24 24"><path d="M8.5 8.5 15.5 15.5"/><path d="M6.5 11.5a3 3 0 1 1 3-5l8 8a3 3 0 1 1-5 3Z"/></svg>
-                          @break
-                        @case('pharmacy')
-                          <svg viewBox="0 0 24 24"><path d="M5 4h6a4 4 0 0 1 0 8H5V4Z"/><path d="M5 20V4M10 12l7 8M18 14l-6 6"/></svg>
-                          @break
-                        @default
-                          <svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                      @endswitch
-                    </span>
-                    <strong>{{ $serviceName }}</strong>
-                  </button>
+                  <option value="{{ $contract->id }}" @selected((string) $contract->id === $activeServiceContractId)>{{ $contract->service->name }}</option>
                 @endforeach
-              </div>
-              <button type="button" class="unit-service-carousel-arrow" data-unit-service-carousel-next aria-label="Servicio siguiente">&rsaquo;</button>
-            </section>
+              </select>
+            </label>
 
             <div class="unit-service-panels">
               <section class="unit-catalog-screen" data-unit-service-panel="catalog" @if ($activeServiceContractId !== 'catalog') hidden @endif>
@@ -682,7 +552,7 @@
                     <p>Servicios habilitados para {{ $unit->name }}</p>
                     <div class="unit-service-panel-badges">
                       <span class="unit-native-status">Activo</span>
-                      <span>{{ $unitServiceContracts->count() }} servicios disponibles</span>
+                      <span>{{ $unitServiceContracts->count() }} {{ $unitServiceContracts->count() === 1 ? 'servicio disponible' : 'servicios disponibles' }}</span>
                     </div>
                   </div>
                 </header>
@@ -735,7 +605,6 @@
                     'nutricion-parenteral' => ['npt', 'nutrition'],
                     'quimioterapias' => ['chemo', 'chemotherapy'],
                     'medicamentos-importacion' => ['import', 'medication-import', 'medicamentos-importacion'],
-                    'farmacia-digital' => ['pharmacy', 'digital-pharmacy', 'order', 'delivery', 'farmacia-digital'],
                     'central-de-mezclas' => ['npt', 'nutrition', 'chemo', 'chemotherapy'],
                     'laboratorio' => ['lab', 'laboratory', 'clinical-lab', 'clinical-laboratory'],
                     'hemodinamia' => ['hemodynamics', 'hemodinamia'],
@@ -804,7 +673,6 @@
                     : route('operational.dashboard', ['area' => $operationArea, 'section' => 'history', 'unit' => $unit->id, 'service' => $contract->service_id]);
                   $serviceActionLabel = match ($serviceKey) {
                     'medicamentos-importacion' => 'Gestionar importaciones',
-                    'farmacia-digital' => 'Gestionar pedidos',
                     default => 'Abrir modulo operativo',
                   };
                 @endphp
@@ -819,16 +687,38 @@
                          data-unit-service-key="{{ $serviceKey }}"
                          @if ($isConsultationService) data-unit-consultation-panel @endif
                          @if ((string) $contract->id !== $activeServiceContractId) hidden @endif>
-                  <header class="unit-service-panel-header" data-unit-service-info>
-                    <div class="unit-service-panel-copy">
-                      <h2>{{ $serviceName }}</h2>
-                      <p>{{ $isConsultationService ? 'Atencion medica · Consulta Externa' : (($service?->category ?? 'Sin categoria').' · '.($service?->specialty ?? 'Servicio general')) }}</p>
-                      <div class="unit-service-panel-badges">
-                        <span class="unit-native-status">{{ $statusText($contract->status) }}</span>
-                        <span>1 hospital habilitado</span>
+                  <header class="unit-service-heading" data-unit-service-info>
+                    <div>
+                      <h1>{{ $serviceName }}<span aria-hidden="true">.</span></h1>
+                      <p>
+                        {{ $isConsultationService ? 'Agenda y atención médica de tu unidad.' : collect([$service->category, $service->specialty])->filter()->unique()->implode(' · ') }}
+                        <span>{{ $statusText($contract->status) }}</span>
+                      </p>
+                    </div>
+                    <div class="unit-service-actions">
+                      @if ($isConsultationService)
+                        <button type="button" class="unit-consultation-submenu-action" data-unit-calendar-new title="Agendar nueva cita">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                          Agendar cita
+                        </button>
+                      @endif
+                      <div>
+                        <button type="button" data-unit-service-operation-toggle aria-expanded="false">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                          <span>Ver operación</span>
+                        </button>
+                        <a href="{{ route('unit.services.report', $contract) }}">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg>
+                          Descargar reporte
+                        </a>
+                        <button type="button" data-open-service-catalog="{{ $contract->id }}">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7v.5"/></svg>
+                          Información del contrato
+                        </button>
                       </div>
                     </div>
                   </header>
+
 
                   @if ($isConsultationService)
                     <section class="unit-consultation-submenu-card"
@@ -840,10 +730,10 @@
                            aria-label="Secciones de consulta externa">
                         @foreach ($consultationMenu as $consultationKey => [$consultationLabel, $consultationIcon])
                           <button type="button"
-                                  @class(['unit-consultation-submenu-button', 'is-active' => $loop->first])
+                                  @class(['unit-consultation-submenu-button', 'is-active' => $consultationKey === 'agenda'])
                                   data-unit-consultation-tab="{{ $consultationKey }}"
                                   role="tab"
-                                  aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                                  aria-selected="{{ $consultationKey === 'agenda' ? 'true' : 'false' }}">
                             <span aria-hidden="true">
                               @switch($consultationIcon)
                                 @case('home')
@@ -875,26 +765,20 @@
                     </section>
                   @endif
 
-                  <div class="unit-service-panel-actions unit-service-tools">
-                    <button type="button" class="unit-service-operation-toggle" data-unit-service-operation-toggle aria-expanded="false">Ver Operacion</button>
-                    <a href="{{ route('unit.services.report', $contract) }}">Descargar reporte</a>
-                    <button type="button" data-open-service-catalog="{{ $contract->id }}">Informacion del contrato</button>
-                    @if ($isConsultationService)
-                      <button type="button" class="unit-nutrition-new-request unit-consultation-submenu-action" data-unit-calendar-new>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                        Agendar nueva cita
-                      </button>
-                    @endif
-                  </div>
-
-                  <div data-unit-service-overview @if ($isConsultationService) data-unit-consultation-view="home" @endif>
+                  <div data-unit-service-overview @if ($isConsultationService) data-unit-consultation-view="agenda" @endif>
                     @if ($isConsultationService)
                       <section class="unit-consultation-calendar"
                                data-unit-consultation-calendar
                                data-default-date="{{ $consultationCalendarDefaultDate }}">
+                        <div class="unit-agenda-heading">
+                          <h2 class="unit-agenda-title" data-agenda-title>Agenda del día</h2>
+                          <button type="button" data-agenda-summary-toggle aria-expanded="true" aria-controls="agenda-summary">
+                            @include('unit.consultation.icon', ['icon' => 'calendar']) Resumen
+                          </button>
+                        </div>
                         <div class="unit-consultation-calendar-toolbar" data-unit-service-controls>
                           <div class="unit-consultation-calendar-modes" role="tablist" aria-label="Vista del calendario">
-                            @foreach (['day' => 'Dia', 'week' => 'Semana', 'month' => 'Mes', 'list' => 'Lista'] as $calendarMode => $calendarModeLabel)
+                            @foreach (['day' => 'Día', 'week' => 'Semana', 'month' => 'Mes', 'list' => 'Lista'] as $calendarMode => $calendarModeLabel)
                               <button type="button"
                                       @class(['is-active' => $loop->first])
                                       data-unit-calendar-mode="{{ $calendarMode }}"
@@ -920,27 +804,34 @@
                             <span>Especialidad</span>
                             <select data-unit-calendar-specialty>
                               <option value="">Todas las especialidades</option>
-                              @foreach ($consultationSpecialties as $consultationSpecialty)
+                              @foreach ($consultationRoomSpecialties as $consultationSpecialty)
                                 <option value="{{ $consultationSpecialty }}">{{ $consultationSpecialty }}</option>
                               @endforeach
                             </select>
                           </label>
-                          <label class="unit-consultation-calendar-filter">
-                            <span>Consultorio</span>
-                            <select data-unit-calendar-room>
-                              <option value="">Todos los consultorios</option>
-                              @foreach ($consultationCalendarRooms as $calendarRoom)
-                                <option value="{{ $calendarRoom['id'] }}">{{ $calendarRoom['name'] }}</option>
-                              @endforeach
-                            </select>
-                          </label>
+                          <details class="unit-agenda-room-filter" data-unit-calendar-room>
+                            <summary><span data-room-count>Todos los consultorios</span>@include('unit.consultation.icon', ['icon' => 'down'])</summary>
+                            <div role="group" aria-label="Consultorios visibles">
+                              @if ($registeredConsultationRooms->isNotEmpty())
+                                <label><input type="checkbox" data-room-all checked>Todos los consultorios</label>
+                                @foreach ($registeredConsultationRooms as $calendarRoom)
+                                  <label>
+                                    <input type="checkbox" data-room-option value="{{ $calendarRoom['id'] }}" checked>
+                                    <span>{{ $calendarRoom['number'] }}<small>{{ $calendarRoom['specialty'] }}</small></span>
+                                  </label>
+                                @endforeach
+                              @else
+                                <p>Sin consultorios registrados</p>
+                              @endif
+                            </div>
+                          </details>
                         </div>
 
                         <div class="unit-consultation-calendar-content" data-unit-service-content>
                           <div class="unit-consultation-calendar-layout">
                             <div class="unit-consultation-calendar-stage" data-unit-calendar-stage aria-live="polite"></div>
 
-                            <aside class="unit-consultation-calendar-aside">
+                            <aside class="unit-consultation-calendar-aside" id="agenda-summary">
                               <section class="unit-consultation-mini-calendar" aria-label="Calendario mensual">
                                 <header>
                                   <button type="button" data-unit-calendar-mini-previous aria-label="Mes anterior" title="Mes anterior">
@@ -959,8 +850,8 @@
                                 <div class="unit-consultation-mini-days" data-unit-calendar-mini-days></div>
                               </section>
 
-                              <section class="unit-consultation-calendar-summary" aria-label="Resumen del dia">
-                                <h3>Resumen del dia</h3>
+                              <section class="unit-consultation-calendar-summary" aria-label="Resumen del día">
+                                <h3>Resumen del día</h3>
                                 <div><span class="is-total"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 2v4M16 2v4M5 9h14"/></svg> Total de citas</span><strong data-unit-calendar-summary="total">0</strong></div>
                                 <div><span><i class="is-confirmed"></i> Confirmadas</span><strong data-unit-calendar-summary="confirmed">0</strong></div>
                                 <div><span><i class="is-waiting"></i> En espera</span><strong data-unit-calendar-summary="waiting">0</strong></div>
@@ -983,7 +874,7 @@
                               <span><i class="is-completed"></i> Finalizada</span>
                               <span><i class="is-cancelled"></i> Cancelada</span>
                             </div>
-                            <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> Selecciona una cita para consultar sus detalles.</p>
+                            <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> <span data-agenda-hint>Selecciona una cita para consultar sus detalles.</span></p>
                           </footer>
                         </div>
 
@@ -1291,7 +1182,7 @@
                                     </label>
                                   </div>
                                   <div class="unit-consultation-details-grid">
-                                    <label><span>Especialidad <b>*</b></span><select name="specialty" data-unit-new-field="specialty" required><option value="">Selecciona una especialidad</option>@foreach ($consultationSpecialties as $consultationSpecialty)<option value="{{ $consultationSpecialty }}" @selected(old('specialty') === $consultationSpecialty)>{{ $consultationSpecialty }}</option>@endforeach</select></label>
+                                    <label><span>Especialidad <b>*</b></span><select name="specialty" data-unit-new-field="specialty" required><option value="">Selecciona una especialidad</option>@foreach ($consultationRoomSpecialties as $consultationSpecialty)<option value="{{ $consultationSpecialty }}" @selected(old('specialty') === $consultationSpecialty)>{{ $consultationSpecialty }}</option>@endforeach</select></label>
                                     <label><span>Profesional de salud</span><select name="doctor_id" data-unit-new-field="doctor_id" data-old-value="{{ old('doctor_id') }}" disabled><option value="">Pendiente de asignaci&oacute;n</option></select></label>
                                     <label class="is-wide"><span>Consultorio <b>*</b></span><select name="procedure_area_id" data-unit-new-field="procedure_area_id" required><option value="">Selecciona un consultorio</option>@foreach ($consultationCalendarRooms->where('schedulable', true) as $calendarRoom)<option value="{{ $calendarRoom['id'] }}" @selected((string) old('procedure_area_id') === (string) $calendarRoom['id'])>{{ $calendarRoom['name'] }}</option>@endforeach</select></label>
                                     <label><span>Prioridad <b>*</b></span><select name="priority" data-unit-new-field="priority" required><option value="routine" @selected(old('priority', 'routine') === 'routine')>Rutina</option><option value="urgent" @selected(old('priority') === 'urgent')>Urgente</option></select></label>
@@ -1403,8 +1294,8 @@
                           @endif
                         </div>
 
-                        <div class="unit-nutrition-request-table-wrap" data-unit-service-content data-drsam-table-filter-skip>
-                          <table class="unit-native-table unit-nutrition-request-table">
+                        <div class="unit-nutrition-request-table-wrap" data-unit-service-content>
+                          <table class="unit-native-table unit-nutrition-request-table" data-drsam-table-filter-empty>
                             <thead>
                               <tr>
                                 <th>Tipo</th>
@@ -1416,10 +1307,10 @@
                                 <th>Fecha y hora programada de entrega</th>
                                 <th>Estado operativo</th>
                                 <th>Lote</th>
-                                <th>Ver</th>
-                                <th>Mensajes</th>
+                                <th data-drsam-table-filter-skip-column>Ver</th>
+                                <th data-drsam-table-filter-skip-column>Mensajes</th>
                                 <th>Aprobaci&oacute;n</th>
-                                <th>Ajustes</th>
+                                <th data-drsam-table-filter-skip-column>Ajustes</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1458,7 +1349,7 @@
                                   <td><span class="unit-consultation-chip is-type-{{ $nutritionTypeClass }}">{{ $nutritionTypeLabel }}</span></td>
                                   <td><strong>{{ $nutritionMixId }}</strong></td>
                                   <td><strong>{{ $nutritionRequestNumber }}</strong></td>
-                                  <td><strong>{{ $nutritionHospital }}</strong><small>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }}</small></td>
+                                  <td data-drsam-table-filter-value="{{ $nutritionHospital }}"><strong>{{ $nutritionHospital }}</strong><small>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }}</small></td>
                                   <td><strong>{{ $nutritionRequest->patient?->full_name ?? 'Sin paciente' }}</strong></td>
                                   <td>{{ $nutritionRequest->requested_at?->format('d/m/Y H:i') ?? '-' }}</td>
                                   <td>{{ $nutritionRequest->required_at?->format('d/m/Y H:i') ?? '-' }}</td>
@@ -1592,6 +1483,8 @@
                           </dialog>
                         @endif
                       </section>
+                    @elseif ($serviceKey === 'medicamentos-importacion')
+                      @include('unit.import-requests')
                     @else
                       <section class="unit-service-generic-board" data-unit-request-board>
                         <div class="unit-nutrition-request-toolbar" data-unit-service-controls>
@@ -1614,8 +1507,8 @@
                           </a>
                         </div>
 
-                        <div class="unit-nutrition-request-table-wrap unit-service-generic-table-wrap" data-unit-service-content data-drsam-table-filter-skip>
-                          <table class="unit-native-table unit-service-generic-request-table">
+                        <div class="unit-nutrition-request-table-wrap unit-service-generic-table-wrap" data-unit-service-content>
+                          <table class="unit-native-table unit-service-generic-request-table" data-drsam-table-filter-empty>
                           <thead>
                             <tr>
                               <th>Solicitud</th>
@@ -1626,7 +1519,7 @@
                               <th>Prioridad</th>
                               <th>Responsable</th>
                               <th>Estatus</th>
-                              <th>Ver</th>
+                              <th data-drsam-table-filter-skip-column>Ver</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1635,11 +1528,7 @@
                                 $genericCategory = $nutritionFilterCategory($serviceProviderRequest);
                                 $genericFolio = $serviceProviderRequest->external_id
                                   ?? strtoupper(str($serviceKey)->limit(4, '')->toString()).'-'.str_pad((string) $serviceProviderRequest->id, 5, '0', STR_PAD_LEFT);
-                                $genericType = match ($serviceKey) {
-                                  'medicamentos-importacion' => 'Importacion',
-                                  'farmacia-digital' => 'Pedido y entrega',
-                                  default => $providerRequestTypeLabel($serviceProviderRequest),
-                                };
+                                $genericType = $providerRequestTypeLabel($serviceProviderRequest);
                                 [$genericPriorityLabel, $genericPriorityClass] = $providerRequestPriority($serviceProviderRequest);
                                 [$genericStatusLabel, $genericStatusClass] = $nutritionOperationalStatus($serviceProviderRequest);
                                 $genericHospital = $serviceProviderRequest->medicalUnit?->name ?? $unit->name;
@@ -1657,7 +1546,7 @@
                               <tr data-unit-request-row data-category="{{ $genericCategory }}">
                                 <td><strong>{{ $genericFolio }}</strong></td>
                                 <td>{{ $genericType }}</td>
-                                <td><strong>{{ $genericHospital }}</strong><small>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }}</small></td>
+                                <td data-drsam-table-filter-value="{{ $genericHospital }}"><strong>{{ $genericHospital }}</strong><small>{{ $unit->clues ?? $unit->code ?? 'Sin CLUES' }}</small></td>
                                 <td><strong>{{ $serviceProviderRequest->patient?->full_name ?? 'Paciente pendiente' }}</strong></td>
                                 <td>{{ $serviceProviderRequest->requested_at?->format('d/m/Y H:i') ?? 'Sin fecha' }}</td>
                                 <td><span class="unit-consultation-chip is-priority-{{ $genericPriorityClass }}">{{ $genericPriorityLabel }}</span></td>
@@ -1679,236 +1568,13 @@
                   </div>
 
                   @if ($isConsultationService)
-                    <div class="unit-consultation-subview unit-consultation-room-workspace"
-                         data-unit-consultation-view="rooms"
-                         data-unit-consultation-rooms
-                         data-default-date="{{ $consultationCalendarDefaultDate }}"
-                         hidden>
-                      <section class="unit-consultation-room-detail" data-unit-room-detail @if ($registeredConsultationRooms->isEmpty()) hidden @endif>
-                        <header class="unit-consultation-room-detail-header">
-                          <div class="unit-consultation-room-heading">
-                            <span aria-hidden="true">
-                              <svg viewBox="0 0 24 24"><path d="M6 21V3h12v18M3 21h18"/><path d="M10 7h4v10h-4z"/><path d="M13 12h.01"/></svg>
-                            </span>
-                            <div><h3 data-unit-room-field="name">Consultorio</h3><p>{{ $unit->name }}</p></div>
-                          </div>
-                          <div class="unit-consultation-room-actions">
-                            <a href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'create' => 'consulting']) }}">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                              Nuevo consultorio
-                            </a>
-                            <a href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'catalog' => 'consulting']) }}" data-unit-room-edit>
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="m14 7 3 3"/></svg>
-                              Editar consultorio
-                            </a>
-                            <div class="unit-consultation-room-more">
-                              <button type="button" data-unit-room-more aria-expanded="false">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-                                Mas acciones
-                                <span aria-hidden="true">&#9662;</span>
-                              </button>
-                              <div data-unit-room-more-menu hidden>
-                                <button type="button" data-unit-room-show-calendar>
-                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 2v4M16 2v4M5 9h14"/></svg>
-                                  Ver en calendario
-                                </button>
-                                <a href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'catalog' => 'consulting']) }}">
-                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-                                  Administrar catalogo
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        </header>
-
-                        <div class="unit-consultation-room-badges" aria-label="Informacion general del consultorio">
-                          <span class="is-status" data-unit-room-status><i aria-hidden="true"></i>Activo</span>
-                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="9" r="2"/></svg><b data-unit-room-field="specialty">Consulta externa</b></span>
-                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3 20a6 6 0 0 1 12 0M14 16a5 5 0 0 1 7 4"/></svg>Capacidad: <b data-unit-room-field="capacity">1 paciente</b></span>
-                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2"/></svg><b data-unit-room-field="location">Sin ubicacion</b></span>
-                        </div>
-
-                        <div class="unit-consultation-room-metrics">
-                          <article>
-                            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v17H5z"/><path d="M8 2v4M16 2v4M5 9h14"/></svg></span>
-                            <div><small>Pacientes hoy</small><strong data-unit-room-metric="patients">0 / 0</strong><em>Citas programadas</em></div>
-                          </article>
-                          <article>
-                            <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-                            <div><small>Horario de atencion</small><strong data-unit-room-metric="schedule">08:00 - 16:00</strong><em data-unit-room-metric="days">Lunes a Viernes</em></div>
-                          </article>
-                          <article>
-                            <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span>
-                            <div><small>Medico asignado</small><strong data-unit-room-metric="doctor">Sin medico asignado</strong><em data-unit-room-metric="license">Sin cedula registrada</em></div>
-                          </article>
-                          <article>
-                            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 3V1h6v2M9 8h6M9 12h6M9 16h4"/></svg></span>
-                            <div><small>Especialidad</small><strong data-unit-room-metric="specialty">Consulta externa</strong><em>Consulta externa</em></div>
-                          </article>
-                        </div>
-
-                        <section class="unit-consultation-room-agenda">
-                          <header>
-                            <div><h4>Agenda de hoy</h4><p data-unit-room-agenda-date>Sin fecha seleccionada</p></div>
-                            <div class="unit-consultation-room-agenda-controls">
-                              <label>Especialidad
-                                <select data-unit-room-specialty>
-                                  <option value="">Todas</option>
-                                  @foreach ($consultationRoomSpecialties as $roomSpecialty)
-                                    <option value="{{ $roomSpecialty }}">{{ $roomSpecialty }}</option>
-                                  @endforeach
-                                </select>
-                              </label>
-                              <label>Numero de consultorio
-                                <select data-unit-room-select>
-                                  @foreach ($registeredConsultationRooms as $room)
-                                    <option value="{{ $room['id'] }}">{{ $room['name'] }}</option>
-                                  @endforeach
-                                </select>
-                              </label>
-                              <div class="unit-consultation-room-date-nav" aria-label="Navegacion de fecha">
-                                <button type="button" data-unit-room-date-previous aria-label="Dia anterior">&lsaquo;</button>
-                                <button type="button" data-unit-room-date-today>
-                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 2v4M16 2v4M5 9h14"/></svg>
-                                  Hoy
-                                </button>
-                                <button type="button" data-unit-room-date-next aria-label="Dia siguiente">&rsaquo;</button>
-                              </div>
-                            </div>
-                          </header>
-                          <div class="unit-consultation-room-agenda-table-wrap" data-drsam-table-filter-skip>
-                            <table class="unit-consultation-room-agenda-table">
-                              <thead>
-                                <tr><th>Hora</th><th>Paciente</th><th>Edad</th><th>Motivo de consulta</th><th>Estatus</th><th>Acciones</th></tr>
-                              </thead>
-                              <tbody data-unit-room-agenda-body></tbody>
-                            </table>
-                          </div>
-                        </section>
-                      </section>
-
-                      <section class="unit-consultation-room-empty" data-unit-room-empty @if ($registeredConsultationRooms->isNotEmpty()) hidden @endif>
-                        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21V3h12v18M3 21h18"/><path d="M10 7h4v10h-4z"/></svg></span>
-                        <h3>Sin consultorios registrados</h3>
-                        <p>Agrega el primer consultorio para comenzar a organizar la agenda de Consulta externa.</p>
-                        <a href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'create' => 'consulting']) }}">Nuevo consultorio</a>
-                      </section>
-                    </div>
-
-                    <div class="unit-consultation-subview" data-unit-consultation-view="doctors" hidden>
-                      <header class="unit-consultation-subview-header">
-                        <div><span>Consulta externa</span><h3>Medicos</h3><p>Personal medico adscrito a la unidad.</p></div>
-                        <a href="{{ route('unit.dashboard', ['section' => 'doctors']) }}">Administrar medicos</a>
-                      </header>
-                      <div class="unit-native-table-scroll">
-                        <table class="unit-native-table unit-consultation-subview-table">
-                          <thead><tr><th>Medico</th><th>Cedula</th><th>Especialidad</th><th>Subespecialidad</th><th>Servicio</th><th>Estatus</th></tr></thead>
-                          <tbody>
-                            @forelse ($unit->doctors as $doctor)
-                              <tr>
-                                <td><strong>{{ $doctor->full_name }}</strong><small>{{ $doctor->user?->email ?? 'Sin correo asociado' }}</small></td>
-                                <td>{{ $doctor->professional_license ?? 'Sin cedula' }}</td>
-                                <td>{{ $doctor->specialty ?? 'Sin especialidad' }}</td>
-                                <td>{{ $doctor->subspecialty ?? 'Sin subespecialidad' }}</td>
-                                <td>{{ $doctor->service_name ?? 'Consulta externa' }}</td>
-                                <td><span class="unit-native-status">{{ $statusText($doctor->status) }}</span></td>
-                              </tr>
-                            @empty
-                              <tr><td colspan="6" class="unit-native-empty">Sin medicos adscritos.</td></tr>
-                            @endforelse
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    <div class="unit-consultation-subview" data-unit-consultation-view="specialties" hidden>
-                      <header class="unit-consultation-subview-header">
-                        <div><span>Consulta externa</span><h3>Especialidades</h3><p>Especialidades disponibles en la agenda de la unidad.</p></div>
-                        <a href="{{ route('unit.dashboard', ['section' => 'specialties']) }}">Ver catalogo institucional</a>
-                      </header>
-                      <div class="unit-native-table-scroll">
-                        <table class="unit-native-table unit-consultation-subview-table">
-                          <thead><tr><th>Especialidad</th><th>Medicos adscritos</th><th>Citas registradas</th><th>Citas de hoy</th><th>Estatus</th></tr></thead>
-                          <tbody>
-                            @forelse ($consultationSpecialties as $consultationSpecialty)
-                              @php
-                                $specialtyDoctors = $unit->doctors->where('specialty', $consultationSpecialty)->count();
-                                $specialtyAppointments = $consultationAppointments->where('specialty', $consultationSpecialty);
-                              @endphp
-                              <tr>
-                                <td><strong>{{ $consultationSpecialty }}</strong></td>
-                                <td>{{ $specialtyDoctors }}</td>
-                                <td>{{ $specialtyAppointments->count() }}</td>
-                                <td>{{ $specialtyAppointments->filter(fn ($appointment) => $appointment->starts_at?->isToday())->count() }}</td>
-                                <td><span class="unit-native-status">Activo</span></td>
-                              </tr>
-                            @empty
-                              <tr><td colspan="5" class="unit-native-empty">Sin especialidades disponibles.</td></tr>
-                            @endforelse
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    <div class="unit-consultation-subview" data-unit-consultation-view="patients" hidden>
-                      <header class="unit-consultation-subview-header">
-                        <div><span>Consulta externa</span><h3>Pacientes</h3><p>Pacientes con citas registradas en esta unidad.</p></div>
-                        <a href="{{ route('unit.dashboard', ['section' => 'patients']) }}">Ver catalogo de pacientes</a>
-                      </header>
-                      <div class="unit-native-table-scroll">
-                        <table class="unit-native-table unit-consultation-subview-table">
-                          <thead><tr><th>Paciente</th><th>CURP</th><th>Telefono</th><th>Correo</th><th>Ultima cita</th><th>Estatus</th></tr></thead>
-                          <tbody>
-                            @forelse ($patients as $patient)
-                              @php
-                                $latestPatientAppointment = $patient->appointments->first();
-                              @endphp
-                              <tr>
-                                <td><strong>{{ $patient->full_name }}</strong><small>{{ $patient->platform_number ?? 'Sin numero de plataforma' }}</small></td>
-                                <td>{{ $patient->curp ?? 'Sin CURP' }}</td>
-                                <td>{{ $patient->phone ?? 'Sin telefono' }}</td>
-                                <td>{{ $patient->email ?? 'Sin correo' }}</td>
-                                <td>{{ $latestPatientAppointment?->starts_at?->format('d/m/Y H:i') ?? 'Sin cita' }}</td>
-                                <td><span class="unit-native-status">{{ $statusText($patient->status) }}</span></td>
-                              </tr>
-                            @empty
-                              <tr><td colspan="6" class="unit-native-empty">Sin pacientes vinculados a consulta externa.</td></tr>
-                            @endforelse
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    <div class="unit-consultation-subview" data-unit-consultation-view="prescriptions" hidden>
-                      <header class="unit-consultation-subview-header">
-                        <div><span>Consulta externa</span><h3>Recetas</h3><p>Recetas emitidas por los medicos de la unidad.</p></div>
-                        <a href="{{ route('outpatient.dashboard', ['unit' => $unit->id, 'section' => 'prescriptions']) }}">Abrir modulo de recetas</a>
-                      </header>
-                      <div class="unit-native-table-scroll">
-                        <table class="unit-native-table unit-consultation-subview-table">
-                          <thead><tr><th>Folio</th><th>Fecha</th><th>Paciente</th><th>Medico</th><th>Medicamentos</th><th>Estatus</th></tr></thead>
-                          <tbody>
-                            @forelse ($consultationPrescriptions as $prescription)
-                              <tr>
-                                <td><strong>{{ $prescription->code ?? 'REC-'.str_pad((string) $prescription->id, 5, '0', STR_PAD_LEFT) }}</strong></td>
-                                <td>{{ $prescription->issued_at?->format('d/m/Y H:i') ?? 'Sin fecha' }}</td>
-                                <td>{{ $prescription->patient?->full_name ?? 'Sin paciente' }}</td>
-                                <td>{{ $prescription->doctor?->full_name ?? 'Sin medico' }}</td>
-                                <td>{{ $prescription->items->pluck('medication_name')->filter()->join(', ') ?: 'Sin medicamentos' }}</td>
-                                <td><span class="unit-native-status">{{ $statusText($prescription->status) }}</span></td>
-                              </tr>
-                            @empty
-                              <tr><td colspan="6" class="unit-native-empty">Sin recetas emitidas en esta unidad.</td></tr>
-                            @endforelse
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  @endif
-
+                    @include('unit.consultation.rooms')
+                    @include('unit.consultation.directories')
+                    @include('unit.consultation.prescriptions')
+                    @include('unit.consultation.home')
+                  @else
                   <div class="unit-service-operation-view"
                        data-unit-service-operation
-                       @if ($isConsultationService) data-unit-consultation-view="agenda" @endif
                        data-operation-url="{{ $operationHref }}"
                        hidden>
                     <div class="unit-service-operation-live">
@@ -1985,73 +1651,7 @@
                     </div>
 
                     <div class="unit-native-table-scroll">
-                    @if ($isConsultationService)
-                      <table class="unit-native-table unit-consultation-table">
-                        <thead>
-                          <tr>
-                            <th>Folio</th>
-                            <th>Fecha y hora</th>
-                            <th>Paciente</th>
-                            <th>Hospital</th>
-                            <th>Tipo de solicitud</th>
-                            <th>Prioridad</th>
-                            <th>Responsable</th>
-                            <th>Estatus</th>
-                            <th>Ultima actualizacion</th>
-                            <th>Acciones</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @forelse ($consultationAppointments as $appointment)
-                            @php
-                              $folioYear = $appointment->created_at?->format('Y') ?? now()->format('Y');
-                              $folio = data_get($appointment->metadata, 'folio') ?? 'CE-'.$folioYear.'-'.str_pad((string) $appointment->id, 5, '0', STR_PAD_LEFT);
-                              $appointmentType = $consultationRequestType($appointment);
-                              [$priorityLabel, $priorityClass] = $consultationPriority($appointment);
-                              [$consultationStatusLabel, $consultationStatusClass] = $consultationStatus($appointment->status);
-                              $patientMeta = $appointment->patient?->curp ?? 'Sin CURP';
-                              $appointmentSearch = $appointment->patient?->full_name ?? $folio;
-                              $appointmentRoute = route('outpatient.dashboard', ['unit' => $unit->id, 'search' => $appointmentSearch]);
-                              $appointmentHospital = $appointment->medicalUnit?->name ?? $unit->name;
-                            @endphp
-                            <tr data-unit-operation-row
-                                data-date="{{ $appointment->starts_at?->format('Y-m-d') }}"
-                                data-hospital="{{ $appointmentHospital }}"
-                                data-type="{{ $appointmentType }}"
-                                data-priority="{{ $priorityLabel }}"
-                                data-status="{{ $consultationStatusLabel }}"
-                                data-search="{{ collect([$folio, $appointment->patient?->full_name, $patientMeta, $appointment->doctor?->full_name, $appointmentType])->filter()->implode(' ') }}">
-                              <td><strong class="unit-consultation-folio">{{ $folio }}</strong></td>
-                              <td>{{ $appointment->starts_at?->format('d/m/Y H:i') ?? 'Sin fecha' }}</td>
-                              <td><strong>{{ $appointment->patient?->full_name ?? 'Paciente pendiente' }}</strong><small>CURP: {{ $patientMeta }}</small></td>
-                              <td><strong>{{ $appointmentHospital }}</strong></td>
-                              <td>{{ $appointmentType }}</td>
-                              <td><span class="unit-consultation-chip is-priority-{{ $priorityClass }}">{{ $priorityLabel }}</span></td>
-                              <td>{{ $appointment->doctor?->full_name ?? 'Sin responsable' }}</td>
-                              <td><button type="button" class="unit-consultation-chip is-status-{{ $consultationStatusClass }}" data-unit-status-filter="{{ $consultationStatusLabel }}">{{ $consultationStatusLabel }}</button></td>
-                              <td>{{ $appointment->updated_at?->format('d/m/Y H:i') ?? 'Sin actualizacion' }}</td>
-                              <td>
-                                <div class="unit-consultation-actions">
-                                  <a href="{{ $appointmentRoute }}">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    Ver
-                                  </a>
-                                  <a href="{{ $appointmentRoute }}">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2"/><path d="M3 12A9 9 0 0 1 18.5 5.8"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>
-                                    Actualizar
-                                  </a>
-                                </div>
-                              </td>
-                            </tr>
-                          @empty
-                            <tr data-unit-operation-empty><td colspan="10" class="unit-native-empty">Sin consultas externas registradas.</td></tr>
-                          @endforelse
-                          @if ($consultationAppointments->isNotEmpty())
-                            <tr data-unit-operation-no-results hidden><td colspan="10" class="unit-native-empty">No hay solicitudes que coincidan con los filtros.</td></tr>
-                          @endif
-                        </tbody>
-                      </table>
-                    @elseif ($usesMixtureTable)
+                    @if ($usesMixtureTable)
                       @php
                         $mixtureRequests = $serviceProviderRequests;
                         $mixtureRouteArea = ($isChemotherapyService || $isCentralMixturesService) ? 'oncology' : 'nursing';
@@ -2197,13 +1797,14 @@
                       <span>La informacion corresponde al estado actual del servicio.</span>
                     </footer>
                   </div>
+                  @endif
                 </section>
               @endforeach
             </div>
           @else
-            <section class="unit-native-table-card">
-              <div class="unit-native-table-heading">
-                <h2>Servicios integrales</h2>
+            <section class="unit-service-heading">
+              <div>
+                <h1>Servicios integrales<span aria-hidden="true">.</span></h1>
                 <p>Sin servicios habilitados para esta unidad.</p>
               </div>
             </section>
@@ -2235,12 +1836,10 @@
           (() => {
             const root = document.querySelector('[data-unit-service-dashboard]');
             if (root) {
-              const carousel = root.querySelector('[data-unit-service-carousel]');
-              const tabs = [...root.querySelectorAll('[data-unit-service-tab]')];
+              const serviceSelect = root.querySelector('[data-unit-service-select]');
               const panels = [...root.querySelectorAll('[data-unit-service-panel]')];
               const serviceCatalogSearch = root.querySelector('[data-unit-service-catalog-search]');
               const serviceCatalogRows = [...root.querySelectorAll('[data-unit-service-catalog-row]')];
-              const consultationSubmenu = root.querySelector('[data-unit-consultation-submenu]');
               const consultationTabs = [...root.querySelectorAll('[data-unit-consultation-tab]')];
               const consultationViews = [...root.querySelectorAll('[data-unit-consultation-view]')];
               const consultationCalendar = root.querySelector('[data-unit-consultation-calendar]');
@@ -2249,15 +1848,108 @@
               const consultationCalendarPatients = @json($consultationCalendarPatients);
               const consultationCalendarDoctors = @json($consultationCalendarDoctors);
               const consultationCalendarAppointments = @json($consultationCalendarAppointments);
-              const escapeMarkup = (value) => String(value ?? '').replace(/[&<>'"]/g, (character) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;',
-              }[character]));
               const normalize = (value) => (value || '')
                 .toString()
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .trim()
                 .toLowerCase();
+              root.querySelectorAll('[data-ce-directory]').forEach((directory) => {
+                const search = directory.querySelector('[data-ce-search]');
+                const items = [...directory.querySelectorAll('[data-ce-item]')].map((row) => ({
+                  row, text: normalize(row.textContent + ' ' + (row.dataset.record || '')).replace(/\s+/g, ' '),
+                }));
+                const filters = [...directory.querySelectorAll('[data-ce-filter]')];
+                const options = directory.querySelector('[data-ce-options]');
+                const count = directory.querySelector('[data-ce-count]');
+                const more = directory.querySelector('[data-ce-more]');
+                const empty = directory.querySelector('[data-ce-empty]');
+                const pageSize = more ? 5 : Infinity;
+                let limit = pageSize;
+
+                const update = (previousLimit = 0) => {
+                  const terms = normalize(search.value).split(/\s+/);
+                  const active = filters.filter((filter) => filter.value);
+                  let matches = 0;
+                  for (const { row, text } of items) {
+                    const match = terms.every((term) => text.includes(term))
+                      && active.every((filter) => row.dataset[filter.dataset.ceFilter] === filter.value);
+                    if (match) matches++;
+                    row.hidden = !match || matches > limit;
+                    if (previousLimit && match && matches === previousLimit + 1) {
+                      row.querySelector('a')?.focus({ preventScroll: true });
+                    }
+                  }
+                  if (more) more.hidden = matches <= limit;
+                  if (count) {
+                    count.hidden = !active.length;
+                    count.textContent = active.length;
+                  }
+                  empty.hidden = matches > 0;
+                  if (items.length && !matches) empty.textContent = 'No se encontraron coincidencias.';
+                };
+                const filterItems = () => { limit = pageSize; update(); };
+                search.addEventListener('input', filterItems);
+                filters.forEach((filter) => filter.addEventListener('change', filterItems));
+                directory.querySelector('[data-ce-filters]')?.addEventListener('click', (event) => {
+                  options.hidden = !options.hidden;
+                  event.currentTarget.setAttribute('aria-expanded', String(!options.hidden));
+                });
+                directory.querySelector('[data-ce-reset]')?.addEventListener('click', () => {
+                  filters.forEach((filter) => { filter.value = ''; });
+                  filterItems();
+                });
+                more?.addEventListener('click', () => {
+                  limit += pageSize;
+                  update(limit - pageSize);
+                });
+                update();
+              });
+              root.querySelectorAll('[data-rx-directory]').forEach((directory) => {
+                const controls = directory.querySelector('[data-rx-filters]');
+                const table = directory.querySelector('.ce-rx-list');
+                const { search, doctor, medication, status, from, to } = controls.elements;
+                const count = directory.querySelector('[data-rx-count]');
+                const empty = directory.querySelector('[data-rx-empty]');
+                const items = [...directory.querySelectorAll('[data-rx-row]')].map(row => ({
+                  row,
+                  text: normalize(row.dataset.search),
+                  medications: [...row.querySelectorAll('[data-drsam-table-filter-item]')].map(item => normalize(item.dataset.drsamTableFilterItem)),
+                }));
+
+                const update = () => {
+                  const terms = normalize(search.value).split(/\s+/);
+                  const drug = normalize(medication.value);
+                  const invalidRange = from.value && to.value && from.value > to.value;
+                  from.max = to.value;
+                  to.min = from.value;
+                  let visible = 0;
+                  for (const { row, text, medications } of items) {
+                    const data = row.dataset;
+                    row.hidden = !terms.every(term => text.includes(term))
+                      || (doctor.value && data.doctor !== doctor.value)
+                      || (drug && !medications.includes(drug))
+                      || (status.value && data.status !== status.value)
+                      || (from.value && (!data.date || data.date < from.value))
+                      || (to.value && (!data.date || data.date > to.value));
+                    if (!row.hidden && !row.classList.contains('drsam-table-filter-hidden')) visible++;
+                  }
+                  count.textContent = visible;
+                  empty.hidden = visible > 0;
+                  if (items.length) empty.textContent = invalidRange
+                    ? 'La fecha de inicio debe ser anterior o igual a la fecha final.'
+                    : 'No hay recetas que coincidan con los filtros.';
+                };
+                table.addEventListener('drsam:filtered', update);
+                controls.addEventListener('input', update);
+                controls.addEventListener('submit', event => event.preventDefault());
+                controls.addEventListener('reset', () => {
+                  table.dispatchEvent(new Event('drsam:reset-filters'));
+                  directory.querySelectorAll('details[open]').forEach(details => { details.open = false; });
+                  requestAnimationFrame(update);
+                });
+                update();
+              });
               const applyFilters = (operation) => {
                 const filters = Object.fromEntries(
                   [...operation.querySelectorAll('[data-unit-operation-filter]')]
@@ -2278,6 +1970,16 @@
                 if (noResults) noResults.hidden = visible !== 0;
                 const count = operation.querySelector('[data-unit-operation-visible-count]');
                 if (count) count.textContent = visible;
+
+                const extraCount = operation.querySelector('[data-unit-operation-filter-count]');
+                if (extraCount) {
+                  const active = ['hospital', 'type', 'priority', 'status'].filter((key) => filters[key]).length;
+                  extraCount.textContent = active;
+                  extraCount.hidden = !active;
+                  operation.querySelector('[data-unit-operation-clear]').hidden = !Object.values(filters).some(Boolean);
+                  operation.querySelector('[data-unit-operation-date]').textContent = filters.date
+                    ? filters.date.split('-').reverse().join('/') : 'Fecha';
+                }
               };
               const initializeConsultationCalendar = () => {
                 if (!consultationCalendar) return;
@@ -2286,6 +1988,10 @@
                 const dateInput = consultationCalendar.querySelector('[data-unit-calendar-date]');
                 const specialtyInput = consultationCalendar.querySelector('[data-unit-calendar-specialty]');
                 const roomInput = consultationCalendar.querySelector('[data-unit-calendar-room]');
+                const roomOptions = [...roomInput.querySelectorAll('[data-room-option]')];
+                const allRooms = roomInput.querySelector('[data-room-all]');
+                const summaryToggle = consultationCalendar.querySelector('[data-agenda-summary-toggle]');
+                const summary = consultationCalendar.querySelector('.unit-consultation-calendar-aside');
                 const miniLabel = consultationCalendar.querySelector('[data-unit-calendar-mini-label]');
                 const miniDays = consultationCalendar.querySelector('[data-unit-calendar-mini-days]');
                 const dialog = consultationCalendar.querySelector('[data-unit-calendar-dialog]');
@@ -2320,6 +2026,8 @@
                   mode: 'day',
                   date: consultationCalendar.dataset.defaultDate,
                   miniDate: parseDate(consultationCalendar.dataset.defaultDate),
+                  roomIds: null,
+                  showSummary: null,
                 };
                 const statusLabels = {
                   confirmed: 'Confirmada',
@@ -2338,14 +2046,35 @@
                 };
                 const filteredAppointments = () => consultationCalendarAppointments.filter((appointment) => (
                   (!specialtyInput.value || appointment.specialty === specialtyInput.value)
-                  && (!roomInput.value || appointment.room_id === roomInput.value)
+                  && (!state.roomIds || state.roomIds.has(appointment.room_id))
                 ));
                 const appointmentsForDate = (value) => filteredAppointments()
                   .filter((appointment) => appointment.date === value)
                   .sort((left, right) => left.time.localeCompare(right.time));
-                const visibleRooms = () => consultationCalendarRooms.filter((room) => (
-                  !roomInput.value || room.id === roomInput.value
-                ));
+                const updateRoomSelection = () => {
+                  const selected = roomOptions.filter(option => option.checked);
+                  const isAll = selected.length === roomOptions.length;
+                  state.roomIds = isAll ? null : new Set(selected.map(option => option.value));
+                  if (allRooms) {
+                    allRooms.checked = isAll;
+                    allRooms.indeterminate = !isAll && selected.length > 0;
+                  }
+                  const count = roomInput.querySelector('[data-room-count]');
+                  count.textContent = selected.length === 1
+                    ? 'Consultorio ' + roomById(selected[0].value).number
+                    : selected.length ? selected.length + ' consultorios' : 'Elegir consultorios';
+                };
+                const visibleRooms = (appointments) => {
+                  const assigned = new Set(appointments.map(appointment => appointment.room_id));
+                  const rooms = consultationCalendarRooms.filter(room => room.registered
+                    && (!state.roomIds || state.roomIds.has(room.id))
+                    && (!specialtyInput.value || room.specialty === specialtyInput.value || assigned.has(room.id))
+                  );
+                  if (assigned.has('unassigned')) {
+                    rooms.push({ id: 'unassigned', number: 'Sin asignar', specialty: 'Sin consultorio', schedulable: false });
+                  }
+                  return rooms;
+                };
                 const timeToMinutes = (time) => {
                   const [hours, minutes] = time.split(':').map(Number);
                   return (hours * 60) + minutes;
@@ -2364,32 +2093,98 @@
                 };
                 const appointmentButton = (appointment, compact = false) => `
                   <button type="button"
-                          class="unit-consultation-calendar-event is-${escapeHtml(appointment.status)}${compact ? ' is-compact' : ''}${appointment.room_number ? ' has-room-number' : ''}"
+                          class="unit-consultation-calendar-event is-${escapeHtml(appointment.status)}${compact ? ' is-compact' : ''}${compact && appointment.room_number ? ' has-room-number' : ''}"
+                          title="${escapeHtml([appointment.time, appointment.patient, appointment.reason, appointment.status_label].join(' · '))}"
+                          aria-label="${escapeHtml([appointment.time, appointment.patient, appointment.status_label, appointment.room_number].filter(Boolean).join(', '))}"
                           data-unit-calendar-appointment="${escapeHtml(appointment.id)}">
                     <time>${escapeHtml(appointment.time)}</time>
                     <span><strong>${escapeHtml(appointment.patient)}</strong><small>${escapeHtml(appointment.reason)}</small></span>
-                    ${appointment.room_number ? `<span class="unit-consultation-calendar-room-number" title="Consultorio ${escapeHtml(appointment.room_number)}">${escapeHtml(appointment.room_number)}</span>` : ''}
+                    ${compact && appointment.room_number ? `<span class="unit-consultation-calendar-room-number" title="Consultorio ${escapeHtml(appointment.room_number)}">${escapeHtml(appointment.room_number)}</span>` : ''}
+                    ${compact ? '' : `<span class="unit-agenda-event-status">${escapeHtml(appointment.status_label)}</span>`}
                   </button>`;
-                const renderDay = () => {
-                  const rooms = visibleRooms();
-                  const dayAppointments = appointmentsForDate(state.date);
-                  const slots = calendarSlots();
-                  const cells = slots.map((slot) => {
-                    const roomCells = rooms.map((room) => {
-                      const roomAppointments = dayAppointments.filter((appointment) => (
-                        appointment.room_id === room.id && slotFor(appointment.time) === slot
+                // Use the same time windows and capacity for the table and the booking form.
+                const roomSlots = (room, date, duration = 30, doctor = null) => {
+                  if (!room.schedulable) return [];
+                  const weekday = parseDate(date).getDay();
+                  const windows = room.has_schedule
+                    ? room.schedules.filter(schedule => schedule.day === weekday)
+                    : [{ start: '08:00', end: '16:00' }];
+                  const busy = consultationCalendarAppointments.filter(appointment => (
+                    appointment.date === date && appointment.status_value !== 'cancelled'
+                    && (appointment.room_id === room.id || (doctor && appointment.doctor_id === doctor.id))
+                  ));
+                  const times = new Map();
+                  const now = new Date();
+                  windows.forEach(window => {
+                    const start = Math.ceil(timeToMinutes(window.start) / 30) * 30;
+                    const end = timeToMinutes(window.end);
+                    for (let cursor = start; cursor + duration <= end; cursor += 30) {
+                      const time = formatTime(cursor);
+                      const overlaps = busy.filter(appointment => (
+                        timeToMinutes(appointment.time) < cursor + duration && timeToMinutes(appointment.ends_at) > cursor
                       ));
-                      return `<div class="unit-consultation-calendar-cell">${roomAppointments.map((appointment) => appointmentButton(appointment)).join('')}</div>`;
+                      const available = new Date(`${date}T${time}:00`) > now
+                        && !overlaps.some(appointment => doctor && appointment.doctor_id === doctor.id)
+                        && overlaps.filter(appointment => appointment.room_id === room.id).length < room.capacity;
+                      times.set(cursor, { minutes: cursor, time, available });
+                    }
+                  });
+                  return [...times.values()].sort((a, b) => a.minutes - b.minutes);
+                };
+                const showSummary = (expanded) => {
+                  summary.hidden = !expanded;
+                  summaryToggle.setAttribute('aria-expanded', String(expanded));
+                  summary.parentElement.classList.toggle('is-wide', !expanded);
+                };
+                const renderDay = () => {
+                  const appointments = appointmentsForDate(state.date);
+                  const rooms = visibleRooms(appointments);
+                  showSummary(state.showSummary ?? rooms.length < 5);
+                  if (!rooms.length) {
+                    const message = !roomOptions.length ? 'Agrega un consultorio para mostrar su agenda.'
+                      : state.roomIds?.size === 0 ? 'Selecciona uno o más consultorios.'
+                      : 'No hay consultorios para esta especialidad con los filtros seleccionados.';
+                    stage.innerHTML = `<p class="unit-consultation-calendar-empty">${message}</p>`;
+                    return;
+                  }
+                  const byRoom = new Map(rooms.map(room => [room.id, new Map()]));
+                  const times = new Set();
+                  appointments.forEach(appointment => {
+                    const column = byRoom.get(appointment.room_id);
+                    const minutes = timeToMinutes(appointment.time);
+                    times.add(minutes);
+                    if (!column.has(minutes)) column.set(minutes, []);
+                    column.get(minutes).push(appointment);
+                  });
+                  const columns = rooms.map(room => {
+                    const slots = roomSlots(room, state.date);
+                    slots.forEach(slot => times.add(slot.minutes));
+                    const available = new Set(slots.filter(slot => slot.available).map(slot => slot.minutes));
+                    return {room, available, events: byRoom.get(room.id)};
+                  });
+                  // Keep half-hour rows between shifts and exact starts for off-grid appointments.
+                  const first = Math.ceil(Math.min(...times) / 30) * 30;
+                  const last = Math.max(...times);
+                  for (let minutes = first; minutes < last; minutes += 30) times.add(minutes);
+                  const rows = [];
+                  for (const minutes of [...times].sort((a, b) => a - b)) {
+                    const time = formatTime(minutes);
+                    const cells = columns.map(({room, available, events}) => {
+                      const booked = events.get(minutes) || [];
+                      const book = !booked.length && available.has(minutes) ? `
+                        <button type="button" class="unit-agenda-book" data-book-room="${escapeHtml(room.id)}" data-book-time="${time}"
+                                aria-label="Agendar en ${escapeHtml(room.number)} a las ${time}">+ Agendar</button>` : '';
+                      return `<td><div class="unit-day-slot">${booked.map(item => appointmentButton(item)).join('')}${book}</div></td>`;
                     }).join('');
-                    return `<div class="unit-consultation-calendar-time">${formatTime(slot)}</div>${roomCells}`;
-                  }).join('');
+                    rows.push(`<tr><th scope="row">${time}</th>${cells}</tr>`);
+                  }
                   stage.innerHTML = `
-                    <div class="unit-consultation-day-grid" style="--unit-calendar-columns:${Math.max(rooms.length, 1)}">
-                      <div class="unit-consultation-calendar-corner">Hora</div>
-                      ${rooms.map((room) => `<div class="unit-consultation-calendar-room"><strong>${escapeHtml(room.name)}</strong><small>${escapeHtml(room.specialty)}</small></div>`).join('')}
-                      ${cells}
-                    </div>
-                    ${dayAppointments.length ? '' : '<p class="unit-consultation-calendar-empty">No hay citas programadas para este dia con los filtros seleccionados.</p>'}`;
+                    <table class="unit-day-table" style="--room-count:${rooms.length}" aria-label="Agenda por consultorio, ${formatLongDate(state.date)}" data-drsam-table-filter-skip>
+                      <thead><tr><th scope="col">Hora</th>
+                      ${rooms.map(room => `<th scope="col"><strong>${escapeHtml(room.number)}</strong><small>${escapeHtml(room.specialty)}</small></th>`).join('')}
+                      </tr></thead>
+                      <tbody>${rows.length ? rows.join('') : `<tr><td colspan="${rooms.length + 1}" class="unit-day-closed">Sin horarios de atención para este día.</td></tr>`}</tbody>
+                    </table>`;
                 };
                 const weekStart = (date) => {
                   const start = new Date(date);
@@ -2445,22 +2240,60 @@
                 };
                 const renderList = () => {
                   const appointments = appointmentsForDate(state.date);
-                  stage.innerHTML = appointments.length ? `
+                  stage.innerHTML = `
                     <div class="unit-consultation-calendar-list">
-                      ${appointments.map((appointment) => {
-                        const room = consultationCalendarRooms.find((item) => item.id === appointment.room_id);
-                        return `<button type="button" data-unit-calendar-appointment="${escapeHtml(appointment.id)}">
-                          <time>${escapeHtml(appointment.time)}<small>${escapeHtml(appointment.ends_at)}</small></time>
-                          <span><strong>${escapeHtml(appointment.patient)}</strong><small>${escapeHtml(appointment.reason)}</small></span>
-                          <span><strong>${escapeHtml(room?.name || appointment.location)}</strong><small>${escapeHtml(appointment.specialty)}</small></span>
-                          <em class="is-${escapeHtml(appointment.status)}">${escapeHtml(appointment.status_label)}</em>
-                        </button>`;
-                      }).join('')}
-                    </div>` : '<p class="unit-consultation-calendar-list-empty">No hay citas programadas para este dia con los filtros seleccionados.</p>';
+                      <div class="unit-agenda-list-tools" hidden>
+                        <span role="status"></span>
+                        <button type="button" data-clear-list-filters>Limpiar filtros de columna</button>
+                      </div>
+                      <table tabindex="-1" aria-label="Lista de citas del ${formatLongDate(state.date)}" data-drsam-table-filter-empty>
+                        <thead><tr>
+                          <th scope="col">Hora</th>
+                          <th scope="col">Paciente</th>
+                          <th scope="col">Motivo</th>
+                          <th scope="col">Consultorio</th>
+                          <th scope="col">Especialidad</th>
+                          <th scope="col">Estado</th>
+                        </tr></thead>
+                        <tbody>
+                          ${appointments.map(appointment => `
+                            <tr data-unit-calendar-appointment="${escapeHtml(appointment.id)}">
+                              <td data-drsam-table-filter-value="${escapeHtml(appointment.time)}">
+                                <time>${escapeHtml(appointment.time)}</time>
+                                <small>${escapeHtml(appointment.ends_at)}</small>
+                              </td>
+                              <td><button type="button" aria-label="Ver cita de ${escapeHtml(appointment.patient)} a las ${escapeHtml(appointment.time)}">${escapeHtml(appointment.patient)}</button></td>
+                              <td>${escapeHtml(appointment.reason)}</td>
+                              <td>${escapeHtml(roomById(appointment.room_id)?.name || appointment.location)}</td>
+                              <td>${escapeHtml(appointment.specialty)}</td>
+                              <td><em class="is-${escapeHtml(appointment.status)}">${escapeHtml(appointment.status_label)}</em></td>
+                            </tr>`).join('')}
+                        </tbody>
+                      </table>
+                      <p class="unit-consultation-calendar-list-empty" ${appointments.length ? 'hidden' : ''}>
+                        No hay citas para este día con los filtros seleccionados.
+                      </p>
+                    </div>`;
+                  const table = stage.querySelector('table');
+                  const tools = stage.querySelector('.unit-agenda-list-tools');
+                  const empty = stage.querySelector('.unit-consultation-calendar-list-empty');
+                  table.addEventListener('drsam:filtered', () => {
+                    const rows = table.tBodies[0].rows;
+                    const visible = appointments.filter((_, i) => !rows[i].classList.contains('drsam-table-filter-hidden'));
+                    tools.hidden = !table.querySelector('.drsam-table-filter-button.is-active');
+                    tools.querySelector('[role="status"]').textContent = `${visible.length} de ${appointments.length} ${appointments.length === 1 ? 'cita' : 'citas'}`;
+                    empty.hidden = visible.length > 0;
+                    renderSummary(visible);
+                  });
+                  tools.querySelector('[data-clear-list-filters]').addEventListener('click', () => {
+                    renderList();
+                    renderSummary(appointments);
+                    stage.querySelector('table').focus();
+                  });
                 };
                 const renderMiniCalendar = () => {
                   const month = new Date(state.miniDate.getFullYear(), state.miniDate.getMonth(), 1);
-                  miniLabel.textContent = month.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+                  miniLabel.textContent = month.toLocaleDateString('es-MX', { month: 'long' }) + ' ' + month.getFullYear();
                   const first = new Date(month);
                   first.setDate(first.getDate() - first.getDay());
                   const today = dateKey(new Date());
@@ -2477,8 +2310,7 @@
                     return `<button type="button" class="${classes}" data-unit-calendar-select-date="${key}" aria-label="${day.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}">${day.getDate()}</button>`;
                   }).join('');
                 };
-                const renderSummary = () => {
-                  const appointments = appointmentsForDate(state.date);
+                const renderSummary = (appointments = appointmentsForDate(state.date)) => {
                   ['confirmed', 'waiting', 'in-progress', 'completed', 'cancelled'].forEach((status) => {
                     const target = consultationCalendar.querySelector(`[data-unit-calendar-summary="${status}"]`);
                     if (target) target.textContent = appointments.filter((appointment) => appointment.status === status).length;
@@ -2492,6 +2324,13 @@
                     button.classList.toggle('is-active', active);
                     button.setAttribute('aria-selected', active ? 'true' : 'false');
                   });
+                  consultationCalendar.querySelector('[data-agenda-title]').textContent = {
+                    day: 'Agenda del día', week: 'Agenda semanal', month: 'Agenda mensual', list: 'Lista de citas'
+                  }[state.mode];
+                  consultationCalendar.querySelector('[data-agenda-hint]').textContent = state.mode === 'day'
+                    ? 'Elige un horario libre para agendar o una cita para ver sus detalles.'
+                    : 'Selecciona una cita para consultar sus detalles.';
+                  if (state.mode !== 'day') showSummary(state.showSummary ?? true);
                   ({ day: renderDay, week: renderWeek, month: renderMonth, list: renderList }[state.mode] || renderDay)();
                   renderMiniCalendar();
                   renderSummary();
@@ -2594,7 +2433,7 @@
                   setDialogField('modality', appointment.modality || 'Presencial');
                   setDialogField('specialty', appointment.specialty);
                   setDialogField('doctor', appointment.doctor);
-                  setDialogField('doctor_license', appointment.doctor_license);
+                  setDialogField('doctor_license', appointment.doctor_license || 'Sin cédula registrada');
                   setDialogField('room', room?.name || appointment.location);
                   setDialogField('date_time', `${formatLongDate(appointment.date)} | ${appointment.time} - ${appointment.ends_at}`);
                   setDialogField('notes', appointment.notes || appointment.reason || 'Sin notas registradas.');
@@ -2924,37 +2763,8 @@
                     renderBookingSummary();
                     return;
                   }
-                  const selectedDate = parseDate(dateValue);
-                  const weekday = selectedDate.getDay();
-                  const isoWeekday = weekday === 0 ? 7 : weekday;
-                  const duration = Number(newForm?.elements.namedItem('duration')?.value || 30);
-                  const roomSchedules = Array.isArray(room.schedules) ? room.schedules : [];
-                  const roomWindows = roomSchedules.length
-                    ? roomSchedules.filter((schedule) => Number(schedule.day) === isoWeekday)
-                    : [{ start: '08:00', end: '16:00' }];
-                  const appointments = consultationCalendarAppointments.filter((appointment) => (
-                    appointment.date === dateValue
-                    && !['cancelled', 'no_show'].includes(appointment.status_value)
-                  ));
-                  const candidatesByTime = new Map();
-                  roomWindows.forEach((roomWindow) => {
-                    const roomStart = timeToMinutes(roomWindow.start);
-                    const roomEnd = timeToMinutes(roomWindow.end);
-                    for (let cursor = Math.ceil(roomStart / 30) * 30; cursor + duration <= roomEnd; cursor += 30) {
-                      const candidate = new Date(`${dateValue}T${formatTime(cursor)}:00`);
-                      const overlapping = appointments.filter((appointment) => (
-                        timeToMinutes(appointment.time) < cursor + duration
-                        && timeToMinutes(appointment.ends_at || appointment.time) > cursor
-                      ));
-                      const doctorBusy = doctor && overlapping.some((appointment) => appointment.doctor_id === doctor.id);
-                      const roomBusy = overlapping.filter((appointment) => appointment.room_id === room.id).length >= Number(room.capacity || 1);
-                      const time = formatTime(cursor);
-                      const available = candidate > new Date() && !doctorBusy && !roomBusy;
-                      const previous = candidatesByTime.get(time);
-                      candidatesByTime.set(time, { time, available: available || Boolean(previous?.available) });
-                    }
-                  });
-                  const candidates = [...candidatesByTime.values()].sort((left, right) => left.time.localeCompare(right.time));
+                  const duration = Number(newField('duration')?.value || 30);
+                  const candidates = roomSlots(room, dateValue, duration, doctor);
                   const availableSlots = candidates.filter((slot) => slot.available).map((slot) => slot.time);
                   const selectedTime = populateAppointmentTimes(availableSlots, {
                     placeholder: availableSlots.length ? 'Selecciona un horario disponible' : 'Sin horarios disponibles',
@@ -3034,7 +2844,25 @@
                 consultationCalendar.querySelector('[data-unit-calendar-previous]')?.addEventListener('click', () => moveDate(-1));
                 consultationCalendar.querySelector('[data-unit-calendar-next]')?.addEventListener('click', () => moveDate(1));
                 dateInput.addEventListener('change', () => dateInput.value && selectDate(dateInput.value));
-                [specialtyInput, roomInput].forEach((input) => input.addEventListener('change', render));
+                specialtyInput.addEventListener('change', render);
+                roomInput.addEventListener('change', event => {
+                  if (event.target === allRooms) roomOptions.forEach(option => option.checked = allRooms.checked);
+                  updateRoomSelection();
+                  render();
+                });
+                root.addEventListener('click', event => {
+                  if (!roomInput.contains(event.target)) roomInput.open = false;
+                });
+                roomInput.addEventListener('keydown', event => {
+                  if (event.key === 'Escape') {
+                    roomInput.open = false;
+                    roomInput.querySelector('summary').focus();
+                  }
+                });
+                summaryToggle.addEventListener('click', () => {
+                  state.showSummary = summary.hidden;
+                  showSummary(state.showSummary);
+                });
                 consultationCalendar.querySelector('[data-unit-calendar-mini-previous]')?.addEventListener('click', () => {
                   state.miniDate = new Date(state.miniDate.getFullYear(), state.miniDate.getMonth() - 1, 1);
                   renderMiniCalendar();
@@ -3067,10 +2895,25 @@
                 cancelDialog?.querySelectorAll('[data-unit-calendar-cancel-close]').forEach((button) => button.addEventListener('click', () => cancelDialog.close()));
                 newDialog?.querySelectorAll('[data-unit-calendar-new-close]').forEach((button) => button.addEventListener('click', () => newDialog.close()));
                 [dialog, editDialog, cancelDialog, newDialog].forEach(closeOnBackdrop);
-                newAppointmentButton?.addEventListener('click', () => {
+                const startBooking = (room = null, time = '') => {
                   resetNewAppointment();
+                  if (room) {
+                    newField('specialty').value = specialtyInput.value || room.specialty;
+                    newField('procedure_area_id').value = room.id;
+                    newField('appointment_date').value = state.date;
+                    newField('duration').value = '30';
+                    newField('doctor_id').value = '';
+                    populateDoctors();
+                    newField('appointment_time').dataset.oldValue = time;
+                    renderAvailableSlots();
+                  }
                   newDialog?.showModal();
                   newDialog?.querySelector('[data-unit-new-patient-search]')?.focus();
+                };
+                newAppointmentButton?.addEventListener('click', () => startBooking());
+                stage.addEventListener('click', event => {
+                  const button = event.target.closest('[data-book-room]');
+                  if (button) startBooking(roomById(button.dataset.bookRoom), button.dataset.bookTime);
                 });
                 Object.entries(patientAutocompletes).forEach(([type, autocomplete]) => {
                   autocomplete.input?.addEventListener('focus', () => renderPatientResults(type, autocomplete.input.value));
@@ -3207,11 +3050,13 @@
                   cancel: (id) => openCancelAppointment(appointmentById(id)),
                 };
                 consultationCalendar.selectRoom = (roomId, date = state.date) => {
-                  if ([...roomInput.options].some((option) => option.value === String(roomId))) {
-                    roomInput.value = String(roomId);
-                  }
+                  roomOptions.forEach(option => option.checked = option.value === String(roomId));
+                  specialtyInput.value = '';
+                  updateRoomSelection();
+                  state.mode = 'day';
                   selectDate(date);
                 };
+                updateRoomSelection();
                 render();
               };
               const initializeConsultationRooms = () => {
@@ -3226,6 +3071,19 @@
                 const moreButton = consultationRoomsWorkspace.querySelector('[data-unit-room-more]');
                 const moreMenu = consultationRoomsWorkspace.querySelector('[data-unit-room-more-menu]');
                 if (!rooms.length) return;
+                const filtersButton = consultationRoomsWorkspace.querySelector('[data-unit-room-filters]');
+                const filters = consultationRoomsWorkspace.querySelector('#ce-room-filters');
+                const rowTemplate = consultationRoomsWorkspace.querySelector('[data-unit-room-appointment]');
+                const noResults = consultationRoomsWorkspace.querySelector('[data-unit-room-no-results]');
+                const detail = consultationRoomsWorkspace.querySelector('[data-unit-room-detail]');
+                const detailSymbol = detail.querySelector('[data-room-detail-symbol]');
+                const cards = [...consultationRoomsWorkspace.querySelectorAll('[data-room-card]')];
+                const search = consultationRoomsWorkspace.querySelector('[data-room-search]');
+                const options = consultationRoomsWorkspace.querySelector('#ce-room-options');
+                const optionsButton = consultationRoomsWorkspace.querySelector('[data-room-options]');
+                const specialtyFilter = options.querySelector('[data-room-filter-specialty]');
+                const statusFilter = options.querySelector('[data-room-filter-status]');
+                const filterCount = optionsButton.querySelector('[data-room-filter-count]');
 
                 const parseDate = (value) => {
                   const [year, month, day] = value.split('-').map(Number);
@@ -3242,19 +3100,45 @@
                   });
                   return label.charAt(0).toUpperCase() + label.slice(1);
                 };
-                const dayLabels = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
+                const dayLabels = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
                 const state = {
-                  roomId: rooms[0].id,
+                  roomId: rooms.find((room) => room.external_id === @js(session('created_consultation_room')))?.id ?? rooms[0].id,
                   date: consultationRoomsWorkspace.dataset.defaultDate,
                   specialty: '',
                 };
-                const roomById = (id) => rooms.find((room) => room.id === String(id));
-                const roomAppointments = (roomId, date, specialty = '') => consultationCalendarAppointments
-                  .filter((appointment) => (
-                    appointment.room_id === String(roomId)
-                    && appointment.date === date
-                    && (!specialty || appointment.specialty === specialty)
-                  ))
+                const roomIndex = new Map(rooms.map(room => [room.id, room]));
+                const roomById = id => roomIndex.get(String(id));
+                const normalizeRoom = text => text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const filterRooms = () => {
+                  const query = normalizeRoom(search.value.trim());
+                  let visible = 0;
+                  cards.forEach(card => {
+                    const room = roomById(card.dataset.roomCard);
+                    const matches = normalizeRoom(`Consultorio ${room.number} ${room.name} ${room.doctor_name} ${room.specialty}`).includes(query);
+                    card.hidden = !matches || (specialtyFilter.value && specialtyFilter.value !== room.specialty)
+                      || (statusFilter.value && statusFilter.value !== (room.schedulable ? 'active' : 'inactive'));
+                    if (!card.hidden) visible++;
+                    if (detail.open && card.hidden && state.roomId === room.id) detail.close();
+                  });
+                  consultationRoomsWorkspace.querySelector('[data-room-count-visible]').textContent = visible;
+                  consultationRoomsWorkspace.querySelector('[data-room-no-match]').hidden = visible > 0;
+                  const count = [specialtyFilter, statusFilter].filter(select => select.value).length;
+                  filterCount.textContent = count;
+                  filterCount.hidden = !count;
+                  optionsButton.classList.toggle('is-filtered', count > 0);
+                };
+                search.addEventListener('input', filterRooms);
+                options.addEventListener('change', filterRooms);
+                optionsButton.addEventListener('click', () => {
+                  options.hidden = !options.hidden;
+                  optionsButton.setAttribute('aria-expanded', String(!options.hidden));
+                });
+                options.querySelector('[data-room-clear]').addEventListener('click', () => {
+                  search.value = specialtyFilter.value = statusFilter.value = '';
+                  filterRooms();
+                });
+                const roomAppointments = (roomId, date) => consultationCalendarAppointments
+                  .filter(appointment => appointment.room_id === String(roomId) && appointment.date === date)
                   .sort((left, right) => left.time.localeCompare(right.time));
                 const setRoomField = (field, value) => {
                   consultationRoomsWorkspace.querySelectorAll(`[data-unit-room-field="${field}"]`).forEach((target) => {
@@ -3263,21 +3147,17 @@
                 };
                 const setRoomMetric = (field, value) => {
                   const target = consultationRoomsWorkspace.querySelector(`[data-unit-room-metric="${field}"]`);
-                  if (target) target.textContent = value || 'Sin registro';
+                  if (target) target.textContent = value ?? '';
                 };
                 const scheduleSummary = (room) => {
-                  const schedules = Array.isArray(room.schedules) ? room.schedules : [];
-                  const currentDay = parseDate(state.date).getDay();
-                  const current = schedules.find((schedule) => Number(schedule.day) === currentDay)
-                    || schedules[0]
-                    || { start: '08:00', end: '16:00' };
-                  const days = [...new Set(schedules.map((schedule) => Number(schedule.day)))].sort((a, b) => a - b);
-                  let daysLabel = 'Lunes a Viernes';
-                  if (days.length && days.join(',') !== '1,2,3,4,5') {
-                    daysLabel = days.map((day) => dayLabels[day]).join(', ');
-                  }
-
-                  return { hours: `${current.start} - ${current.end}`, days: daysLabel };
+                  if (!room.has_schedule) return {hours: '08:00 – 16:00', days: 'Horario general'};
+                  const weekday = parseDate(state.date).getDay();
+                  const hours = room.schedules.filter(shift => shift.day === weekday)
+                    .map(shift => `${shift.start} – ${shift.end}`).sort().join(' · ');
+                  const days = [1, 2, 3, 4, 5, 6, 0].filter(day => room.schedules.some(shift => shift.day === day));
+                  const label = days.length === 7 ? 'Todos los días' : days.join() === '1,2,3,4,5'
+                    ? 'Lun a vie' : days.map(day => dayLabels[day]).join(', ');
+                  return {hours: hours || 'Sin atención', days: label || 'Sin horario activo'};
                 };
                 const closeRowMenus = (except = null) => {
                   consultationRoomsWorkspace.querySelectorAll('[data-unit-room-row-menu]').forEach((menu) => {
@@ -3288,59 +3168,68 @@
                     button.setAttribute('aria-expanded', menu && !menu.hidden ? 'true' : 'false');
                   });
                 };
+                const appointmentRow = (appointment) => {
+                  const row = rowTemplate.content.firstElementChild.cloneNode(true);
+                  row.dataset.unitRoomAgendaRow = appointment.id;
+                  row.querySelector('time').textContent = appointment.time;
+                  row.querySelector('strong').textContent = appointment.patient;
+                  row.querySelector('small').textContent = [
+                    appointment.patient_age != null ? `${appointment.patient_age} años` : '',
+                    appointment.patient_platform === 'Sin expediente' ? 'Sin expediente' : `ID ${appointment.patient_platform}`,
+                  ].filter(Boolean).join(' · ');
+                  row.querySelector('.ce-room-reason').textContent = appointment.reason;
+                  const badge = row.querySelector('.ce-badge');
+                  badge.textContent = appointment.status_label;
+                  badge.dataset.tone = {
+                    waiting: 'amber', 'in-progress': 'blue', completed: 'gray', cancelled: 'red',
+                  }[appointment.status] || 'mint';
+                  const view = row.querySelector('[data-unit-room-appointment-view]');
+                  view.dataset.unitRoomAppointmentView = appointment.id;
+                  view.setAttribute('aria-label', `Ver cita de ${appointment.patient}`);
+                  row.querySelector('[data-unit-room-appointment-menu]').setAttribute('aria-label', `Más acciones para ${appointment.patient}`);
+                  const locked = ['cancelled', 'no_show', 'completed'].includes(appointment.status_value);
+                  row.querySelectorAll('[data-unit-room-appointment-action]').forEach((button) => {
+                    button.dataset.appointmentId = appointment.id;
+                    button.disabled = locked;
+                  });
+                  return row;
+                };
                 const renderAgenda = (room) => {
                   const allAppointments = roomAppointments(room.id, state.date);
-                  const appointments = roomAppointments(room.id, state.date, state.specialty);
+                  const appointments = state.specialty
+                    ? allAppointments.filter(appointment => appointment.specialty === state.specialty)
+                    : allAppointments;
                   const schedule = scheduleSummary(room);
-                  const assignedAppointment = allAppointments.find((appointment) => appointment.doctor);
+                  const assignedAppointment = allAppointments.find(appointment => appointment.status !== 'cancelled' && appointment.doctor_id);
+                  const isToday = state.date === consultationRoomsWorkspace.dataset.defaultDate;
+                  agendaDate.dateTime = state.date;
                   agendaDate.textContent = longDate(state.date);
-                  setRoomMetric('patients', `${allAppointments.length} / ${room.capacity}`);
+                  consultationRoomsWorkspace.querySelector('[data-unit-room-agenda-heading]').textContent = isToday ? 'Agenda de hoy' : 'Agenda del día';
+                  setRoomMetric('appointments', appointments.filter(appointment => appointment.status !== 'cancelled').length);
+                  setRoomMetric('capacity', room.capacity === 1 ? '1 paciente' : `${room.capacity} pacientes`);
                   setRoomMetric('schedule', schedule.hours);
                   setRoomMetric('days', schedule.days);
                   setRoomMetric('doctor', assignedAppointment?.doctor || room.doctor_name);
-                  setRoomMetric('license', assignedAppointment?.doctor_license || room.doctor_license);
+                  const license = assignedAppointment ? assignedAppointment.doctor_license : room.doctor_license;
+                  setRoomMetric('license', license ? `Céd. ${license}` : '');
                   setRoomMetric('specialty', room.specialty);
 
-                  agendaBody.innerHTML = appointments.length
-                    ? appointments.map((appointment) => {
-                      const locked = ['cancelled', 'no_show', 'completed'].includes(appointment.status_value);
-                      const disabled = locked ? ' disabled' : '';
-                      return `<tr data-unit-room-agenda-row="${escapeMarkup(appointment.id)}">
-                        <td><time>${escapeMarkup(appointment.time)}</time></td>
-                        <td><strong>${escapeMarkup(appointment.patient)}</strong><small>ID. ${escapeMarkup(appointment.patient_platform)}</small></td>
-                        <td>${appointment.patient_age ? `${escapeMarkup(appointment.patient_age)} a&ntilde;os` : 'Sin edad'}</td>
-                        <td>${escapeMarkup(appointment.reason)}</td>
-                        <td><span class="unit-consultation-room-appointment-state is-${escapeMarkup(appointment.status)}"><i aria-hidden="true"></i>${escapeMarkup(appointment.status_label)}</span></td>
-                        <td>
-                          <div class="unit-consultation-room-row-actions">
-                            <button type="button" class="is-view" data-unit-room-appointment-view="${escapeMarkup(appointment.id)}">Ver</button>
-                            <div class="unit-consultation-room-row-more">
-                              <button type="button" data-unit-room-appointment-menu aria-label="Mas acciones para ${escapeMarkup(appointment.patient)}" aria-expanded="false">&#8942;</button>
-                              <div data-unit-room-row-menu hidden>
-                                <button type="button" data-unit-room-appointment-action="edit" data-appointment-id="${escapeMarkup(appointment.id)}"${disabled}>Editar cita</button>
-                                <button type="button" data-unit-room-appointment-action="reschedule" data-appointment-id="${escapeMarkup(appointment.id)}"${disabled}>Reprogramar</button>
-                                <button type="button" class="is-danger" data-unit-room-appointment-action="cancel" data-appointment-id="${escapeMarkup(appointment.id)}"${disabled}>Cancelar cita</button>
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>`;
-                    }).join('')
-                    : '<tr><td colspan="6" class="unit-consultation-room-agenda-empty">No hay citas programadas para este consultorio y fecha.</td></tr>';
-                  closeRowMenus();
+                  agendaBody.replaceChildren(...appointments.map(appointmentRow));
+                  noResults.hidden = appointments.length > 0;
+                  noResults.querySelector('span').textContent = state.specialty ? 'Sin citas para esta especialidad' : 'Sin citas para este día';
                 };
                 const render = () => {
                   const room = roomById(state.roomId) || rooms[0];
                   state.roomId = room.id;
-                  setRoomField('name', room.name);
-                  setRoomField('specialty', room.specialty);
-                  setRoomField('capacity', `${room.capacity} ${Number(room.capacity) === 1 ? 'paciente' : 'pacientes'}`);
-                  setRoomField('location', `Piso ${room.floor} - ${room.location}`);
+                  const name = room.name || room.number;
+                  setRoomField('name', /^consultorio\b/i.test(name) ? name : `Consultorio ${name}`);
+                  const floor = room.floor && room.floor !== 'Sin piso'
+                    ? (/^piso\b/i.test(room.floor) ? room.floor : `Piso ${room.floor}`)
+                    : '';
+                  setRoomField('location', [room.location, floor].filter(Boolean).join(' · '));
                   const status = consultationRoomsWorkspace.querySelector('[data-unit-room-status]');
-                  if (status) {
-                    status.className = `is-status${room.status === 'active' ? '' : ' is-inactive'}`;
-                    status.innerHTML = `<i aria-hidden="true"></i>${escapeMarkup(room.status_label)}`;
-                  }
+                  status.dataset.tone = room.status === 'active' ? 'mint' : 'gray';
+                  status.textContent = room.status_label;
                   if (editLink) editLink.href = room.edit_url;
                   if (roomSelect) roomSelect.value = room.id;
                   renderAgenda(room);
@@ -3352,18 +3241,47 @@
                   render();
                 };
 
-                roomSelect?.addEventListener('change', () => {
-                  state.roomId = roomSelect.value;
+                const selectRoom = id => {
+                  state.roomId = id;
+                  specialtySelect.value = state.specialty = '';
+                  filters.hidden = true;
+                  filtersButton.setAttribute('aria-expanded', 'false');
+                  filtersButton.classList.remove('is-filtered');
+                  cards.forEach(card => {
+                    const selected = card.dataset.roomCard === id;
+                    card.setAttribute('aria-expanded', String(selected));
+                    if (selected) detailSymbol.replaceChildren(card.querySelector('.ce-room-symbol').cloneNode(true));
+                  });
                   render();
+                };
+                cards.forEach(card => card.addEventListener('click', () => {
+                  state.date = consultationRoomsWorkspace.dataset.defaultDate;
+                  selectRoom(card.dataset.roomCard);
+                  detail.showModal();
+                  detail.scrollTop = 0;
+                }));
+                roomSelect.addEventListener('change', () => selectRoom(roomSelect.value));
+                consultationRoomsWorkspace.querySelector('[data-room-close]').addEventListener('click', () => detail.close());
+                detail.addEventListener('close', () => {
+                  if (detail.open) return;
+                  cards.forEach(card => card.setAttribute('aria-expanded', 'false'));
+                  closeRowMenus();
+                  moreMenu.hidden = true;
+                  moreButton.setAttribute('aria-expanded', 'false');
+                });
+                filtersButton.addEventListener('click', () => {
+                  filters.hidden = !filters.hidden;
+                  filtersButton.setAttribute('aria-expanded', String(!filters.hidden));
                 });
                 specialtySelect?.addEventListener('change', () => {
                   state.specialty = specialtySelect.value;
+                  filtersButton.classList.toggle('is-filtered', Boolean(state.specialty));
                   render();
                 });
                 consultationRoomsWorkspace.querySelector('[data-unit-room-date-previous]')?.addEventListener('click', () => moveDate(-1));
                 consultationRoomsWorkspace.querySelector('[data-unit-room-date-next]')?.addEventListener('click', () => moveDate(1));
                 consultationRoomsWorkspace.querySelector('[data-unit-room-date-today]')?.addEventListener('click', () => {
-                  state.date = dateKey(new Date());
+                  state.date = consultationRoomsWorkspace.dataset.defaultDate;
                   render();
                 });
                 moreButton?.addEventListener('click', () => {
@@ -3371,12 +3289,11 @@
                   if (moreMenu) moreMenu.hidden = !willOpen;
                   moreButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                 });
-                consultationRoomsWorkspace.querySelector('[data-unit-room-show-calendar]')?.addEventListener('click', () => {
-                  if (moreMenu) moreMenu.hidden = true;
-                  moreButton?.setAttribute('aria-expanded', 'false');
+                consultationRoomsWorkspace.querySelectorAll('[data-unit-room-show-calendar]').forEach(button => button.addEventListener('click', () => {
+                  detail.close();
                   consultationCalendar?.selectRoom?.(state.roomId, state.date);
-                  setConsultationSection('home');
-                });
+                  setConsultationSection('agenda');
+                }));
                 consultationRoomsWorkspace.addEventListener('click', (event) => {
                   const viewButton = event.target.closest('[data-unit-room-appointment-view]');
                   if (viewButton) {
@@ -3407,14 +3324,31 @@
                 });
                 consultationRoomsWorkspace.addEventListener('keydown', (event) => {
                   if (event.key !== 'Escape') return;
-                  if (moreMenu) moreMenu.hidden = true;
-                  moreButton?.setAttribute('aria-expanded', 'false');
-                  closeRowMenus();
+                  if (!detail.open) {
+                    if (!options.hidden) optionsButton.click();
+                    return;
+                  }
+                  event.preventDefault();
+                  const openRowButton = consultationRoomsWorkspace.querySelector('[data-unit-room-appointment-menu][aria-expanded="true"]');
+                  if (moreMenu && !moreMenu.hidden) {
+                    moreMenu.hidden = true;
+                    moreButton.setAttribute('aria-expanded', 'false');
+                    moreButton.focus();
+                  } else if (openRowButton) {
+                    openRowButton.focus();
+                    closeRowMenus();
+                  } else if (!filters.hidden) {
+                    filtersButton.click();
+                    filtersButton.focus();
+                  } else {
+                    detail.close();
+                  }
                 });
                 consultationRoomsWorkspace.refresh = render;
                 render();
               };
               const setConsultationSection = (key) => {
+                if (key !== 'rooms') consultationRoomsWorkspace?.querySelector('[data-unit-room-detail][open]')?.close();
                 consultationTabs.forEach((tab) => {
                   const active = tab.dataset.unitConsultationTab === key;
                   tab.classList.toggle('is-active', active);
@@ -3427,12 +3361,12 @@
                 const consultationPanel = root.querySelector('[data-unit-consultation-panel]');
                 const toggle = consultationPanel?.querySelector('[data-unit-service-operation-toggle]');
                 if (toggle) {
-                  const agendaOpen = key === 'agenda';
-                  toggle.setAttribute('aria-expanded', agendaOpen ? 'true' : 'false');
-                  toggle.textContent = agendaOpen ? 'Volver al resumen' : 'Ver Operacion';
+                  const operationOpen = key === 'home';
+                  toggle.setAttribute('aria-expanded', String(operationOpen));
+                  toggle.querySelector('span').textContent = operationOpen ? 'Volver a la agenda' : 'Ver operación';
                 }
 
-                if (key === 'agenda') {
+                if (key === 'home') {
                   const operation = consultationPanel?.querySelector('[data-unit-service-operation]');
                   if (operation) applyFilters(operation);
                 }
@@ -3469,7 +3403,7 @@
                           : filter === 'adjustments' ? Number(row.dataset.adjustmentCount) > 0
                             : categories.includes(row.dataset.category));
                       row.hidden = !matches;
-                      if (matches) visible += 1;
+                      if (matches && !row.classList.contains('drsam-table-filter-hidden')) visible += 1;
                     });
                     if (noResults) noResults.hidden = rows.length === 0 || visible > 0;
                     board.dataset.activeFilter = filter;
@@ -3478,6 +3412,7 @@
                   filters.forEach((button) => button.addEventListener('click', () => {
                     applyRequestFilter(button.dataset.unitRequestFilter);
                   }));
+                  board.addEventListener('drsam:filtered', () => applyRequestFilter(board.dataset.activeFilter || 'all'));
                   board.addEventListener('unit:request-interactions-updated', () => {
                     const messageTotal = board.querySelector('[data-request-message-total]');
                     const adjustmentTotal = board.querySelector('[data-request-adjustment-total]');
@@ -3507,19 +3442,38 @@
 
                 toggle.addEventListener('click', () => {
                   if (panel.hasAttribute('data-unit-consultation-panel')) {
-                    setConsultationSection(operation.hidden ? 'agenda' : 'home');
+                    setConsultationSection(operation.hidden ? 'home' : 'agenda');
                     return;
                   }
                   const willOpen = operation.hidden;
                   operation.hidden = !willOpen;
                   overview.hidden = willOpen;
                   toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                  toggle.textContent = willOpen ? 'Volver al resumen' : 'Ver Operacion';
+                  toggle.querySelector('span').textContent = willOpen ? 'Volver al resumen' : 'Ver operación';
                   if (willOpen) applyFilters(operation);
                 });
                 operation.querySelectorAll('[data-unit-operation-filter]').forEach((input) => {
                   input.addEventListener(input.matches('input[type="search"]') ? 'input' : 'change', () => applyFilters(operation));
                 });
+                const filterToggle = operation.querySelector('[data-unit-operation-toggle-filters]');
+                if (filterToggle) {
+                  const extra = document.getElementById(filterToggle.getAttribute('aria-controls'));
+                  filterToggle.addEventListener('click', () => {
+                    extra.hidden = !extra.hidden;
+                    filterToggle.setAttribute('aria-expanded', String(!extra.hidden));
+                  });
+                  operation.querySelector('[data-unit-operation-clear]').addEventListener('click', () => {
+                    operation.querySelectorAll('[data-unit-operation-filter]').forEach((input) => { input.value = ''; });
+                    applyFilters(operation);
+                    filterToggle.focus();
+                  });
+                  operation.addEventListener('click', (event) => {
+                    const link = event.target.closest('[data-unit-operation-appointment]');
+                    if (!link || !consultationCalendar?.appointmentFlow || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    consultationCalendar.appointmentFlow.open(link.dataset.unitOperationAppointment);
+                  });
+                }
                 operation.querySelectorAll('[data-unit-status-filter]').forEach((button) => {
                   button.addEventListener('click', () => {
                     const status = operation.querySelector('[data-unit-operation-filter="status"]');
@@ -3530,26 +3484,24 @@
                 });
               };
               const setActive = (id) => {
-                tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.unitServiceTab === id));
-                panels.forEach((panel) => panel.hidden = panel.dataset.unitServicePanel !== id);
-                const activeTab = tabs.find((tab) => tab.dataset.unitServiceTab === id);
-                if (consultationSubmenu) consultationSubmenu.hidden = activeTab?.dataset.unitServiceKey !== 'consulta-externa';
+                serviceSelect.value = id;
+                panels.forEach(panel => panel.hidden = panel.dataset.unitServicePanel !== id);
+                const url = new URL(window.location.href);
+                url.searchParams.set('service', id);
+                window.history.replaceState({}, '', url);
               };
               initializeConsultationCalendar();
               initializeConsultationRooms();
+              @if ($showConsultationRooms)
+                setConsultationSection('rooms');
+              @endif
               initializeRequestBoards();
               panels.forEach(bindOperation);
               consultationTabs.forEach((tab) => tab.addEventListener('click', () => {
                 setConsultationSection(tab.dataset.unitConsultationTab);
                 tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
               }));
-              tabs.forEach((tab) => tab.addEventListener('click', () => {
-                setActive(tab.dataset.unitServiceTab);
-                const url = new URL(window.location.href);
-                url.searchParams.set('service', tab.dataset.unitServiceTab);
-                window.history.replaceState({}, '', url);
-                tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-              }));
+              serviceSelect?.addEventListener('change', () => setActive(serviceSelect.value));
               const serviceCatalogFilters = [...root.querySelectorAll('[data-unit-service-catalog-status]')];
               let serviceCatalogStatus = 'all';
               const filterServiceCatalog = () => {
@@ -3573,10 +3525,9 @@
                 filterServiceCatalog();
               }));
               root.querySelectorAll('[data-unit-open-service]').forEach((button) => button.addEventListener('click', () => {
-                tabs.find((tab) => tab.dataset.unitServiceTab === button.dataset.unitOpenService)?.click();
+                setActive(button.dataset.unitOpenService);
+                serviceSelect.focus();
               }));
-              root.querySelector('[data-unit-service-carousel-prev]')?.addEventListener('click', () => carousel.scrollBy({ left: -260, behavior: 'smooth' }));
-              root.querySelector('[data-unit-service-carousel-next]')?.addEventListener('click', () => carousel.scrollBy({ left: 260, behavior: 'smooth' }));
             }
 
             document.querySelectorAll('[data-open-service-catalog]').forEach((button) => {
@@ -3944,7 +3895,7 @@
               @foreach ($procedureCatalogs as $catalogKey => $catalog)
                 <a class="unit-nutrition-new-request"
                    href="{{ route('unit.dashboard', ['unit' => $unit->id, 'section' => 'procedure-areas', 'create' => $catalogKey]) }}"
-                   data-procedure-create
+                   @if ($catalogKey === 'consulting') data-room-create aria-haspopup="dialog" aria-controls="unit-new-room" @else data-procedure-create @endif
                    data-procedure-create-toolbar="{{ $catalogKey }}"
                    data-procedure-create-category="{{ $catalogKey }}"
                    data-procedure-create-label="{{ ucfirst($catalog['singular']) }}"
@@ -3996,7 +3947,7 @@
         <dialog class="unit-procedure-dialog"
                 data-procedure-create-dialog
                 aria-labelledby="unit-procedure-dialog-title"
-                @if ($openProcedureCreateDialog) data-open-on-load @endif>
+                @if ($openProcedureCreateDialog && $initialProcedureCreateCatalog !== 'consulting') data-open-on-load @endif>
           <form method="post" action="{{ route('unit.procedure-areas.store') }}" class="unit-procedure-dialog-form" data-procedure-create-form>
             @csrf
             <header class="unit-procedure-dialog-header">
@@ -4014,7 +3965,7 @@
               <input type="hidden" name="unit" value="{{ $unit->id }}">
               <input type="hidden" name="type" value="{{ $initialProcedureCreateCatalog }}" data-procedure-create-type>
 
-              @if ($errors->any() && array_key_exists($oldProcedureCatalog, $procedureCatalogs))
+              @if (!$roomFormErrors && $errors->any() && array_key_exists($oldProcedureCatalog, $procedureCatalogs))
                 <div class="unit-procedure-dialog-error wide" role="alert" data-procedure-edit-error>
                   <strong>No fue posible guardar la subunidad.</strong>
                   <span>{{ $errors->first() }}</span>
@@ -4435,6 +4386,12 @@
           })();
         </script>
       @endif
+      @if (($section === 'services' && $consultationContract) || $section === 'procedure-areas')
+        @include('unit.consultation.new-room', [
+            'openNewRoom' => $roomFormErrors || ($section === 'procedure-areas' && $openProcedureCreateDialog && $initialProcedureCreateCatalog === 'consulting'),
+        ])
+      @endif
+
       @if ($unitFeedbackStatus || $unitFeedbackErrors)
         <dialog class="unit-feedback-dialog" data-unit-feedback-dialog aria-labelledby="unit-feedback-dialog-title">
           <header class="unit-feedback-dialog-header">
@@ -4466,6 +4423,8 @@
         </script>
       @endif
       @include('unit._request-interactions')
+      @include('unit.agents.dialog')
     </section>
+    @include('unit._footer')
   </div>
 @endsection

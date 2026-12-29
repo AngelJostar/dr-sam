@@ -43,9 +43,11 @@ final class PediatricWorkspace
             ->when($mode === 'ADULT', fn ($q) => $q->whereDate('birth_date', '<=', today()->subYears(18)));
     }
 
-    public function orders(MedicalUnit $unit): Builder
+    public function orders(MedicalUnit $unit, string $service = 'npt'): Builder
     {
+        abort_unless(isset(OrderBoard::SERVICES[$service]), 404);
+
         return ProviderRequest::query()->where('medical_unit_id', $unit->id)
-            ->where('request_type', 'npt')->where('payload->source', 'pediatric_icu');
+            ->where('request_type', $service)->where('payload->source', 'pediatric_icu');
     }
 }

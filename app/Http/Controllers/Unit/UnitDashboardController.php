@@ -153,7 +153,11 @@ class UnitDashboardController extends Controller
     {
         $unit = $this->resolveUnit($request);
         $section = $request->string('section')->toString() ?: 'services';
-        if (! in_array($section, ['profile', 'services', 'catalog', 'users', 'patients', 'doctors', 'specialties', 'external-pharmacy', 'procedure-areas', 'medications', 'administration', 'personnel-services', 'agents'], true)) {
+        $openAgentCenter = $section === 'agents';
+        if ($openAgentCenter && $request->boolean('popup')) {
+            return view('unit.agents.workspace', ['unit' => $unit]);
+        }
+        if (! in_array($section, ['profile', 'services', 'catalog', 'users', 'patients', 'doctors', 'specialties', 'external-pharmacy', 'procedure-areas', 'medications', 'administration', 'personnel-services'], true)) {
             $section = 'services';
         }
 
@@ -252,6 +256,7 @@ class UnitDashboardController extends Controller
         return view('unit.dashboard', [
             'unit' => $unit,
             'section' => $section,
+            'openAgentCenter' => $openAgentCenter,
             'appointments' => $appointments,
             'providerRequests' => $providerRequests,
             'inventory' => $inventory,
@@ -706,18 +711,41 @@ class UnitDashboardController extends Controller
     public function storeProcedureArea(Request $request, PlatformAuditService $audit): RedirectResponse
     {
         $unit = $this->resolveUnit($request);
+        $roomForm = $request->input('type') === 'consulting' && $request->filled('_consulting_room_form');
+        $commonHours = $roomForm && ! $request->boolean('daily_hours');
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(config('unit_areas')))],
             'location' => ['required', 'string', 'max:180'],
             'floor' => ['required', 'string', 'max:40'],
-            'unit_number' => ['required', 'string', 'max:80'],
+            'unit_number' => [
+                'required', 'string', 'max:80',
+                Rule::when($roomForm, Rule::unique('procedure_areas', 'unit_number')
+                    ->where('medical_unit_id', $unit->id)->where('type', 'consulting')),
+            ],
             'capacity' => ['required', 'integer', 'min:1', 'max:999'],
             'responsible' => ['nullable', 'string', 'max:180'],
-            'schedule' => ['nullable', 'array'],
-            'schedule.*.enabled' => ['nullable', 'boolean'],
-            'schedule.*.start' => ['nullable', 'date_format:H:i'],
-            'schedule.*.end' => ['nullable', 'date_format:H:i'],
+            'schedule' => $roomForm ? ['required', 'array:monday,tuesday,wednesday,thursday,friday,saturday,sunday'] : ['nullable', 'array'],
+            'schedule.*.enabled' => $roomForm ? ['required', 'accepted'] : ['nullable', 'boolean'],
+            'schedule.*.start' => [$roomForm && ! $commonHours ? 'required' : 'nullable', 'date_format:H:i'],
+            'schedule.*.end' => $roomForm && ! $commonHours ? ['required', 'date_format:H:i', 'after:schedule.*.start'] : ['nullable', 'date_format:H:i'],
+            'opening' => [Rule::requiredIf($commonHours), 'nullable', 'date_format:H:i'],
+            'closing' => [Rule::requiredIf($commonHours), 'nullable', 'date_format:H:i', 'after:opening'],
+        ], [
+            'unit_number.unique' => 'Ya existe un consultorio con ese número en esta unidad.',
+            'schedule.required' => 'Selecciona al menos un día de atención.',
+            'schedule.*.start.required' => 'Indica la hora de inicio de cada día seleccionado.',
+            'schedule.*.end.required' => 'Indica la hora de fin de cada día seleccionado.',
+            'schedule.*.end.after' => 'La hora de fin debe ser posterior a la de inicio.',
+            'closing.after' => 'La hora de fin debe ser posterior a la de inicio.',
+            'opening.required' => 'Indica la hora de inicio.',
+            'closing.required' => 'Indica la hora de fin.',
         ]);
+        if ($commonHours) {
+            foreach (array_keys($data['schedule']) as $day) {
+                $data['schedule'][$day] = ['enabled' => 1, 'start' => $data['opening'], 'end' => $data['closing']];
+            }
+        }
+        $data['responsible'] ??= 'Sin responsable';
         $metadata = $unit->metadata ?? [];
         $areas = $metadata['procedure_areas'] ?? [];
         $areaId = (string) str()->uuid();
@@ -732,7 +760,14 @@ class UnitDashboardController extends Controller
             $this->persistProcedureArea($unit, $areaId, $data);
         });
         $audit->record($request, 'unit.procedure_area.created', $unit, 'unit', ['type' => $data['type'], 'unit_number' => $data['unit_number']]);
-        return redirect()->route('unit.dashboard', ['section' => 'procedure-areas', 'catalog' => $data['type']])->with('status', 'Subunidad registrada.');
+        if ($roomForm && $request->input('_consulting_room_form') === 'consultation') {
+            return redirect()->route('unit.dashboard', ['unit' => $unit->id, 'section' => 'services'])
+                ->with('created_consultation_room', $areaId)
+                ->with('status', 'Consultorio registrado.');
+        }
+
+        return redirect()->route('unit.dashboard', ['section' => 'procedure-areas', 'catalog' => $data['type'], 'unit' => $roomForm ? $unit->id : null])
+            ->with('status', $data['type'] === 'consulting' ? 'Consultorio registrado.' : 'Subunidad registrada.');
     }
 
     public function updateProcedureArea(Request $request, string $areaId, PlatformAuditService $audit): RedirectResponse
