@@ -98,6 +98,7 @@ class MixtureIntegrationSyncService
 
                 $this->applyRemoteDocuments($integration, $remote);
                 $this->applyProviderStatus($integration, $remote['status'], $remoteMessage);
+                $this->applyCentralAdjustment($integration, data_get($remote, 'status_details.adjustment_pending'));
             });
 
             return true;
@@ -204,6 +205,20 @@ class MixtureIntegrationSyncService
         return $remote;
     }
 
+    /** "En ajuste" llega como marca aparte: no cambia el estado de la solicitud. */
+    private function applyCentralAdjustment(MixtureIntegration $integration, mixed $pending): void
+    {
+        if ($pending === null || ! $integration->provider_request_id) {
+            return;
+        }
+        $request = ProviderRequest::query()->lockForUpdate()->find($integration->provider_request_id);
+        if (! $request || (bool) data_get($request->payload, 'central_adjustment') === (bool) $pending) {
+            return;
+        }
+
+        $request->update(['payload' => array_merge($request->payload ?? [], ['central_adjustment' => (bool) $pending])]);
+    }
+
     private function applyProviderStatus(MixtureIntegration $integration, string $remoteStatus, ?string $remoteMessage = null): void
     {
         $status = match ($remoteStatus) {
@@ -212,6 +227,7 @@ class MixtureIntegrationSyncService
             'dispensed' => 'dispensed',
             'preparing' => 'preparing',
             'ready' => 'ready',
+            'in_route' => 'in_route',
             'delivered' => 'delivered',
             'cancelled' => 'cancelled',
             'rejected' => 'rejected',

@@ -80,7 +80,9 @@ final class OrderBoard
         $query->whereNotIn('status', OncologyMixtureBoard::CLOSED);
         $inAdjustment = fn (Builder $q) => $q
             ->whereNotNull('payload->adjustment_hold')->where('payload->adjustment_hold', true)
-            ->orWhereHas('interactions', fn ($entries) => $entries->where('type', 'adjustment')->where('status', 'open'));
+            ->orWhereHas('interactions', fn ($entries) => $entries->where('type', 'adjustment')->where('status', 'open'))
+            ->orWhere(fn (Builder $central) => $central
+                ->whereNotNull('payload->central_adjustment')->where('payload->central_adjustment', true));
         if ($state === 'adjustment') {
             return $query->where($inAdjustment);
         }
@@ -100,7 +102,7 @@ final class OrderBoard
     public static function approval(ProviderRequest $order): string
     {
         if (in_array($order->status, ['cancelled', 'rejected'], true) || in_array('rejected', $order->payload['authorizations'] ?? [], true)) {
-            return 'Rechazada';
+            return 'No aprobada';
         }
 
         if (MixtureAuthorizationPolicy::usesDirectPediatricDispatch($order->payload, $order->request_type)) {

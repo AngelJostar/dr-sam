@@ -11,6 +11,8 @@ use App\Models\Prescription;
 use App\Models\Provider;
 use App\Models\ProviderRequest;
 use App\Models\ProviderRequestStatusEvent;
+use App\Services\PediatricIcu\MobileIcuCapture;
+use App\Services\PediatricIcu\PediatricIcuAccessService;
 use App\Services\Platform\DomainStateTransitionService;
 use App\Services\Platform\PlatformAuditService;
 use App\Services\PrescriptionPharmacyService;
@@ -227,12 +229,19 @@ class DoctorController extends Controller
         return MobileApiResponse::success(['prescription' => $this->prescriptionData($prescription->fresh(['patient', 'items']))], 201);
     }
 
-    public function requests(Request $request): JsonResponse
+    public function requests(Request $request, PediatricIcuAccessService $access): JsonResponse
     {
         $doctor = $this->doctor($request);
+        // Hospital UCI captures are listed only while the doctor can still open that hospital.
+        $uciUnits = $access->units($request->user())
+            ->whereIn('medical_units.id', MobileIcuCapture::assignedUnits($doctor)->select('id'))->pluck('medical_units.id');
         $paginator = ProviderRequest::query()
             ->with('patient:id,full_name,platform_number')
             ->where('payload->doctor_id', $doctor->id)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('payload->channel')->orWhere('payload->channel', '!=', 'klini_mobile')
+                ->orWhereNull('payload->source')->orWhere('payload->source', '!=', 'pediatric_icu')
+                ->orWhereIn('medical_unit_id', $uciUnits))
             ->latest('requested_at')
             ->paginate($this->perPage($request));
 
@@ -301,7 +310,9 @@ class DoctorController extends Controller
 
     private function requestData(ProviderRequest $request): array
     {
-        return ['id' => $request->id, 'external_id' => $request->external_id, 'type' => $request->request_type, 'status' => $request->status, 'requested_at' => $request->requested_at?->toIso8601String(), 'required_at' => $request->required_at?->toIso8601String(), 'service' => data_get($request->payload, 'service'), 'priority' => data_get($request->payload, 'priority'), 'patient' => $request->patient ? $this->patientSummary($request->patient) : null];
+        $uci = data_get($request->payload, 'source') === 'pediatric_icu' && data_get($request->payload, 'channel') === 'klini_mobile';
+
+        return ['source' => $uci ? 'pediatric_icu' : null, 'hospital_id' => $uci ? $request->medical_unit_id : null, 'id' => $request->id, 'external_id' => $request->external_id, 'type' => $request->request_type, 'status_label' => data_get($request->payload, 'adjustment_hold') ? 'En ajuste' : \App\Support\OncologyMixtureBoard::statusLabel($request), 'status' => $request->status, 'requested_at' => $request->requested_at?->toIso8601String(), 'required_at' => $request->required_at?->toIso8601String(), 'service' => data_get($request->payload, 'service'), 'priority' => data_get($request->payload, 'priority'), 'patient' => $request->patient ? $this->patientSummary($request->patient) : null];
     }
 
     private function perPage(Request $request): int

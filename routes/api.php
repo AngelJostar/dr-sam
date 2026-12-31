@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Mobile\V1\MixtureRequestController;
 use App\Http\Controllers\Api\Mobile\V1\MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\PasswordController;
 use App\Http\Controllers\Api\Mobile\V1\PatientReadController;
+use App\Http\Controllers\Api\Mobile\V1\PediatricIcuController;
 use App\Http\Controllers\Api\Mobile\V1\WalletController;
 use App\Http\Controllers\Patient\PatientNotificationController;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,21 @@ Route::prefix('mobile/v1')
                     Route::get('prescriptions', [DoctorController::class, 'prescriptions'])->name('prescriptions.index');
                     Route::post('prescriptions', [DoctorController::class, 'storePrescription'])->name('prescriptions.store');
                     Route::get('requests', [DoctorController::class, 'requests'])->name('requests.index');
+                    Route::prefix('uci')->name('uci.')->controller(PediatricIcuController::class)->group(function (): void {
+                        Route::get('hospitals', 'hospitals')->name('hospitals');
+                        Route::prefix('hospitals/{unit}')->whereNumber('unit')->group(function (): void {
+                            Route::get('npt/catalog', 'catalog')->name('catalog');
+                            Route::get('npt/drafts', 'drafts')->name('drafts');
+                            Route::post('npt/drafts', 'saveDraft')->middleware('throttle:30,1')->name('drafts.store');
+                            Route::put('npt/drafts/{draft}', 'saveDraft')->whereNumber('draft')->middleware('throttle:30,1')->name('drafts.update');
+                            Route::delete('npt/drafts/{draft}', 'deleteDraft')->whereNumber('draft')->name('drafts.destroy');
+                            Route::post('{service}/patients', 'storePatient')->middleware('throttle:20,1')->name('patients.store');
+                            Route::get('{service}/patients', 'patients')->name('patients');
+                            Route::get('{service}/requests', 'index')->name('requests');
+                            Route::post('{service}/requests', 'store')->middleware('throttle:20,1')->name('requests.store');
+                            Route::get('{service}/requests/{order}', 'show')->whereNumber('order')->name('requests.show');
+                        });
+                    });
                     Route::post('requests/laboratory', [DoctorController::class, 'storeLabRequest'])->name('requests.laboratory.store');
                     Route::get('mixtures/catalogs/{type}', [MixtureRequestController::class, 'catalog'])->name('mixtures.catalogs.show');
                     Route::post('mixtures/prevalidate', [MixtureRequestController::class, 'prevalidate'])->name('mixtures.prevalidate');

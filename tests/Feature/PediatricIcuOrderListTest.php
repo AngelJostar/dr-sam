@@ -59,7 +59,7 @@ class PediatricIcuOrderListTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('counts.pending', 1)->assertJsonPath('total', 1);
         $order->update(['status' => 'accepted']);
         $live = $this->getJson($url)->assertOk()->assertJsonPath('total', 1);
-        $this->assertStringContainsString('Aceptada', $live->json('rows'));
+        $this->assertStringContainsString('Aprobada', $live->json('rows'));
         $this->assertStringNotContainsString('NPT-HIDDEN', $live->json('rows'));
         $this->getJson(route('pediatric-icu.board-status', ['unit' => $other->id]))->assertForbidden();
         $order->update(['status' => 'preparing']);

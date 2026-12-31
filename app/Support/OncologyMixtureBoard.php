@@ -21,16 +21,20 @@ final class OncologyMixtureBoard
 
     public static function statusLabel(ProviderRequest $record): string
     {
+        if (data_get($record->payload, 'central_adjustment') && ! in_array($record->status, self::CLOSED, true)) {
+            return 'En ajuste';
+        }
+
         return match ($record->status) {
             'draft' => 'Borrador',
-            'accepted', 'authorized', 'approved' => 'Aceptada',
+            'accepted', 'authorized', 'approved' => 'Aprobada',
             'dispensed' => 'Dispensada',
-            'preparing' => 'En preparación',
+            'preparing' => 'Preparada',
             'ready' => 'Inspeccionada',
             'in_route' => 'En ruta',
             'delivered', 'completed' => 'Entregada',
             'cancelled' => 'Cancelada',
-            'rejected' => 'Rechazada',
+            'rejected' => 'No aprobada',
             'materialization_failed' => 'Error de integración',
             default => 'Pendiente',
         };

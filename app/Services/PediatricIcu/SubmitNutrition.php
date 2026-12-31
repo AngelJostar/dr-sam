@@ -118,7 +118,16 @@ final class SubmitNutrition
 
         return DB::transaction(function () use ($request, $unit, $patient, $format, $data, $prepared, $quoteMode, $saveDraft, $acknowledged) {
             // Serialize same-hospital submissions, including double clicks and simultaneous quote conversions.
-            MedicalUnit::query()->where('status', 'active')->lockForUpdate()->findOrFail($unit->id);
+            $currentUnit = MedicalUnit::query()->where('status', 'active')->lockForUpdate()->findOrFail($unit->id);
+            $mobile = $request->attributes->get('mobile_icu_capture');
+            if ($mobile) {
+                if ($previous = MobileIcuCapture::existing($currentUnit, $mobile)) {
+                    return $previous;
+                }
+                if ($currentUnit->nptExternalCode() !== $unit->nptExternalCode() || $currentUnit->nptLinkId() !== $unit->nptLinkId()) {
+                    throw ValidationException::withMessages(['unit' => 'El vínculo del hospital cambió. Vuelve a cargar el catálogo.']);
+                }
+            }
             $scope = ['patient_id' => $patient->id, 'medical_unit_id' => $unit->id];
             $draft = isset($data['draft']) ? PediatricNutritionDraft::pendingFor($unit, $request->user())
                 ->where('mode', $data['mode'])->where('patient_id', $patient->id)->lockForUpdate()->findOrFail($data['draft']) : null;
@@ -141,7 +150,7 @@ final class SubmitNutrition
                 'diagnosis' => $data['diagnosis'] ?? null, 'notes' => $data['notes'] ?? null,
                 'service' => $data['npt_mode'] === 'INF' ? 'Nutrición parenteral pediátrica' : 'Nutrición parenteral para adultos',
                 'volume' => $data['total_volume'],
-            ];
+            ] + ($mobile ?? []);
             if ($quoteMode) {
                 $quote = PediatricIcuQuote::create($scope + [
                     'user_id' => $request->user()->id, 'folio' => 'COT-'.Str::ulid(),

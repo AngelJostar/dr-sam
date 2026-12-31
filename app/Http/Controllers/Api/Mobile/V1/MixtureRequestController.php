@@ -128,6 +128,7 @@ class MixtureRequestController extends Controller
             'external_id' => $request->external_id,
             'type' => $request->request_type,
             'status' => $request->status,
+            'status_label' => data_get($request->payload, 'adjustment_hold') ? 'En ajuste' : \App\Support\OncologyMixtureBoard::statusLabel($request),
             'requested_at' => $request->requested_at?->toIso8601String(),
             'required_at' => $request->required_at?->toIso8601String(),
             'service' => data_get($request->payload, 'service'),

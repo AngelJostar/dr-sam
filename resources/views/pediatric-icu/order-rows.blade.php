@@ -11,7 +11,7 @@
         $approval = OrderBoard::approval($order);
         $approvalClass = match ($approval) {
             'Aprobada', 'Recibida en MezclasPro' => 'is-approved',
-            'Rechazada', 'Error de integración', 'Envío no confirmado' => 'is-rejected',
+            'No aprobada', 'Error de integración', 'Envío no confirmado' => 'is-rejected',
             default => 'is-neutral',
         };
         $onHold = data_get($order->payload, 'adjustment_hold');
@@ -19,7 +19,7 @@
         $stateClass = match ($state) {
             'Pendiente', 'En ajuste' => 'is-pending',
             'Entregada' => 'is-neutral',
-            'Cancelada', 'Rechazada', 'Error de integración' => 'is-rejected',
+            'Cancelada', 'No aprobada', 'Error de integración' => 'is-rejected',
             default => 'is-progress',
         };
     @endphp
